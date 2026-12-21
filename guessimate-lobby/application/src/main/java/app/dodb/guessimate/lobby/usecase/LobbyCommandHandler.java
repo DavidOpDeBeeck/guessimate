@@ -30,13 +30,14 @@ import app.dodb.smd.api.command.CommandHandler;
 import app.dodb.smd.api.event.EventPublisher;
 import app.dodb.smd.api.metadata.time.TimeProvider;
 import app.dodb.smd.api.query.QueryGateway;
+import org.apache.logging.log4j.util.Strings;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-import static org.apache.logging.log4j.util.Strings.isBlank;
 
 @Component
 public class LobbyCommandHandler {
@@ -93,7 +94,7 @@ public class LobbyCommandHandler {
             Instant now = timeProvider.now();
             switch (command.command()) {
                 case SetUserRoleCommand(var role) -> lobby.setUserRole(userId, role);
-                case SetUsernameCommand(var username) -> lobby.setUserName(userId, username);
+                case SetUsernameCommand(var username) -> limitUsername(username).ifPresent(name -> lobby.setUserName(userId, name));
                 case SetEstimateCommand(var estimate) -> lobby.setEstimate(userId, estimate);
                 case ClearEstimateCommand() -> lobby.clearEstimate(userId);
                 case SetDeckCommand(var name) -> queryGateway.send(new FindDeckByNameQuery(name)).ifPresent(lobby::setDeck);
@@ -134,10 +135,23 @@ public class LobbyCommandHandler {
     }
 
     private String determineUsername(ConnectUserToLobbyCommand command) {
-        var usernameFromCommand = command.username().orElse(null);
-        if (isBlank(usernameFromCommand)) {
-            return usernameGenerator.generate();
+        return command.username()
+            .flatMap(LobbyCommandHandler::limitUsername)
+            .orElseGet(usernameGenerator::generate);
+    }
+
+    private static Optional<String> limitUsername(String username) {
+        return Optional.ofNullable(username)
+            .map(LobbyCommandHandler::firstCharacters)
+            .filter(Strings::isNotBlank);
+    }
+
+    private static String firstCharacters(String username) {
+        if (username.length() <= MAX_USERNAME_LENGTH) {
+            return username;
         }
-        return usernameFromCommand.substring(0, usernameFromCommand.length() % MAX_USERNAME_LENGTH);
+        // an emoji takes two characters, and half of one can't be saved or sent
+        boolean cutsEmojiInHalf = Character.isHighSurrogate(username.charAt(MAX_USERNAME_LENGTH - 1));
+        return username.substring(0, cutsEmojiInHalf ? MAX_USERNAME_LENGTH - 1 : MAX_USERNAME_LENGTH);
     }
 }

@@ -89,4 +89,44 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
         assertThat(snapshot.users())
             .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, null, null, OBSERVER, true));
     }
+
+    @Test
+    void withUsernameOfMaximumLength() {
+        given();
+
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("abcdefghijklmnop")));
+
+        assertThat(smd.getEvents())
+            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmnop"));
+    }
+
+    @Test
+    void withTooLongUsername_keepsFirstCharacters() {
+        given();
+
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("abcdefghijklmnopqrs")));
+
+        assertThat(smd.getEvents())
+            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmnop"));
+    }
+
+    @Test
+    void withTooLongUsername_doesNotCutEmojiInHalf() {
+        given();
+
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("abcdefghijklmno🦊")));
+
+        assertThat(smd.getEvents())
+            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmno"));
+    }
+
+    @Test
+    void withBlankUsername_generatesUsername() {
+        given();
+
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("  ")));
+
+        assertThat(smd.getEvents())
+            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
+    }
 }
