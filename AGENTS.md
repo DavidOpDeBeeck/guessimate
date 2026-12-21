@@ -51,7 +51,7 @@ guessimate/
 - `QueryBusMetricsInterceptor.java` - query performance metrics
 
 ### guessimate-lobby
-**Purpose**: Real-time, transient, in-memory collaborative estimation workspace.
+**Purpose**: Real-time collaborative estimation workspace. Its current state is saved in `lobby_view`; only the connections and running timers are in memory.
 
 **Key Responsibilities**:
 - Manage connected users per session (WebSocket connections)
@@ -60,7 +60,7 @@ guessimate/
 - Broadcast real-time updates to all participants
 
 **Domain Model**:
-- `Lobby` - aggregate root (event-sourced, ephemeral)
+- `Lobby` - aggregate root (emits events, loaded from `lobby_view`)
 - `LobbyState` - mutable state container
 - `User` - participant with role (ESTIMATOR/OBSERVER)
 
@@ -627,7 +627,7 @@ public class MyHandler {
 1. **Update sealed interface permits** when adding new Commands/Events
 2. **Configure processing groups** for new event handlers
 3. **Write UseCase tests** for all new handlers
-4. **Never persist Lobby** - it's ephemeral, only Session is persisted
+4. **Update `lobby_view`** when adding state to Lobby - every command loads the lobby from it, so what isn't saved there is lost
 5. **Use records** for all immutable data structures
 6. **Follow hexagonal boundaries** - domain must not depend on frameworks
 7. **Constructor injection only** - no field or setter injection
