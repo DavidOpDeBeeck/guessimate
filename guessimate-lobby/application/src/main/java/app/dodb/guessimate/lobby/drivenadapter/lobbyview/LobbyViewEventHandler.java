@@ -47,10 +47,10 @@ public class LobbyViewEventHandler {
             event.sessionId(),
             new LobbyData.Builder()
                 .deck(queryGateway.send(new FindDefaultDeckQuery()))
-                .autoReveal(false)
+                .autoReveal(true)
                 .autoJoinRole(null)
                 .timerDuration(TimerDuration.DISABLED)
-                .reactionsEnabled(false)
+                .reactionsEnabled(true)
                 .previousEstimationId(null)
                 .timerExpiresAt(null)
                 .status(LobbyStatus.ESTIMATING)

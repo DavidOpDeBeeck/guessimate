@@ -74,10 +74,10 @@ class LobbyViewEventHandlerIntegrationTest {
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 
         assertThat(actual).isNotNull();
-        assertThat(actual.isAutoReveal()).isFalse();
+        assertThat(actual.isAutoReveal()).isTrue();
         assertThat(actual.getAutoJoinRole()).isEmpty();
         assertThat(actual.getTimerDuration()).isEqualTo(DISABLED);
-        assertThat(actual.isReactionsEnabled()).isFalse();
+        assertThat(actual.isReactionsEnabled()).isTrue();
         assertThat(actual.getStatus()).isEqualTo(ESTIMATING);
     }
 

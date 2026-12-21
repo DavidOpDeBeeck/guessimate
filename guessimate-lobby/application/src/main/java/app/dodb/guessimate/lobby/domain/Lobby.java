@@ -58,10 +58,10 @@ public class Lobby {
         this(new LobbyState(
             sessionId,
             deck,
-            false,
+            true,
             null,
             TimerDuration.DISABLED,
-            false,
+            true,
             null,
             null,
             ESTIMATING,
