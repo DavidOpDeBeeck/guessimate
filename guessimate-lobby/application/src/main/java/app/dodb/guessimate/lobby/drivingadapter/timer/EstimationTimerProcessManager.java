@@ -13,7 +13,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import static java.time.Duration.between;
 import static java.time.ZoneId.systemDefault;
 import static java.util.concurrent.Executors.newScheduledThreadPool;
-import static java.util.concurrent.TimeUnit.MILLISECONDS;
+import static java.util.concurrent.TimeUnit.NANOSECONDS;
 
 @Component
 @ProcessingGroup("estimation_timer_process_manager")
@@ -37,9 +37,9 @@ public class EstimationTimerProcessManager {
         }
 
         var timeOfEvent = metadata.timestamp().atZone(systemDefault()).toInstant();
-        var waitTimeInMillis = Math.max(0, between(timeOfEvent, event.timerExpiresAt()).toMillis());
+        var waitTimeInNanos = Math.max(0, between(timeOfEvent, event.timerExpiresAt()).toNanos());
 
-        scheduler.schedule(() -> commandGateway.send(new TryCompleteEstimationCommand(sessionId)), waitTimeInMillis, MILLISECONDS);
+        scheduler.schedule(() -> commandGateway.send(new TryCompleteEstimationCommand(sessionId)), waitTimeInNanos, NANOSECONDS);
     }
 }
 

@@ -109,6 +109,20 @@ class LobbyMetricsViewEventHandlerIntegrationTest {
     }
 
     @Test
+    void onEstimationStartedEvent_whenTimerStopped_staysEstimating() {
+        eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
+        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, Instant.now()));
+
+        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, null));
+
+        var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
+
+        assertThat(actual).isNotNull();
+        assertThat(actual.getStatus()).isEqualTo(ESTIMATING);
+        assertThat(actual.getEstimationsCompleted()).isZero();
+    }
+
+    @Test
     void onEstimationCompletedEvent_setsStatusToCompletedAndIncrementsCounter() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
 

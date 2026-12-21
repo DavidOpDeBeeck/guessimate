@@ -1,6 +1,8 @@
 package app.dodb.guessimate.lobby.usecase;
 
+import app.dodb.guessimate.lobby.api.command.SetEstimateCommand;
 import app.dodb.guessimate.lobby.api.command.TryCompleteEstimationCommand;
+import app.dodb.guessimate.lobby.api.command.UserActionCommand;
 import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
 import app.dodb.guessimate.lobby.api.event.EstimationCompletedEvent;
@@ -12,6 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
@@ -65,5 +69,67 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
 
         assertThat(smd.getEvents())
             .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE)));
+    }
+
+    @Test
+    void whenTimerExpiredWithEstimates_completes() {
+        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE)), ESTIMATION_ID_VALUE);
+        given(
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
+            new UserConnectedEvent(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, ESTIMATOR),
+            new EstimationStartedEvent(SESSION_ID_VALUE, TIMESTAMP.minusSeconds(1)),
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE)
+        );
+
+        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
+
+        assertThat(smd.getEvents())
+            .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE)));
+    }
+
+    @Test
+    void whenTimerExpiredWithoutEstimates_stopsTimer() {
+        given(
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
+            new EstimationStartedEvent(SESSION_ID_VALUE, TIMESTAMP.minusSeconds(1))
+        );
+
+        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
+
+        assertThat(smd.getEvents())
+            .containsExactly(new EstimationStartedEvent(SESSION_ID_VALUE, null));
+    }
+
+    @Test
+    void whenTimerStoppedWithoutEstimates_firstEstimateDoesNotComplete() {
+        given(
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
+            new EstimationStartedEvent(SESSION_ID_VALUE, TIMESTAMP.minusSeconds(1))
+        );
+        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
+
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, new SetEstimateCommand(ESTIMATE_VALUE)));
+
+        assertThat(smd.getEvents())
+            .containsExactly(
+                new EstimationStartedEvent(SESSION_ID_VALUE, null),
+                new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE));
+    }
+
+    @Test
+    void whenTimerNotExpired() {
+        given(
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
+            new EstimationStartedEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(30))
+        );
+
+        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
+
+        assertThat(smd.getEvents()).isEmpty();
     }
 }

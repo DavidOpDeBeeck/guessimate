@@ -148,6 +148,16 @@ public class Lobby {
         if (everyoneVoted || state.isTimerExpired()) {
             completeEstimation(commandGateway);
         }
+        if (state.getStatus() == ESTIMATING && state.isTimerExpired()) {
+            stopTimer();
+        }
+    }
+
+    /**
+     * Nobody voted in time: the round stays open without a timer, until the next one starts it again.
+     */
+    private void stopTimer() {
+        record(new EstimationStartedEvent(sessionId(), null));
     }
 
     public void completeEstimation(CommandGateway commandGateway) {

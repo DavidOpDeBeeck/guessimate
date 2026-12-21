@@ -285,4 +285,17 @@ class LobbyViewEventHandlerIntegrationTest {
         assertThat(actual).isNotNull();
         assertThat(actual.getUsers().getFirst().getReaction()).isEmpty();
     }
+
+    @Test
+    void handleEstimationStartedEvent_whenTimerStopped() {
+        eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
+        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, Instant.now()));
+        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, null));
+
+        var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
+
+        assertThat(actual).isNotNull();
+        assertThat(actual.getStatus()).isEqualTo(ESTIMATING);
+        assertThat(actual.getTimerExpiresAt()).isEmpty();
+    }
 }
