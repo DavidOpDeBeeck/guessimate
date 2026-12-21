@@ -1,53 +1,31 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {Component, inject, OnDestroy, OnInit, signal} from '@angular/core';
 import {ActivatedRoute, Router, RouterOutlet} from '@angular/router';
 import {filter, map} from 'rxjs';
-import {EstimationLifecycleComponent} from '../../estimation/components/estimation-lifecycle.component';
-import {WebSocketOverlayComponent} from '../../../websocket';
-import {EstimationCardsComponent} from '../../estimation/components/estimation-cards.component';
-import {NavigationComponent} from '../../../layout/navigation/navigation.component';
+import {TableComponent} from '../../table/table.component';
+import {JoinComponent} from '../components/join.component';
+import {OfflineComponent} from '../components/offline.component';
 import {SessionStore} from '../services/session.store';
 
+/** The table is always there. History, settings, preferences and the debug log are child routes that open a screen over it. */
 @Component({
   selector: 'app-session-page',
-  imports: [
-    NavigationComponent,
-    RouterOutlet,
-    EstimationLifecycleComponent,
-    WebSocketOverlayComponent,
-    EstimationCardsComponent
-  ],
+  imports: [RouterOutlet, TableComponent, JoinComponent, OfflineComponent],
   providers: [SessionStore],
+  host: {class: '@container relative flex h-dvh flex-col overflow-clip'},
   template: `
-    <div class="w-full flex flex-col items-center">
-      <div class="w-full max-w-6xl flex flex-col pt-4 pb-2">
-        <app-navigation/>
-
-        @if (store.connection()) {
-          <app-web-socket-overlay [connection]="store.connection()">
-            <div class="flex flex-col-reverse md:flex-row items-start justify-center gap-4 px-4">
-              @if (store.lobby()) {
-                <div class="w-full flex-1">
-                  <router-outlet/>
-                </div>
-                <div class="w-full md:w-88 flex flex-col gap-4">
-                  <app-estimation-lifecycle
-                    [lobby]="store.lobby()!"
-                    (startEstimation)="store.startEstimation()"
-                    (revealEstimation)="store.revealEstimation()"
-                    (sendReaction)="store.sendReaction($event)"
-                  />
-                  <app-estimation-cards
-                    [lobby]="store.lobby()!"
-                    (setEstimate)="store.setEstimate($event)"
-                    (clearEstimate)="store.clearEstimate()"
-                  />
-                </div>
-              }
-            </div>
-          </app-web-socket-overlay>
-        }
+    @if (store.lobby()) {
+      <app-table [inert]="screenOpen() || !store.joined() || store.disconnected()"/>
+      <div class="contents" [inert]="!store.joined() || store.disconnected()">
+        <router-outlet (activate)="screenOpen.set(true)" (deactivate)="screenOpen.set(false)"/>
       </div>
-    </div>
+    }
+    @if (store.ready()) {
+      @if (!store.joined()) {
+        <app-join/>
+      } @else if (store.disconnected()) {
+        <app-offline/>
+      }
+    }
   `
 })
 export class SessionPageComponent implements OnInit, OnDestroy {
@@ -55,6 +33,8 @@ export class SessionPageComponent implements OnInit, OnDestroy {
   readonly store = inject(SessionStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+
+  protected readonly screenOpen = signal(false);
 
   ngOnInit(): void {
     this.route.paramMap.pipe(

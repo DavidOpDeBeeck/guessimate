@@ -1,4 +1,4 @@
-import {inject, Injectable, signal} from '@angular/core';
+import {computed, inject, Injectable, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {forkJoin} from 'rxjs';
 import {
@@ -49,6 +49,16 @@ export class SessionStore {
   readonly estimations = signal<Estimation[]>([]);
 
   connection = signal<WebSocketConnection<SessionWebSocketSchema> | undefined>(undefined);
+
+  /** The session exists and its history is in. */
+  readonly ready = computed(() => this.connection() !== undefined);
+  /** You've said who you are, and you're in the lobby. */
+  readonly joined = computed(() => this.connection() !== undefined);
+  /** You were in the lobby and the connection dropped. */
+  readonly disconnected = computed(() => {
+    const state = this.connection()?.state();
+    return state === 'DISCONNECTED' || state === 'RECONNECTING';
+  });
 
   initialize(sessionId: string): void {
     forkJoin([

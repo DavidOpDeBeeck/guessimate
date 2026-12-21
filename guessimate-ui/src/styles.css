@@ -1,8 +1,25 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  --font-inter: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-bricolage: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* The card table */
+  --color-coral: #ff5a3c;
+  --color-coral-hover: #f2492b;
+  /* Coral as text, readable on the table */
+  --color-coral-text: #d63f22;
+  --color-coral-text-dark: #ff7a5f;
+  --color-sunny: #ffd23f;
+  --color-table: #f7f6f3;
+  --color-table-dark: #121212;
+  /* A card's face at night */
+  --color-paper-dark: #ecebe8;
+
   --color-brand-50: var(--color-blue-50);
   --color-brand-100: var(--color-blue-100);
   --color-brand-200: var(--color-blue-200);
@@ -90,7 +107,7 @@
 }
 
 html, body {
-  @apply w-full h-full bg-surface-100 dark:bg-gray-950
+  @apply w-full h-full bg-table font-inter text-stone-900 dark:bg-table-dark dark:text-stone-100
 }
 
 ::view-transition-old(root),
