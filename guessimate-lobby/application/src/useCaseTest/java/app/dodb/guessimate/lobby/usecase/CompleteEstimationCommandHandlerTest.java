@@ -57,6 +57,20 @@ class CompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
         assertThat(smd.getEvents()).isEmpty();
     }
 
+    @Test
+    void whenAlreadyCompleted() {
+        given(
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE),
+            new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE))
+        );
+
+        send(new CompleteEstimationCommand());
+
+        assertThat(smd.getEvents()).isEmpty();
+    }
+
     private void send(CompleteEstimationCommand command) {
         smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
     }

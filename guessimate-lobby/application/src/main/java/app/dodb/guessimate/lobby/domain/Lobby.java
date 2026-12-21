@@ -144,15 +144,17 @@ public class Lobby {
         if (state.getStatus() != ESTIMATING) {
             return;
         }
-        if (state.isAutoReveal() && state.allEstimatorsHaveVoted()) {
-            completeEstimation(commandGateway);
-        }
-        if (state.isTimerExpired()) {
+        boolean everyoneVoted = state.isAutoReveal() && state.allEstimatorsHaveVoted();
+        if (everyoneVoted || state.isTimerExpired()) {
             completeEstimation(commandGateway);
         }
     }
 
     public void completeEstimation(CommandGateway commandGateway) {
+        if (state.getStatus() != ESTIMATING) {
+            return;
+        }
+
         List<String> estimates = state.getUsers().stream()
             .filter(User::isEstimator)
             .map(User::estimate)
