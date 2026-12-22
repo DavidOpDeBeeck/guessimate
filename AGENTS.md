@@ -106,7 +106,7 @@ guessimate/
 - `settings` - session settings and your profile
 - `history` - past estimations
 - `debug` - log of what was sent and received, when switched on in the profile
-- `metrics` - how many lobbies and people there are now
+- `metrics` - a few numbers about the whole app
 
 History, settings, profile and the debug log open as screens over the table.
 
