@@ -137,13 +137,19 @@ export class TableStore {
     return at && this.timerSeconds() && !this.revealed() ? Date.parse(at) : null;
   });
   /** Everyone's in: when the cards turn over by themselves, by this browser's clock. That can be off from the server's, so you count from when you hear of it. */
-  readonly revealsAt = linkedSignal<string | null, number | null>({
+  private readonly countdown = linkedSignal<string | null, number | null>({
     source: () => this.completed() ? null : this.lobby().revealAt,
     computation: (at, previous) => {
       if (!at) return null;
       const left = previous ? PAUSE : Math.min(PAUSE, Math.max(0, Date.parse(at) - Date.now()));
       return Date.now() + left;
     }
+  });
+  /** You only see the countdown once your card lies on the pile, or it would run out on a pile that isn't there yet. */
+  readonly revealsAt = computed(() => {
+    const at = this.countdown();
+    const throwing = this.throwing();
+    return throwing && !throwing.seat ? null : at;
   });
   private readonly now = signal(Date.now());
   /** Until the cards turn over by themselves: because everyone's in, or else because the round clock runs out. */
@@ -175,7 +181,7 @@ export class TableStore {
       if (this.answer() === 'yes') this.settle();
     });
     effect(onCleanup => {
-      if (this.expiresAt() === null && this.revealsAt() === null) return;
+      if (this.expiresAt() === null && this.countdown() === null) return;
       const tick = () => this.now.set(Date.now());
       tick();
       const interval = setInterval(tick, 100);
