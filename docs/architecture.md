@@ -1,0 +1,100 @@
+# Architecture
+
+## Modules
+
+| Module | What it does |
+|---|---|
+| `guessimate-session` | Sessions, their rounds with badges, and the decks. |
+| `guessimate-lobby` | The live side: who's there, cards, timer, reactions, settings, card backs and tables. |
+| `guessimate-api` | Starts both as one Spring Boot application, with the database setup, metrics and tracing. |
+| `guessimate-ui` | The Angular web app. |
+
+The lobby listens to `SessionCreatedEvent` to make a lobby for each session. At a reveal it sends `AddEstimationCommand`
+to the session, which picks the badges and keeps the round.
+
+## Layers
+
+`guessimate-session` and `guessimate-lobby` each have an `api` project with their public commands, queries, events and
+the records those carry, and an `application` project:
+
+| Package | Holds | Used by |
+|---|---|---|
+| `domain` | `Lobby`, `Session`, their state and values, and the rules | `usecase`, `port`, `drivenadapter` |
+| `usecase` | Command and query handlers | |
+| `port` | What the use cases need from outside | `usecase`, `domain`, `drivenadapter` |
+| `drivenadapter` | The database, the views, drawings from the classpath, and sending to browsers | |
+| `drivingadapter` | HTTP controllers, the WebSocket, timers and jobs | `drivenadapter` |
+
+`ArchitectureTest` checks this. Each layer has one configuration class with `@EnableSMD`, which finds its handlers.
+
+## Commands and events
+
+A handler loads the `Lobby` or `Session`, calls it, and publishes the events it recorded. The aggregate checks its rules,
+records an event, and changes its state only by applying that event. Event handlers then update the views in the same
+transaction:
+
+| Processing group | What it does |
+|---|---|
+| `lobby_creation` | Makes the lobby of a new session. |
+| `lobby_view`, `session_view` | Save the current state. Commands load from it and queries read it. |
+| `lobby_metrics_view` | Counts for the metrics page. |
+| `estimation_timer_process_manager` | Completes a round when its timer or countdown ends. |
+| `web_socket_sender` | Sends to the browsers, after the commit. |
+
+Commands for one lobby run one at a time on that lobby's own thread, so two people can't overwrite each other.
+
+## The WebSocket
+
+A browser connects to `/ws/lobby/{sessionId}` once someone has chosen a seat or to watch. It first gets the whole lobby
+as `LobbyInfoSetEvent`, then every `WebSocketEvent` of that lobby. It sends a `WebSocketCommand`. Both carry their record's
+name in `type`. The server makes up the user's ID per connection, so nobody can act as someone else.
+
+Every 15 seconds the server removes who is no longer connected, and tells the rest that it's still there.
+
+## Adding something to the lobby
+
+1. Add the command and the event in `guessimate-lobby/api`, to the `permits` of `WebSocketCommand`, `LobbyEvent` and
+   `WebSocketEvent`, and to the lists in `GuessimateLobbyDrivingAdapterConfiguration`.
+2. Add the rule to `Lobby`, the change to `LobbyState`, and the case to `LobbyCommandHandler`.
+3. Save it: `LobbyData`, `LobbyView`, `LobbyViewEventHandler` and `LobbyViewJpaRepository`. Older rows don't have it yet.
+4. Add it to `session.model.ts`, `lobby-events.ts` and `session.store.ts` in the web app, and to `server.ts` in the
+   prototype skill.
+
+## Adding a table
+
+A table is a folder in `guessimate-lobby/application/src/main/resources/tabletops`, and its ID in the list in
+`ClasspathTabletopRepository`.
+
+| File | What it is |
+|---|---|
+| `tabletop.json` | Its name, `placematText` (`light` or null) and the names of its `animations` |
+| `surface-light.svg`, `surface-dark.svg` | The table itself. Only a dark one means everyone sees that. |
+| `placemat-light.svg`, `placemat-dark.svg` | What a card goes on. The path with the ID `outline` is its edge. |
+| `overlay-light.svg`, `overlay-dark.svg` | Optional scenery at the left and right edge, over anything that moves |
+
+- Every table but Plain has a surface, a placemat, at least one `ambient` animation (now and then) and one for
+  `consensus` (everyone picked the same card). `cardLanded` (your own card landed) and the overlay are optional.
+- An overlay stays within 136 pixels of the left and right edge, and 108 of the top. It only shows when the cards leave
+  that much free. Place things at a fixed distance from the top or the bottom, not at a share of the height.
+- The animations are in `tabletops/animations` in the web app, one file per kind, named in `library.ts`. Tables can share them.
+
+## Database
+
+PostgreSQL, with Liquibase. Each module has numbered changelogs in its own `src/main/resources/db/changelog`, listed in
+its `master-*-api.xml`. `guessimate-api` runs them all, and SMD's own tables.
+
+## Web app
+
+Each folder in `guessimate-ui/src/app/features` is one part of the app.
+
+| Part | Role |
+|---|---|
+| `session/services/session.store.ts` | The connection, joining, and the lobby as the server last sent it |
+| `session/services/lobby-events.ts` | The lobby after each event |
+| `table/table.store.ts` | The lobby as the table shows it: your card is there before the server says so, and the reveal waits for cards in the air |
+| `app.routes.ts` | The pages. Settings, Profile, History and the debug log are screens over the table. |
+
+## Metrics and traces
+
+The server has its health and Prometheus metrics on port 8081, under `/actuator`. With `OTEL_TRACE_ENABLED=true` it sends
+traces to `OTEL_TRACE_ENDPOINT`.

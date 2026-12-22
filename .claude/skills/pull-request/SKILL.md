@@ -7,7 +7,7 @@ description: Prepare, open, describe, verify, update or finish a Guessimate pull
 
 ## Prepare a pull request
 
-1. Work in your own git worktree. Branch from the latest `origin/master`, one change per branch, unless asked
+1. Follow [Process](../../../AGENTS.md#process). Branch from the latest `origin/master`, one change per branch, unless asked
    to [stack](#stacks).
 2. [Check the change](#before-pushing), push and open against the chosen base. For new and existing pull
    requests, [write the description](#description) and [verify the change](#verification).
@@ -33,7 +33,7 @@ Check the whole change against its base, including updates and review fixes. Nev
 |---|---|
 | Only documentation or skills | Skip the builds. Check affected links, examples and instructions, and run the scripts you changed. |
 | Only the web app in `guessimate-ui/` | In that folder, run `npx -y pnpm@10.26.2 install --frozen-lockfile` and `npx -y pnpm@10.26.2 run build`. |
-| Only the server | Run `./gradlew build` with Docker running. It includes every kind of test, but not the web app. |
+| Only the server | Run `./gradlew build --parallel` with Docker running. It includes every kind of test, but not the web app. |
 | Both, or build files | Run both builds. |
 
 Push only after checks pass, with the [busy machine](#busy-machine) exception. Every push needs [CI](#ci).
@@ -74,7 +74,8 @@ Link an issue it resolves with `Closes #<number>`. Omit the history and anything
 | Fix | Reproduce it first, then check the fix on the running branch. |
 | Other changes | Check everything the description promises on the running branch. |
 
-For a running app, use the pull request's Test Drive preview once it runs your commit, or run the branch locally.
+For a running app, use the pull request's Test Drive preview once it runs your commit, or
+[run the branch locally](../../../docs/development.md#run).
 Never use production.
 
 For something people see, check desktop and phone sizes, light and dark, and reduced motion, in Chromium and in WebKit.
@@ -96,9 +97,8 @@ Without attachment support, give the person the files. Never commit screenshots 
 Add requested changes to the existing branch. When its base moves, fetch and merge the base in, such as
 `git merge origin/master`. Never rebase a pushed branch. Preserve both sides of conflicts.
 
-For database changes, add the next numbered file in the module's `src/main/resources/db/changelog` and include it in
-that folder's `master-*-api.xml`. Never edit a changeset that is on `master`. If numbers clash, renumber the one that
-isn't there yet.
+For [database](../../../docs/architecture.md#database) changes, never edit a changeset that is on `master`. If numbers
+clash, renumber the one that isn't there yet.
 
 [Check and push](#before-pushing), refresh the title, description and media, and wait for [CI](#ci).
 

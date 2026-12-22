@@ -18,14 +18,13 @@ Unresolved problems block merging. [Merge](#merge) only when asked.
 ## Review standards
 
 - **Goal.** Check that the change does what the [description](../pull-request/SKILL.md#description) promises, on every
-  screen and for everyone at the table.
-- **Rules.** Check the [module architecture](../../../AGENTS.md#module-architecture),
-  [Java conventions](../../../AGENTS.md#java-code-conventions) and
-  [important reminders](../../../AGENTS.md#important-reminders).
+  screen and for everyone at the table, and that [Features](../../../docs/features.md) still says what people can do.
+- **Rules.** Check the [hard rules](../../../AGENTS.md#hard-rules) and the conventions for [code](../../../AGENTS.md#code)
+  and the [web app](../../../AGENTS.md#web-app).
 - **Compatibility.** Changesets on `master` stay untouched. Sessions, lobbies and events saved before the change still
   load. The TypeScript types match what the server sends.
 - **Proof.** Existing tests still cover as much. New behaviour on the server has a test of the
-  [right kind](../../../AGENTS.md#what-to-test-where). The web app has no unit tests, so check that the description
+  [right kind](../../../docs/development.md#tests). The web app has no unit tests, so check that the description
   says how it was tested.
 - **Scope.** Keep what the description promises. Keep a second feature too, but flag it if the description missed it.
   Check all callers.
