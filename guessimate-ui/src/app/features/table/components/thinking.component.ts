@@ -6,7 +6,7 @@ import {afterNextRender, Component, ElementRef, viewChild} from '@angular/core';
   host: {class: 'relative block size-full', role: 'img', 'aria-label': 'Still choosing'},
   styles: `
     rect { x: 1px; y: 1px; width: calc(100% - 2px); height: calc(100% - 2px); rx: calc(var(--card) * .135); }
-    .runner { stroke-dasharray: .16 .84; animation: run 2.8s linear infinite; }
+    .runner { stroke-dasharray: .16 .84; animation: run 4s linear infinite; }
     @keyframes run { to { stroke-dashoffset: -1; } }
     @media (prefers-reduced-motion: reduce) { .runner { animation: none; } }
   `,
