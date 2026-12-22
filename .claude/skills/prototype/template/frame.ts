@@ -193,8 +193,8 @@ const write = ({round, ids, scene, speed, size, dark}: Shows) =>
         <section [attr.aria-label]="id" [class]="'flex min-h-0 min-w-0 flex-1 flex-col max-sm:absolute max-sm:inset-0 ' + (side === seen() ? '' : 'max-sm:invisible')">
           <div class="hidden min-h-11 shrink-0 items-center gap-2.5 border-b border-(--line) px-5 py-1.5 text-[13px] sm:flex">
             <span class="font-semibold">{{ id || '–' }}</span>
-            @if (id === round().recommended && !onlyOne()) { <ng-container [ngTemplateOutlet]="recommended"/> }
             <span class="min-w-0 flex-1 text-(--muted)">{{ noteOf(id) }}</span>
+            @if (id === round().recommended && !onlyOne()) { <ng-container [ngTemplateOutlet]="recommended"/> }
             @if (round().options.length > shows().ids.length) {
               <span class="flex shrink-0 text-lg leading-none">
                 <button type="button" class="icon" [attr.aria-label]="'Earlier option' + (two() ? side ? ' on the right' : ' on the left' : '')" (click)="step(side, -1)">‹</button>
