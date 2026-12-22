@@ -69,10 +69,10 @@ const DOUBLE_TAP = 500;
             <span class="absolute inset-0 rounded-xl border-2 border-dashed border-on-table-line"></span>
           }
           @if (seconds !== null) {
-            <!-- Where the pile was, so you still see how many cards there are -->
-            <span class="absolute inset-0 opacity-15 grayscale">
+            <!-- Where the pile was, so you still see how many cards there are. Plain shapes: a grey filter over the backs makes Safari stutter -->
+            <span class="absolute inset-0 opacity-15">
               @for (card of stack(); track card.id) {
-                <span [appCardBack]="card.back" class="card faded absolute inset-0" [style]="card.place"></span>
+                <span class="card faded absolute inset-0 rounded-[14%/10%] border-2 border-stone-300 bg-stone-500" [style]="card.place"></span>
               }
             </span>
           }
