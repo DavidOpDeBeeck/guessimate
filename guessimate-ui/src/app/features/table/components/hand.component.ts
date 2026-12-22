@@ -393,11 +393,10 @@ export class HandComponent {
         // The round ended first, or you've thrown another
         endTrail();
         if (twin) this.remove(twin);
-        back.style.opacity = '0';
         this.inAir--;
         this.comeBack(seat);
         this.table.turnedBack();
-        this.springBack(card, element, air);
+        this.springBack(card, element, air, outCubic);
         return;
       }
       if (t < 1) {
@@ -501,10 +500,10 @@ export class HandComponent {
     this.flyToHand(card, element, this.poseOnSeat(seat, button), button, {duration: 480, bow: {x: 30, y: 40}, easing: outQuad, lift: 0.14});
   }
 
-  private springBack(card: string, element: HTMLElement, from: Pose) {
+  private springBack(card: string, element: HTMLElement, from: Pose & Partial<Air>, easing = outBack) {
     const button = this.placeOf(card);
     if (button && !prefersReducedMotion()) {
-      this.flyToHand(card, element, from, button, {duration: 420, bow: {x: 0, y: 0}, easing: outBack, lift: 0});
+      this.flyToHand(card, element, from, button, {duration: 420, bow: {x: 0, y: 0}, easing, lift: 0});
       return;
     }
     this.putBack(card);
@@ -514,9 +513,12 @@ export class HandComponent {
     element.animate([{opacity: 1}, {opacity: 0}], {duration: 200, fill: 'forwards'}).finished.then(remove, remove);
   }
 
-  private flyToHand(card: string, element: HTMLElement, from: Pose, button: HTMLElement, way: { duration: number; bow: { x: number; y: number }; easing: (t: number) => number; lift: number }) {
-    const to = {...middleOf(button), rotation: rotationOf(button)};
-    const bow = {x: (from.x + to.x) / 2 + way.bow.x, y: Math.min(from.y, to.y) - way.bow.y};
+  private flyToHand(card: string, element: HTMLElement, from: Pose & Partial<Air>, button: HTMLElement, way: { duration: number; bow: { x: number; y: number }; easing: (t: number) => number; lift: number }) {
+    const back = element.querySelector<HTMLElement>('[data-back]')!;
+    // However often it has gone round, it takes the short way back
+    const rotation = nearest(from.rotation, rotationOf(button));
+    const rx = nearest(from.rx ?? 0, 0);
+    const ry = nearest(from.ry ?? 0, 0);
     const size = button.offsetWidth / element.offsetWidth;
     const start = performance.now();
     element.style.transformOrigin = '50% 50%';
@@ -524,11 +526,23 @@ export class HandComponent {
       const t = clamp((now - start) / way.duration, 0, 1);
       const e = way.easing(t);
       const up = Math.sin(Math.PI * t);
-      const x = bend(e, from.x, bow.x, to.x);
-      const y = bend(e, from.y, bow.y, to.y);
-      const rotation = from.rotation + (to.rotation - from.rotation) * outCubic(t);
-      const scale = (from.scale + (1 - from.scale) * e) * (1 + way.lift * up);
-      element.style.transform = airOf(element, {x, y, rotation, scale, up}, size);
+      // The hand may still be moving, so its place is looked up every time
+      const to = middleOf(button);
+      const straight = outCubic(t);
+      const turn = (from: number, to: number) => from + (to - from) * straight;
+      const air: Air = {
+        x: bend(e, from.x, (from.x + to.x) / 2 + way.bow.x, to.x),
+        y: bend(e, from.y, Math.min(from.y, to.y) - way.bow.y, to.y),
+        rotation: turn(rotation, rotationOf(button)),
+        scale: (from.scale + (1 - from.scale) * e) * (1 + way.lift * up),
+        rx: turn(rx, 0),
+        ry: turn(ry, 0),
+        sx: turn(from.sx ?? 1, 1),
+        sy: turn(from.sy ?? 1, 1),
+        up,
+      };
+      element.style.transform = airOf(element, air, size);
+      back.style.opacity = isTurnedOver(air) ? '1' : '0';
       element.style.filter = `drop-shadow(0 ${6 + 16 * up}px ${8 + 12 * up}px rgba(0,0,0,${0.18 + 0.12 * up}))`;
       if (t < 1) {
         this.nextFrame(step);
@@ -612,6 +626,9 @@ function middleOf(element: HTMLElement) {
   const rect = element.getBoundingClientRect();
   return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
 }
+
+/** The same turn, less than half a turn away from this one. */
+const nearest = (degrees: number, to: number) => degrees - 360 * Math.round((degrees - to) / 360);
 
 function rotationOf(element: HTMLElement) {
   const {a, b} = new DOMMatrix(getComputedStyle(element).transform);
