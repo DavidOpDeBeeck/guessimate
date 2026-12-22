@@ -37,7 +37,7 @@ export type ScreenData = {
       </div>
 
       <div class="shrink-0 pt-2 pb-5 @xl:pb-8">
-        <button type="button" (click)="close()" [class]="primary + ' relative h-12 w-full text-base'">
+        <button type="button" (click)="close()" [class]="primary + ' w-full [--tilt:0deg]'">
           Back to the table
           <kbd class="absolute right-4 hidden rounded-md bg-white/20 px-1.5 py-0.5 font-sans text-xs font-medium @4xl:block">Esc</kbd>
         </button>

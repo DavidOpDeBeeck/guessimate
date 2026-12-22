@@ -51,7 +51,7 @@ const BESIDE = 8;
                    [class]="'absolute bottom-0 grid h-[calc(var(--card)*1.4)] w-(--card) place-items-center rounded-[calc(var(--card)*.14)] border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.5)] font-semibold shadow-[0_4px_10px_-6px_rgba(0,0,0,.45)] dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900 ' + (card.player?.self ? 'z-[1]' : '')"
                    [style.left.px]="i * pile.width * PILE.step" [style.transform]="fan(i, pile)">
                 @if (card.player?.self) {
-                  <span class="you bg-coral text-white">You</span>
+                  <span class="you bg-coral-text text-white">You</span>
                 }
                 <span class="absolute top-[6%] left-[8%] text-[max(9px,calc(var(--card)*.12))] leading-none text-stone-400">{{ pile.card }}</span>
                 @if ($last) {

@@ -53,8 +53,7 @@ import {SessionStore} from '../services/session.store';
         </div>
       </div>
       <div class="shrink-0 pt-2 pb-5 @xl:pb-8">
-        <!-- Not disabled for real, or the keyboard would lose its place -->
-        <button type="button" (click)="reconnect()" [attr.aria-disabled]="retry.asked()" [class]="primary + ' h-12 w-full text-base ' + (retry.asked() ? waiting : '')">Reconnect</button>
+        <button type="button" (click)="reconnect()" [attr.aria-disabled]="retry.asked()" [class]="primary + ' w-full [--tilt:0deg]'">Reconnect</button>
       </div>
     </div>
   `,
@@ -67,8 +66,6 @@ export class OfflineComponent {
   protected readonly primary = PRIMARY;
   /** A card each, the highest on top, so the one that leaves flies off over the next */
   protected readonly seconds = Array.from({length: LONGEST_WAIT}, (_, i) => i + 1);
-  /** As a disabled one looks */
-  protected readonly waiting = 'cursor-not-allowed! translate-y-0! bg-stone-300! shadow-none! dark:bg-stone-700! dark:text-stone-400!';
   protected readonly title = () => this.store.joined() ? 'Lost connection' : 'No connection';
 
   constructor() {

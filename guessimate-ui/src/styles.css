@@ -10,8 +10,7 @@
 
   /* The card table */
   --color-coral: #ff5a3c;
-  --color-coral-hover: #f2492b;
-  /* Coral as text, readable on the table */
+  /* Coral as text, and under small white text */
   --color-coral-text: #d63f22;
   --color-coral-text-dark: #ff7a5f;
   --color-sunny: #ffd23f;
@@ -32,6 +31,13 @@
 
 html, body {
   @apply w-full h-full bg-table font-inter text-stone-900 dark:bg-table-dark dark:text-stone-100
+}
+
+/* Where the keyboard is. Not coral, as that's what's chosen. */
+@layer base {
+  :focus-visible {
+    @apply rounded-lg outline-3 outline-offset-3 outline-stone-900 dark:outline-white;
+  }
 }
 
 /* It's a table, not a page of text: holding or dragging never selects anything, except what you type */

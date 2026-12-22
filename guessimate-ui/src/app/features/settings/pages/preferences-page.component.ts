@@ -1,6 +1,7 @@
 import {Component, computed, DestroyRef, inject, linkedSignal} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {ThemePreference, ThemeService} from '../../../core/services/theme.service';
+import {TEXT_ACTION} from '../../../shared/ui/looks';
 import {CardBackPickerComponent} from '../../card-backs/components/card-back-picker.component';
 import {DebugService} from '../../debug/services/debug.service';
 import {SessionStore} from '../../session/services/session.store';
@@ -29,10 +30,7 @@ import {SwitchComponent} from '../components/switch.component';
            [class]="debugService.debugMode() ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'" [inert]="!debugService.debugMode()">
         <div class="min-h-0 overflow-hidden">
           <!-- In this screen's place, so there's one step back to the table -->
-          <a routerLink="../debug" replaceUrl class="group mt-1 flex h-11 w-fit items-center gap-2 rounded-xl px-4 font-bricolage font-semibold text-coral-text dark:text-coral-text-dark">
-            Open the debug log
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="size-4 transition group-hover:translate-x-0.5"><path d="M4 10h12m-5-5 5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </a>
+          <a routerLink="../debug" replaceUrl [class]="textAction + ' mx-4 mt-3 mb-2'">Open the debug log</a>
         </div>
       </div>
     </div>
@@ -46,6 +44,7 @@ export class PreferencesPageComponent {
 
   protected readonly row = ROW;
   protected readonly rowName = ROW_NAME;
+  protected readonly textAction = TEXT_ACTION;
   protected readonly looks: Option<ThemePreference>[] = [
     {value: 'light', label: 'Light'},
     {value: 'dark', label: 'Dark'},

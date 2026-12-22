@@ -31,7 +31,7 @@ const STICKER_TILTS = ['-rotate-6', 'rotate-3', '-rotate-2'];
                     <div [class]="'grid h-10 w-7 place-items-center rounded-md bg-white font-bricolage text-[13px] font-semibold shadow-[0_2px_4px_-2px_rgba(0,0,0,.3)] dark:bg-paper-dark dark:text-stone-900 ' +
                            (card.votes === round.top ? 'border-[1.5px] border-coral' : 'border border-stone-200 dark:border-stone-300')">{{ card.card }}</div>
                     <span [class]="'absolute -top-2 -right-2 grid size-4 place-items-center rounded-full text-[9px] font-bold tabular-nums ' +
-                            (card.votes === round.top ? 'bg-coral text-white' : 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900')">{{ card.votes }}</span>
+                            (card.votes === round.top ? 'bg-coral-text text-white' : 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900')">{{ card.votes }}</span>
                   </div>
                 }
               </div>
