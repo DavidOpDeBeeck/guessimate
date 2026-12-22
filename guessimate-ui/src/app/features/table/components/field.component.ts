@@ -272,7 +272,8 @@ export class FieldComponent {
   private showTwin(seat: HTMLElement, felt: HTMLElement, cardBack: string | null) {
     const {offsetWidth: width, offsetHeight: height} = seat;
     const twin = document.createElement('div');
-    Object.assign(twin.style, {...cardBackLook(cardBack), position: 'absolute', left: '0', top: '0', zIndex: '19', width: `${width}px`, height: `${height}px`, pointerEvents: 'none'});
+    // With a layer of its own, or Safari can leave a strip of it behind when it changes sides
+    Object.assign(twin.style, {...cardBackLook(cardBack), position: 'absolute', left: '0', top: '0', zIndex: '19', width: `${width}px`, height: `${height}px`, pointerEvents: 'none', willChange: 'transform'});
     felt.appendChild(twin);
     let frame = 0;
     const follow = () => {
