@@ -1,11 +1,11 @@
-import {afterRenderEffect, Component, computed, ElementRef, inject, input, viewChild} from '@angular/core';
+import {Component, computed, inject, input} from '@angular/core';
 import {topInsights} from '../../../shared/estimation/insights';
-import {STICKER} from '../../../shared/ui/looks';
 import {fanTurn, fitPiles, PILE, pileRoom, pileSize, Size} from '../fit';
 import {namesOf} from '../headline';
 import {CardStickersComponent} from '../stickers/card-stickers.component';
 import {PlacedStickers} from '../stickers/placed-stickers';
 import {Pile, TableStore} from '../table.store';
+import {InsightsComponent} from './insights.component';
 
 const CONFETTI = Array.from({length: 18}, (_, i) => {
   const angle = (i / 18) * Math.PI * 2;
@@ -15,19 +15,14 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
   return {color, style};
 });
 
-/** How far an insight may stick out beside the piles, in pixels. */
-const BESIDE = 8;
-
 /** The result: the cards gathered into piles by value, the most votes first. */
 @Component({
   selector: 'app-piles',
-  imports: [CardStickersComponent],
+  imports: [CardStickersComponent, InsightsComponent],
   host: {class: 'absolute inset-0 block'},
   styles: `
     .fade { animation: fade .45s ease-out both; }
     @keyframes fade { from { opacity: 0; transform: translateY(6px); } }
-    .pop { animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
-    @keyframes pop { from { opacity: 0; transform: scale(.3) rotate(-20deg); } }
     /* Your tab sticks out above your card */
     .you { position: absolute; left: 8%; bottom: calc(100% - 1px); z-index: -1; border-radius: calc(var(--card) * .06) calc(var(--card) * .06) 0 0; padding: .22em .75em .18em; font-weight: 600; line-height: 1.15; font-size: max(9px, calc(var(--card) * .095)); white-space: nowrap; transform-origin: 50% 100%; animation: you .3s .7s cubic-bezier(.3,1.5,.5,1) backwards; }
     @keyframes you { from { transform: scaleY(0); } }
@@ -37,7 +32,7 @@ const BESIDE = 8;
       100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--turn)); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .fade, .pop, .you { animation: none; }
+      .fade, .you { animation: none; }
       .confetti { display: none; }
     }
   `,
@@ -66,12 +61,7 @@ const BESIDE = 8;
             }
             @if (p === 0) {
               <!-- Beside your tab, when it's on this pile -->
-              <div #labels class="absolute -top-3 z-10 flex flex-col items-start gap-1"
-                   [style.left]="isMine(pile) ? 'max(100% - 4.5rem, 100% - var(--card) * .9 + 2.6rem)' : 'calc(100% - 4.5rem)'">
-                @for (insight of insights(); track insight.label; let i = $index) {
-                  <span [class]="STICKER + ' pop ' + (i ? 'rotate-2' : '-rotate-3')" [style.animation-delay]="500 + i * 120 + 'ms'" [title]="insight.hint">{{ insight.label }}</span>
-                }
-              </div>
+              <app-insights [insights]="insights()" [pile]="pile" [style.left]="isMine(pile) ? 'max(100% - 4.5rem, 100% - var(--card) * .9 + 2.6rem)' : 'calc(100% - 4.5rem)'"/>
               @if (celebrate()) {
                 @for (piece of CONFETTI; track $index) {
                   <span [class]="'confetti ' + piece.color" [style]="piece.style"></span>
@@ -92,11 +82,8 @@ export class PilesComponent {
   field = input.required<Size>();
 
   private readonly table = inject(TableStore);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly labels = viewChild<ElementRef<HTMLElement>>('labels');
 
   protected readonly PILE = PILE;
-  protected readonly STICKER = STICKER;
   protected readonly CONFETTI = CONFETTI;
 
   protected readonly room = computed(() => pileRoom(this.field()));
@@ -125,19 +112,6 @@ export class PilesComponent {
       insights: i ? 0 : this.insights().length,
     }));
   }));
-
-  constructor() {
-    // A long insight on a pile as wide as a phone moves in until it can be read
-    afterRenderEffect(() => {
-      this.piles();
-      this.insights();
-      const labels = this.labels()?.nativeElement;
-      if (!labels) return;
-      labels.style.marginLeft = '0';
-      const over = labels.getBoundingClientRect().right - this.host.getBoundingClientRect().right - BESIDE;
-      labels.style.marginLeft = `${-Math.max(0, over)}px`;
-    });
-  }
 
   protected isMine(pile: Pile) {
     return pile.cards.some(card => card.player?.self);
