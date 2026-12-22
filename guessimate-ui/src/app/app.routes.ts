@@ -7,7 +7,6 @@ import {PreferencesPageComponent} from './features/settings/pages/preferences-pa
 import {HistoryPageComponent} from './features/history/pages/history-page.component';
 import {DebugLogPageComponent} from './features/debug/pages/debug-log-page.component';
 import {DebugService} from './features/debug/services/debug.service';
-import {MetricsPageComponent} from './features/metrics/pages/metrics-page.component';
 import {ScreenComponent, ScreenData} from './layout/screen/screen.component';
 
 const screen = (data: ScreenData) => data;
@@ -23,7 +22,8 @@ export const routes: Routes = [
   },
   {
     path: 'metrics',
-    component: MetricsPageComponent
+    // Hardly ever opened, so not part of what everyone fetches first
+    loadComponent: () => import('./features/metrics/pages/metrics-page.component').then(page => page.MetricsPageComponent)
   },
   {
     path: ':id',
