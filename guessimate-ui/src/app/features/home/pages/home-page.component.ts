@@ -1,7 +1,7 @@
 import {afterNextRender, Component, ElementRef, inject, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {HttpClient} from '@angular/common/http';
-import {NavigationStart, Router} from '@angular/router';
+import {Router, RoutesRecognized} from '@angular/router';
 import {Session} from '../../session/models/session.model';
 import {arriveHome} from '../../../layout/motion/leave';
 import {leaveHome, stayHome} from '../../../layout/motion/start';
@@ -63,7 +63,8 @@ export class HomePageComponent {
   constructor() {
     afterNextRender(() => arriveHome(this.host));
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
-      if (event instanceof NavigationStart && event.url !== '/') leaveHome(this.host);
+      // Only a session has an id in its address, and only there your card finds its place
+      if (event instanceof RoutesRecognized && event.state.root.firstChild?.paramMap.has('id')) leaveHome(this.host);
     });
   }
 
