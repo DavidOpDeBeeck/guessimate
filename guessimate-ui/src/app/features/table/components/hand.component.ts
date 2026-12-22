@@ -4,7 +4,7 @@ import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {Trick} from '../../session/models/session.model';
 import {SessionStore} from '../../session/services/session.store';
 import {Air, airShadow, airTransform, bend, clamp, flightOf, isTurnedOver, Point, Pose, RUSH, touchdown} from '../motion/flight';
-import {Gesture, isFree, Sample, trickOf} from '../motion/gesture';
+import {DRAG, Gesture, isFree, LONG_PRESS, Sample, trickOf, velocityOf} from '../motion/gesture';
 import {land} from '../motion/landing';
 import {Leave, leaveOf} from '../motion/leave';
 import {trail} from '../motion/trail';
@@ -38,9 +38,6 @@ type Held = {
   frame: number;
 };
 
-/** How far you move before a press is a drag, and how long before it lifts the card anyway. */
-const DRAG = 6;
-const LONG_PRESS = 300;
 /** Held still this long, a card is ready to drop, and stays so for a moment after it moves. */
 const CHARGE = 550;
 const CHARGED = 450;
@@ -647,12 +644,4 @@ const isCharged = ({charged}: Held, now: number) => charged > 0 && now - charged
 function directionOf({x, y}: Point): Point {
   const far = Math.hypot(x, y) || 1;
   return {x: x / far, y: y / far};
-}
-
-/** In px/ms, over the last moments. */
-function velocityOf(samples: Sample[]) {
-  const last = samples.at(-1);
-  const first = samples.find(sample => last && last.t - sample.t < 90);
-  if (!last || !first || last.t === first.t) return {x: 0, y: 0};
-  return {x: (last.x - first.x) / (last.t - first.t), y: (last.y - first.y) / (last.t - first.t)};
 }

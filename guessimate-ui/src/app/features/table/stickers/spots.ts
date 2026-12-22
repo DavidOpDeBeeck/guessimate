@@ -1,5 +1,6 @@
 // Where on a card a sticker goes: beside the number, your tab, the insights and the other stickers, as long as there's room.
 import {CARD_RATIO, fanTurn, PILE} from '../fit';
+import {clamp} from '../motion/flight';
 
 /** A place on someone's card, as shares of its width and height. */
 export type Spot = { on: string; x: number; y: number };
@@ -39,11 +40,29 @@ export function findSpot(fan: Fan, on: string[], taken: Spot[], turn: number): S
   return best.spot;
 }
 
+/** The nearest place to where you want it, on the same card. Thrown, it ends all on the card. Dropped, it can stick out a little, and it only makes way for the names around it and lies at most halfway over another sticker. */
+export function nearSpot(fan: Fan, {on, x, y}: Spot, taken: Spot[], dropped: boolean): Spot {
+  const inset = stickerSize(fan.width) / fan.width * (dropped ? 0.25 : 0.5);
+  const inside = (point: Point): Spot => ({on, x: clamp(point.x, inset, 1 - inset), y: clamp(point.y, inset, CARD_RATIO - inset) / CARD_RATIO});
+  const covers = coverage(fan, taken, dropped);
+  const wish = {x: clamp(x, inset, 1 - inset), y: clamp(y * CARD_RATIO, inset, CARD_RATIO - inset)};
+  let best = {spot: inside(wish), cost: covers(inside(wish))};
+  // Further away only when that's really clearer
+  for (let away = 0.04; best.cost > away * 0.1 && away < 1; away += 0.04) {
+    for (let angle = 0; angle < 360; angle += 20) {
+      const spot = inside({x: wish.x + Math.cos(angle * Math.PI / 180) * away, y: wish.y + Math.sin(angle * Math.PI / 180) * away});
+      const cost = covers(spot) + away * 0.1;
+      if (cost < best.cost) best = {spot, cost};
+    }
+  }
+  return best.spot;
+}
+
 /** The first `count` of these, beginning with another one, and then the rest. */
 const startAt = (places: Point[], first: number, count: number) => [...places.slice(first, count), ...places.slice(0, first), ...places.slice(count)];
 
-/** How much of what should stay in sight a sticker would cover. The number counts for more. */
-function coverage(fan: Fan, taken: Spot[]) {
+/** How much of what should stay in sight a sticker would cover. The number counts for more, unless you dropped it there yourself. */
+function coverage(fan: Fan, taken: Spot[], dropped = false) {
   const {cards, card, width} = fan;
   const last = cards.length - 1;
   // Its drawing stays just inside its edge
@@ -65,12 +84,11 @@ function coverage(fan: Fan, taken: Spot[]) {
   return (spot: Spot) => {
     const here = onPile(spot, cards);
     const over = (box: Box, card?: number) => Math.max(0, radius - distance(card === undefined ? here : turned(here, card, cards.length, -1), box));
-    return (over(number, last) * 3)
-      + cards.reduce((sum, _, i) => sum + over(corner, i), 0)
+    return (dropped ? 0 : over(number, last) * 3 + cards.reduce((sum, _, i) => sum + over(corner, i), 0))
       + (fan.mine ? over(tab, last) : 0)
       + (fan.insights ? over(insights) : 0)
       + over(caption)
-      + others.reduce((sum, other) => sum + Math.max(0, 2 * radius - Math.hypot(other.x - here.x, other.y - here.y)), 0);
+      + others.reduce((sum, other) => sum + Math.max(0, (dropped ? 1 : 2) * radius - Math.hypot(other.x - here.x, other.y - here.y)), 0);
   };
 }
 
