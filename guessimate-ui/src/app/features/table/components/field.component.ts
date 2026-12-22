@@ -20,7 +20,7 @@ const LOOK = 900;
 @Component({
   selector: 'app-field',
   imports: [CardBackDirective, PilesComponent, ThinkingComponent],
-  host: {class: 'relative block min-h-0 min-w-0 flex-1 select-none', role: 'region', 'aria-label': 'Table'},
+  host: {class: 'relative block min-h-0 min-w-0 flex-1', role: 'region', 'aria-label': 'Table'},
   styles: `
     .seat { perspective: 800px; }
     .card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3,1.3,.5,1); }

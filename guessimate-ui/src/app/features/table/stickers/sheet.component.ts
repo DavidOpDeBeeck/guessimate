@@ -11,7 +11,7 @@ import {StickersStore} from './stickers.store';
   host: {class: 'pointer-events-none absolute inset-0 z-10 block', '[class.tucked]': '!shown()', '[inert]': '!shown()'},
   styles: `
     :host { --st: max(2.9rem, calc(var(--hand) * .84)); }
-    .place { display: grid; place-items: center; width: calc(var(--st) * 1.2); height: calc(var(--st) * 1.2); border-radius: 26%; rotate: var(--r); touch-action: manipulation; user-select: none; cursor: pointer; }
+    .place { display: grid; place-items: center; width: calc(var(--st) * 1.2); height: calc(var(--st) * 1.2); border-radius: 26%; rotate: var(--r); touch-action: manipulation; cursor: pointer; }
     .place:disabled { cursor: default; }
     .place:focus-visible { outline: 3px solid var(--color-coral); }
     .place app-emote { width: var(--st); transform-origin: 25% 90%; transition: transform .3s cubic-bezier(.3,1.6,.5,1), filter .2s; }
