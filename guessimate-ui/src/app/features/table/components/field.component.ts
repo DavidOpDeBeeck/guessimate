@@ -2,6 +2,8 @@ import {afterNextRender, Component, computed, DestroyRef, effect, ElementRef, in
 import {CardBackDirective, cardBackLook} from '../../../shared/ui/card-back.directive';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {Trick} from '../../session/models/session.model';
+import {PlaceComponent} from '../../tabletops/components/place.component';
+import {TabletopLife} from '../../tabletops/services/tabletop-life';
 import {fitSeats, SEAT, Size} from '../fit';
 import {airFrames, flightOf, RUSH, touchdown} from '../motion/flight';
 import {land} from '../motion/landing';
@@ -20,7 +22,7 @@ const LOOK = 900;
 /** The middle of the table: a seat per estimator, and after the reveal the cards gathered into piles. Its size decides the cards'. */
 @Component({
   selector: 'app-field',
-  imports: [CardBackDirective, PilesComponent, ThinkingComponent],
+  imports: [CardBackDirective, PilesComponent, PlaceComponent, ThinkingComponent],
   host: {class: 'relative block min-h-0 min-w-0 flex-1', role: 'region', 'aria-label': 'Table'},
   styles: `
     .seat { perspective: 800px; }
@@ -42,7 +44,9 @@ const LOOK = 900;
       <ul class="absolute inset-0 m-auto flex flex-wrap content-center justify-center" [style]="fit()">
         @for (player of table.players(); track player.userId) {
           @let faceUp = !!player.card && (player.self || phase() === 'flipping');
-          <li [attr.data-seat]="player.userId" class="flex w-[calc(var(--card)+var(--pad))] flex-col items-center gap-1.5">
+          <li [attr.data-seat]="player.userId" class="relative flex w-[calc(var(--card)+var(--pad))] flex-col items-center gap-1.5">
+            <!-- Stays where it is when the card on it moves -->
+            <app-place [gone]="phase() === 'flipping'" [style.transform]="'rotate(' + tilt(player) + 'deg)'"/>
             <div [class]="'seat relative h-[calc(var(--card)*1.4)] w-(--card) ' + (player.self && player.card && table.canPlay() ? 'cursor-pointer' : '')"
                  [class.face-up]="faceUp"
                  [attr.data-my-slot]="player.self ? '' : null"
@@ -86,6 +90,7 @@ export class FieldComponent {
   takenBack = output<void>();
 
   protected readonly table = inject(TableStore);
+  private readonly life = inject(TabletopLife);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
 
@@ -263,7 +268,10 @@ export class FieldComponent {
         endTrail();
         this.rushes.delete(rush);
       };
-      inAir[0]!.finished.then(landed, landed);
+      inAir[0]!.finished.then(() => {
+        landed();
+        this.life.land(seat);
+      }, landed);
     }, {injector: this.injector});
   }
 

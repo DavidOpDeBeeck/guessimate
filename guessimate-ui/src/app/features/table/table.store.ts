@@ -37,7 +37,7 @@ export class TableStore {
   /** The round has ended, but its last cards may still be in the air. */
   readonly completed = computed(() => this.lobby().status === 'ESTIMATION_COMPLETED');
   /** How many cards are flying or have only just landed. */
-  private readonly moving = signal(0);
+  readonly moving = signal(0);
   readonly revealed = computed(() => this.completed() && !this.moving());
 
   /** The server clears the votes when the deck changes, and people leave or start watching. What was revealed stays as it was. */

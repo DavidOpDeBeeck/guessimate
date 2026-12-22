@@ -1,8 +1,9 @@
-import {afterRenderEffect, Component, computed, ElementRef, inject, input, viewChild} from '@angular/core';
+import {afterRenderEffect, Component, computed, effect, ElementRef, inject, input, untracked, viewChild} from '@angular/core';
 import {topInsights} from '../../../shared/estimation/insights';
 import {STICKER} from '../../../shared/ui/looks';
 import {fanTurn, fitPiles, PILE, pileRoom, pileSize, Size} from '../fit';
 import {namesOf} from '../headline';
+import {TabletopLife} from '../../tabletops/services/tabletop-life';
 import {CardStickersComponent} from '../stickers/card-stickers.component';
 import {PlacedStickers} from '../stickers/placed-stickers';
 import {Pile, TableStore} from '../table.store';
@@ -127,6 +128,10 @@ export class PilesComponent {
   }));
 
   constructor() {
+    const life = inject(TabletopLife);
+    effect(() => {
+      if (this.celebrate() && this.table.sawReveal()) untracked(() => life.same());
+    });
     // A long insight on a pile as wide as a phone moves in until it can be read
     afterRenderEffect(() => {
       this.piles();

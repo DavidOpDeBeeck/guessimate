@@ -19,6 +19,8 @@ export type Tabletop = {
   name: string;
   /** Everyone sees the dark one, with light text on it. */
   alwaysDark: boolean;
+  /** The place for a card looks different from the rest of the table. */
+  places: boolean;
 }
 
 export type TimerDuration = 'DISABLED' | 'FIVE_SECONDS' | 'TEN_SECONDS' | 'THIRTY_SECONDS';

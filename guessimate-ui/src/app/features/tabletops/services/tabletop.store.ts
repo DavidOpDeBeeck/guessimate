@@ -25,15 +25,13 @@ export class TabletopStore {
     effect(onCleanup => {
       const look = this.wanted();
       if (!look || look.drawing === untracked(this.look)?.drawing) return;
-      const image = new Image();
       let replaced = false;
       onCleanup(() => replaced = true);
       const lay = () => {
         if (!replaced) this.layers.update(layers => [...layers, {id: this.count++, look}]);
       };
-      image.src = look.drawing;
       // Without its drawing it's still a light or a dark table
-      image.decode().then(lay, lay);
+      Promise.allSettled([look.drawing, look.place].map(drawn)).then(lay);
     });
   }
 
@@ -41,4 +39,12 @@ export class TabletopStore {
   covered(top: Layer) {
     this.layers.update(layers => layers.slice(layers.indexOf(top)));
   }
+}
+
+/** Fetched and ready to show, so it never shows half. */
+export async function drawn(drawing: string | null) {
+  if (!drawing) return;
+  const image = new Image();
+  image.src = drawing;
+  await image.decode();
 }
