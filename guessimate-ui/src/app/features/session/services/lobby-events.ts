@@ -19,7 +19,7 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'CardBackSetEvent':
       return withUser(lobby, event.userId, {cardBack: event.cardBack});
     case 'EstimateSetEvent':
-      return withUser(lobby, event.userId, {estimate: event.estimate});
+      return withUser(lobby, event.userId, {estimate: event.estimate, trick: event.trick});
     case 'EstimateClearedEvent':
       return withUser(lobby, event.userId, {estimate: null});
     case 'ReactionSetEvent':
@@ -29,7 +29,11 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'EstimationStartedEvent':
       return {...lobby, status: 'ESTIMATING', timerExpiresAt: event.timerExpiresAt};
     case 'EstimationCompletedEvent':
-      return {...lobby, status: 'ESTIMATION_COMPLETED', previousEstimationId: event.estimationId};
+      return {...lobby, status: 'ESTIMATION_COMPLETED', revealAt: null, previousEstimationId: event.estimationId};
+    case 'RevealScheduledEvent':
+      return {...lobby, revealAt: event.revealAt};
+    case 'RevealCancelledEvent':
+      return {...lobby, revealAt: null};
     case 'DeckSetEvent':
       return withConfiguration(lobby, {deck: event.deck});
     case 'AutoRevealEnabledEvent':
@@ -44,6 +48,10 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
       return withConfiguration(lobby, {reactionsEnabled: true});
     case 'ReactionsDisabledEvent':
       return withConfiguration(lobby, {reactionsEnabled: false});
+    case 'TrickThrowsEnabledEvent':
+      return withConfiguration(lobby, {trickThrows: true});
+    case 'TrickThrowsDisabledEvent':
+      return withConfiguration(lobby, {trickThrows: false});
     default:
       return lobby;
   }

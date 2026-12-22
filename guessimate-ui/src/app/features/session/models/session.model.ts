@@ -18,6 +18,9 @@ export type TimerDuration = 'DISABLED' | 'FIVE_SECONDS' | 'TEN_SECONDS' | 'THIRT
 
 export type Emoji = 'THUMBS_UP' | 'CONFETTI' | 'HEART' | 'FIRE' | 'LIGHTNING';
 
+/** How a card was thrown. A tap is a glide. */
+export type Trick = 'GLIDE' | 'SPIN' | 'FLOAT' | 'CURVE' | 'FLIP' | 'SLAM' | 'LOOP' | 'ZIGZAG' | 'BOOMERANG' | 'BANK' | 'SLINGSHOT' | 'COIN' | 'DROP' | 'WARP';
+
 export type Estimation = {
   estimationId: string;
   timestamp: string;
@@ -35,6 +38,7 @@ export type LobbyConfiguration = {
   autoJoinRole: UserRole | null;
   timerDuration: TimerDuration;
   reactionsEnabled: boolean;
+  trickThrows: boolean;
 }
 
 export type LobbyInfo = {
@@ -44,6 +48,8 @@ export type LobbyInfo = {
   status: SessionStatus;
   users: UserInfo[];
   timerExpiresAt: string | null;
+  /** Everyone's in, and then the cards turn over by themselves. */
+  revealAt: string | null;
 }
 
 export type SessionStatus = "ESTIMATING" | "ESTIMATION_COMPLETED"
@@ -58,11 +64,13 @@ export type UserInfo = {
   cardBack: string | null;
   self: boolean;
   estimate: string | null;
+  /** Only if you were there when it was thrown: the server doesn't keep it. */
+  trick?: Trick;
   reaction: Emoji | null;
 }
 
 export type SetUserRoleCommand = WebsocketMessage<'SetUserRoleCommand', { role: UserRole; }>;
-export type SetEstimateCommand = WebsocketMessage<'SetEstimateCommand', { estimate: string; }>;
+export type SetEstimateCommand = WebsocketMessage<'SetEstimateCommand', { estimate: string; trick: Trick; }>;
 export type ClearEstimateCommand = WebsocketMessage<'ClearEstimateCommand', {}>;
 export type StartEstimationCommand = WebsocketMessage<'StartEstimationCommand', {}>;
 export type CompleteEstimationCommand = WebsocketMessage<'CompleteEstimationCommand', {}>;
@@ -73,6 +81,7 @@ export type SetAutoRevealCommand = WebsocketMessage<'SetAutoRevealCommand', { en
 export type SetAutoJoinCommand = WebsocketMessage<'SetAutoJoinCommand', { role: UserRole | null; }>;
 export type SetTimerDurationCommand = WebsocketMessage<'SetTimerDurationCommand', { timerDuration: TimerDuration; }>;
 export type SetReactionsEnabledCommand = WebsocketMessage<'SetReactionsEnabledCommand', { enabled: boolean; }>;
+export type SetTrickThrowsCommand = WebsocketMessage<'SetTrickThrowsCommand', { enabled: boolean; }>;
 export type SetReactionCommand = WebsocketMessage<'SetReactionCommand', { emoji: Emoji; }>;
 
 export type SessionWebSocketCommands = SetUserRoleCommand
@@ -87,6 +96,7 @@ export type SessionWebSocketCommands = SetUserRoleCommand
   | SetAutoJoinCommand
   | SetTimerDurationCommand
   | SetReactionsEnabledCommand
+  | SetTrickThrowsCommand
   | SetReactionCommand;
 
 export type KeepAliveEvent = WebsocketMessage<'KeepAliveEvent', {}>;
@@ -95,7 +105,7 @@ export type UserDisconnectedEvent = WebsocketMessage<'UserDisconnectedEvent', { 
 export type UserRoleSetEvent = WebsocketMessage<'UserRoleSetEvent', { userId: string; role: UserRole; }>;
 export type UsernameSetEvent = WebsocketMessage<'UsernameSetEvent', { userId: string; username: string; }>;
 export type CardBackSetEvent = WebsocketMessage<'CardBackSetEvent', { userId: string; cardBack: string; }>;
-export type EstimateSetEvent = WebsocketMessage<'EstimateSetEvent', { userId: string; estimate: string; }>;
+export type EstimateSetEvent = WebsocketMessage<'EstimateSetEvent', { userId: string; estimate: string; trick: Trick; }>;
 export type EstimateClearedEvent = WebsocketMessage<'EstimateClearedEvent', { userId: string; }>;
 export type EstimationStartedEvent = WebsocketMessage<'EstimationStartedEvent', { timerExpiresAt: string | null }>;
 export type EstimationCompletedEvent = WebsocketMessage<'EstimationCompletedEvent', { estimationId: string }>;
@@ -106,6 +116,10 @@ export type AutoJoinUpdatedEvent = WebsocketMessage<'AutoJoinUpdatedEvent', { ro
 export type TimerDurationSetEvent = WebsocketMessage<'TimerDurationSetEvent', { timerDuration: TimerDuration }>;
 export type ReactionsEnabledEvent = WebsocketMessage<'ReactionsEnabledEvent', {}>;
 export type ReactionsDisabledEvent = WebsocketMessage<'ReactionsDisabledEvent', {}>;
+export type TrickThrowsEnabledEvent = WebsocketMessage<'TrickThrowsEnabledEvent', {}>;
+export type TrickThrowsDisabledEvent = WebsocketMessage<'TrickThrowsDisabledEvent', {}>;
+export type RevealScheduledEvent = WebsocketMessage<'RevealScheduledEvent', { revealAt: string }>;
+export type RevealCancelledEvent = WebsocketMessage<'RevealCancelledEvent', {}>;
 export type ReactionSetEvent = WebsocketMessage<'ReactionSetEvent', { userId: string; emoji: Emoji }>;
 export type ReactionClearedEvent = WebsocketMessage<'ReactionClearedEvent', { userId: string }>;
 export type LobbyInfoSetEvent = WebsocketMessage<'LobbyInfoSetEvent', LobbyInfo>;
@@ -127,6 +141,10 @@ export type SessionWebSocketEvents = KeepAliveEvent
   | TimerDurationSetEvent
   | ReactionsEnabledEvent
   | ReactionsDisabledEvent
+  | TrickThrowsEnabledEvent
+  | TrickThrowsDisabledEvent
+  | RevealScheduledEvent
+  | RevealCancelledEvent
   | ReactionSetEvent
   | ReactionClearedEvent
   | LobbyInfoSetEvent;

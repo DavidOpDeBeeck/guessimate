@@ -15,6 +15,7 @@ import {
   SessionWebSocketCommands,
   SessionWebSocketEvents,
   TimerDuration,
+  Trick,
   UserRole
 } from '../models/session.model';
 import {applyEvent, withUser} from './lobby-events';
@@ -118,8 +119,8 @@ export class SessionStore {
     this.send({type: 'CompleteEstimationCommand'});
   }
 
-  setEstimate(estimate: string): void {
-    this.send({type: 'SetEstimateCommand', estimate});
+  setEstimate(estimate: string, trick: Trick): void {
+    this.send({type: 'SetEstimateCommand', estimate, trick});
   }
 
   clearEstimate(): void {
@@ -163,6 +164,10 @@ export class SessionStore {
 
   setReactionsEnabled(enabled: boolean): void {
     this.send({type: 'SetReactionsEnabledCommand', enabled});
+  }
+
+  setTrickThrows(enabled: boolean): void {
+    this.send({type: 'SetTrickThrowsCommand', enabled});
   }
 
   private send(command: SessionWebSocketCommands): void {

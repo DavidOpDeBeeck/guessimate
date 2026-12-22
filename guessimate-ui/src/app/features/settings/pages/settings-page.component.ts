@@ -17,6 +17,7 @@ import {DeckService} from '../services/deck.service';
       <app-choice label="Timer" [options]="timers" [value]="configuration.timerDuration" (changed)="store.setTimerDuration($event)"/>
       <app-switch label="Auto reveal" [on]="configuration.autoReveal" (changed)="store.setAutoReveal($event)"/>
       <app-switch label="Reactions" [on]="configuration.reactionsEnabled" (changed)="store.setReactionsEnabled($event)"/>
+      <app-switch label="Trick throws" [on]="configuration.trickThrows" (changed)="store.setTrickThrows($event)"/>
       <app-choice label="Auto join" [options]="autoJoinRoles" [value]="configuration.autoJoinRole" (changed)="store.setAutoJoin($event)"/>
     }
   `

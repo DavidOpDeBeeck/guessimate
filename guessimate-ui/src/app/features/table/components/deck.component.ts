@@ -72,7 +72,7 @@ const DOUBLE_TAP = 500;
             </span>
           }
           @if (table.canReveal()) {
-            @let left = table.votesRemaining();
+            @let left = revealing() ? 0 : table.votesRemaining();
             <!-- On the corner of the top card, clear of the number on it -->
             <span [appReplay]="left" [style.top.px]="-(stack().length - 1) * step() - 13"
                   [class]="'tag absolute -right-3 z-10 rounded-md px-1.5 py-0.5 font-bricolage text-[11px] font-semibold whitespace-nowrap tabular-nums shadow-[0_2px_6px_-2px_rgba(0,0,0,.3)] @4xl:-right-7 ' +
@@ -80,11 +80,11 @@ const DOUBLE_TAP = 500;
           }
         </span>
         <span [class]="'font-bricolage text-sm font-semibold whitespace-nowrap transition ' + (table.canReveal() ? '' : 'text-stone-400 dark:text-stone-600')">
-          {{ table.canReveal() ? 'Tap to reveal' : 'Cards land here' }}
+          {{ revealing() ? 'Revealing' : table.canReveal() ? 'Tap to reveal' : 'Cards land here' }}
         </span>
         @if (table.lobby().configuration.autoReveal) {
           <!-- It keeps its room, so nothing moves -->
-          <span [class.invisible]="!table.canReveal()" class="-mt-1 text-xs whitespace-nowrap text-stone-500 @4xl:-mt-2.5 dark:text-stone-400">or when everyone’s in</span>
+          <span [class.invisible]="!table.canReveal() || revealing()" class="-mt-1 text-xs whitespace-nowrap text-stone-500 @4xl:-mt-2.5 dark:text-stone-400">or when everyone’s in</span>
         }
       </button>
     }
@@ -102,6 +102,9 @@ export class DeckComponent {
   protected readonly FRESH = [-4, 2, -1];
   protected readonly allIn = computed(() => this.table.canReveal() && !this.table.votesRemaining());
 
+  /** Everyone's in, and the countdown runs. */
+  protected readonly revealing = computed(() => this.table.revealsAt() !== null);
+
   private readonly size = computed(() => Math.min(MOST, this.table.votes()));
   /** How far each card lies above the one below; closer together in a tall stack, so it never reaches the seats. */
   protected readonly step = computed(() => Math.min(3, 12 / Math.max(1, this.size() - 1)));
@@ -114,10 +117,12 @@ export class DeckComponent {
   /** How much of the time has gone and what's left, for the animation to carry on from. Only changes with the clock itself. */
   protected readonly clock = computed(() => {
     const at = this.table.expiresAt();
-    if (at === null) return '';
+    const revealsAt = this.table.revealsAt();
+    if (at === null && revealsAt === null) return '';
     const total = this.table.timerSeconds() * 1000;
-    const left = Math.min(total, Math.max(0, at - Date.now()));
-    return `--from:${1 - left / total};--ms:${left}ms`;
+    const left = at === null ? total : Math.min(total, Math.max(0, at - Date.now()));
+    // The countdown takes over from the round clock, and runs out the rest
+    return `--from:${total ? 1 - left / total : 0};--ms:${revealsAt === null ? left : Math.max(0, revealsAt - Date.now())}ms`;
   });
 
   private changed = 0;

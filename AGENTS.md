@@ -64,9 +64,9 @@ guessimate/
 - `LobbyState` - mutable state container
 - `User` - participant with role (ESTIMATOR/OBSERVER)
 
-**Key Commands**: `ConnectUserToLobbyCommand`, `SetEstimateCommand`, `StartEstimationCommand`, `CompleteEstimationCommand`, `SetReactionCommand`, `SetAutoRevealCommand`, `SetCardBackCommand`
+**Key Commands**: `ConnectUserToLobbyCommand`, `SetEstimateCommand`, `StartEstimationCommand`, `CompleteEstimationCommand`, `SetReactionCommand`, `SetAutoRevealCommand`, `SetTrickThrowsCommand`, `SetCardBackCommand`
 
-**Key Events**: `UserConnectedEvent`, `EstimateSetEvent`, `EstimationCompletedEvent`, `ReactionSetEvent`
+**Key Events**: `UserConnectedEvent`, `EstimateSetEvent`, `RevealScheduledEvent`, `EstimationCompletedEvent`, `ReactionSetEvent`
 
 **Key Queries**: `FindLobbyInfoForUserQuery`, `FindActiveLobbiesQuery`, `FindLobbyMetricsQuery`
 

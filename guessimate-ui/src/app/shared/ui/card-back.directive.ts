@@ -11,22 +11,28 @@ const CORAL = `url("data:image/svg+xml,${encodeURIComponent(DRAWING)}")`;
 
 export const cardBackDrawing = (id: string) => `/api/card-backs/${encodeURIComponent(id)}.svg`;
 
+/** What an element looks like as the back of a card, also for those made outside a template, such as flying ones. */
+export const cardBackLook = (id: string | null) => ({
+  backgroundImage: id ? `url("${cardBackDrawing(id)}"), ${CORAL}` : CORAL,
+  backgroundSize: '100% 100%',
+  borderRadius: '14% / 10%',
+  overflow: 'hidden',
+  boxShadow: '0 3px 8px -2px rgba(40,20,10,.38)',
+});
+
 /** Makes any element the back of a card: the one with this id, or coral without one. */
 @Directive({
   selector: '[appCardBack]',
   host: {
-    '[style.background-image]': 'image()',
-    '[style.background-size]': '"100% 100%"',
-    '[style.border-radius]': '"14% / 10%"',
-    '[style.overflow]': '"hidden"',
-    '[style.box-shadow]': '"0 3px 8px -2px rgba(40,20,10,.38)"',
+    '[style.background-image]': 'look().backgroundImage',
+    '[style.background-size]': 'look().backgroundSize',
+    '[style.border-radius]': 'look().borderRadius',
+    '[style.overflow]': 'look().overflow',
+    '[style.box-shadow]': 'look().boxShadow',
   },
 })
 export class CardBackDirective {
   readonly appCardBack = input<string | null>('');
 
-  protected readonly image = computed(() => {
-    const id = this.appCardBack();
-    return id ? `url("${cardBackDrawing(id)}"), ${CORAL}` : CORAL;
-  });
+  protected readonly look = computed(() => cardBackLook(this.appCardBack()));
 }

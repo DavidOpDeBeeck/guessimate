@@ -1,6 +1,6 @@
 import {computed, effect, inject, Injectable, linkedSignal, signal} from '@angular/core';
 import {rank} from '../../shared/estimation/outcome';
-import {LobbyInfo, TimerDuration, UserInfo} from '../session/models/session.model';
+import {LobbyInfo, TimerDuration, Trick, UserInfo} from '../session/models/session.model';
 import {SessionStore} from '../session/services/session.store';
 
 /** Someone with a seat, and the card in front of them. */
@@ -15,6 +15,8 @@ type RevealedRound = { estimationId: string; seen: boolean; deck: string[]; play
 const SECONDS: Record<TimerDuration, number> = {DISABLED: 0, FIVE_SECONDS: 5, TEN_SECONDS: 10, THIRTY_SECONDS: 30};
 /** How long a card lies on the table before the others turn over. */
 const BEAT = 250;
+/** From everyone being in until the server turns the cards over. */
+const PAUSE = 3000;
 /** Without an answer after this long, your vote didn't count. */
 const PATIENCE = 5000;
 
@@ -30,7 +32,10 @@ export class TableStore {
   readonly iWatch = computed(() => this.me()?.role !== 'ESTIMATOR');
   readonly otherWatchers = computed(() => this.lobby().users.filter(user => !user.self && user.role !== 'ESTIMATOR'));
 
-  private readonly completed = computed(() => this.lobby().status === 'ESTIMATION_COMPLETED');
+  readonly trickThrows = computed(() => this.lobby().configuration.trickThrows);
+
+  /** The round has ended, but its last cards may still be in the air. */
+  readonly completed = computed(() => this.lobby().status === 'ESTIMATION_COMPLETED');
   /** How many cards are flying or have only just landed. */
   private readonly moving = signal(0);
   readonly revealed = computed(() => this.completed() && !this.moving());
@@ -131,9 +136,20 @@ export class TableStore {
     const at = this.lobby().timerExpiresAt;
     return at && this.timerSeconds() && !this.revealed() ? Date.parse(at) : null;
   });
+  /** Everyone's in: when the cards turn over by themselves, by this browser's clock. That can be off from the server's, so you count from when you hear of it. */
+  readonly revealsAt = linkedSignal<string | null, number | null>({
+    source: () => this.completed() ? null : this.lobby().revealAt,
+    computation: (at, previous) => {
+      if (!at) return null;
+      const left = previous ? PAUSE : Math.min(PAUSE, Math.max(0, Date.parse(at) - Date.now()));
+      return Date.now() + left;
+    }
+  });
   private readonly now = signal(Date.now());
-  /** This browser's clock can be off from the server's. */
+  /** Until the cards turn over by themselves: because everyone's in, or else because the round clock runs out. */
   readonly secondsLeft = computed(() => {
+    const revealsAt = this.revealsAt();
+    if (revealsAt !== null) return Math.min(PAUSE / 1000, Math.max(1, Math.ceil((revealsAt - this.now()) / 1000)));
     const at = this.expiresAt();
     return at === null ? null : Math.min(this.timerSeconds(), Math.max(0, Math.ceil((at - this.now()) / 1000)));
   });
@@ -159,7 +175,7 @@ export class TableStore {
       if (this.answer() === 'yes') this.settle();
     });
     effect(onCleanup => {
-      if (this.expiresAt() === null) return;
+      if (this.expiresAt() === null && this.revealsAt() === null) return;
       const tick = () => this.now.set(Date.now());
       tick();
       const interval = setInterval(tick, 100);
@@ -173,9 +189,9 @@ export class TableStore {
     return (this.asked() ? this.asked()!.card : this.me()?.estimate) === card;
   }
 
-  vote(card: string) {
+  vote(card: string, trick: Trick) {
     this.ask(card);
-    this.session.setEstimate(card);
+    this.session.setEstimate(card, trick);
   }
 
   takeBack() {
@@ -203,13 +219,17 @@ export class TableStore {
 
   turnedBack() {
     this.throwing.update(now => now && now.cards > 1 ? {...now, cards: now.cards - 1} : null);
-    this.stillIn(0);
+    this.moving.update(count => count - 1);
   }
 
-  /** Someone else's card flies in. Call what it returns with how long that takes. */
+  /** Someone else's card flies in. Call what it returns with how long that takes, and again if that changes. */
   arriving(): (duration: number) => void {
     this.moving.update(count => count + 1);
-    return duration => this.stillIn(duration + BEAT);
+    let landing = 0;
+    return duration => {
+      clearTimeout(landing);
+      landing = this.stillIn(duration + BEAT);
+    };
   }
 
   switchRole() {
@@ -231,9 +251,7 @@ export class TableStore {
   }
 
   private stillIn(ms: number) {
-    const done = () => this.moving.update(count => count - 1);
-    if (ms) setTimeout(done, ms);
-    else done();
+    return window.setTimeout(() => this.moving.update(count => count - 1), ms);
   }
 
   private revealedCardOfMine() {
