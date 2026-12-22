@@ -12,7 +12,7 @@ type Box = { left: number; right: number; top: number; bottom: number };
 
 /** On a card in full view, the best places first. */
 const OPEN: Point[] = [
-  {x: 0.84, y: 1.22}, {x: 0.86, y: 0.32}, {x: 0.5, y: 1.22}, {x: 0.5, y: 0.13}, {x: 0.14, y: 1.2}, {x: 0.88, y: 0.77}, {x: 0.12, y: 0.55},
+  {x: 0.84, y: 1.22}, {x: 0.88, y: 0.36}, {x: 0.5, y: 1.22}, {x: 0.58, y: 0.14}, {x: 0.14, y: 1.2}, {x: 0.88, y: 0.77}, {x: 0.12, y: 0.55},
   {x: 0.97, y: 0.6}, {x: 0.97, y: 0.94}, {x: 0.03, y: 0.85}, {x: 0.03, y: 0.5}, {x: 0.92, y: 0.12},
 ];
 /** Down the edge of one that's behind. Neighbours start at different heights, so a whole pile fits. */
