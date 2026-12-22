@@ -19,8 +19,9 @@ const stickerTilt = (i: number) => STICKER_TILTS[i % STICKER_TILTS.length]!;
   template: `
     @if (rounds().length) {
       <ol class="flex flex-col">
+        <!-- Below the last one there's room to unfold an insight -->
         @for (round of rounds(); track round.id; let i = $index) {
-          <li class="flex items-start gap-4 border-b border-dashed border-stone-300 py-5 first:pt-1 last:border-0 last:pb-0 @xl:gap-6 dark:border-stone-700">
+          <li class="flex items-start gap-4 border-b border-dashed border-stone-300 py-5 first:pt-1 last:border-0 last:pb-10 @xl:gap-6 dark:border-stone-700">
             <div [class]="'grid h-[4.2rem] w-12 shrink-0 place-items-center rounded-xl bg-white font-bricolage font-semibold shadow-[0_4px_10px_-6px_rgba(0,0,0,.45)] @xl:h-[5.6rem] @xl:w-16 dark:bg-paper-dark dark:text-stone-900 ' +
                    (round.label.length > 3 ? 'text-base @xl:text-lg ' : 'text-2xl @xl:text-3xl ') + (round.top ? 'border-2 border-coral' : 'border border-stone-200 dark:border-stone-300')"
                  [style.rotate.deg]="cardTilt(i)">{{ round.label }}</div>
@@ -40,7 +41,7 @@ const stickerTilt = (i: number) => STICKER_TILTS[i % STICKER_TILTS.length]!;
             <!-- The time sits in the same corner of every row; insights stack under it -->
             <div class="flex min-w-16 shrink-0 flex-col items-end gap-2 @xl:w-40">
               <time [attr.datetime]="round.timestamp" class="text-xs leading-7 whitespace-nowrap text-stone-500 tabular-nums dark:text-stone-400">{{ ago(round.timestamp) }}</time>
-              <app-insights class="items-end gap-2" [insights]="round.insights" [tilts]="round.tilts"/>
+              <app-insights class="relative z-0 items-end gap-2 transition-[z-index] duration-240 data-open:z-10" [insights]="round.insights" [tilts]="round.tilts"/>
             </div>
           </li>
         }

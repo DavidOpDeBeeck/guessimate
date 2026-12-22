@@ -6,12 +6,12 @@ import {InsightText} from './insights';
 const BESIDE = 8;
 const UNFOLD = {duration: 240, easing: 'cubic-bezier(.3,1.2,.5,1)'};
 
-type Look = { margin: string; sizes: { width: string; height: string }[] };
+type Look = { margins: { marginLeft: string; marginBottom: string }; sizes: { width: string; height: string }[] };
 
 /** What stands out about a round, as stickers. A tap unfolds one, with what it means under its name. */
 @Component({
   selector: 'app-insights',
-  host: {class: 'flex flex-col'},
+  host: {class: 'flex flex-col', '[attr.data-open]': "open() ? '' : null"},
   styles: `
     .pop { animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
     @keyframes pop { from { opacity: 0; transform: scale(.3) rotate(-20deg); } }
@@ -20,11 +20,11 @@ type Look = { margin: string; sizes: { width: string; height: string }[] };
   template: `
     @for (insight of insights(); track insight.label; let i = $index) {
       @let unfolded = open() === insight.label;
-      <!-- Easier to hit than it looks. The hint stays in sight until it's folded up. -->
+      <!-- Easier to hit than it looks. The hint stays in sight until it's folded up, and then takes no room at all, or the page could be scrolled to it. -->
       <button type="button" [attr.aria-expanded]="unfolded" (click)="unfold(unfolded ? null : insight.label)" [style.animation-delay]="500 + i * 120 + 'ms'"
               [class]="STICKER + ' relative cursor-pointer text-left transition-[rotate] duration-240 before:absolute before:-inset-x-3 before:-inset-y-1 motion-reduce:transition-none ' + (pops() ? 'pop ' : '') + (unfolded ? '' : tilts()[i])">
         <span class="block">{{ insight.label }}</span>
-        <span [class]="'block w-max max-w-42 pb-1 font-inter text-xs leading-snug font-medium whitespace-normal transition-[visibility] duration-240 motion-reduce:transition-none ' + (unfolded ? '' : 'invisible absolute')">{{ insight.hint }}</span>
+        <span [class]="'w-max max-w-42 pb-1 font-inter text-xs leading-snug font-medium whitespace-normal transition-[display] transition-discrete duration-240 motion-reduce:transition-none ' + (unfolded ? 'block' : 'absolute hidden')">{{ insight.hint }}</span>
       </button>
     }
   `
@@ -35,7 +35,7 @@ export class InsightsComponent {
   tilts = input.required<string[]>();
   /** They were just found, so they pop up. */
   pops = input(false, {transform: booleanAttribute});
-  /** A long one moves to the left to stay in this. Without it, they lie against the right and unfold to the left, over what's there. */
+  /** A long one moves to the left to stay in this. Without it, they lie against the right and unfold to the left, over what's there and what's below. */
   within = input<HTMLElement | null>(null);
   /** What they lie on. When it changes, they're measured again. */
   on = input<unknown>();
@@ -47,20 +47,21 @@ export class InsightsComponent {
   private moving: Animation[] = [];
   /** How they lay before the last tap, until they've moved. */
   private before: Look | null = null;
-  /** How wide they are with all of them folded. */
-  private folded = 0;
+  /** How big they are with all of them folded. */
+  private folded = {width: 0, height: 0};
 
   constructor() {
     afterRenderEffect(() => {
       this.on();
       this.insights();
       const open = this.open();
-      this.host.style.marginLeft = '0';
-      const {right, width} = this.host.getBoundingClientRect();
-      if (!open) this.folded = width;
+      this.host.style.margin = '0';
+      const {right, width, height} = this.host.getBoundingClientRect();
+      if (!open) this.folded = {width, height};
       const within = this.within();
-      const over = within ? right - within.getBoundingClientRect().right - BESIDE : width - this.folded;
+      const over = within ? right - within.getBoundingClientRect().right - BESIDE : width - this.folded.width;
       this.host.style.marginLeft = `${-Math.max(0, over)}px`;
+      if (!within) this.host.style.marginBottom = `${this.folded.height - height}px`;
       this.move();
     });
 
@@ -107,12 +108,13 @@ export class InsightsComponent {
       if (!from || (from.width === to.width && from.height === to.height)) return [];
       return button.animate([{...from, overflow: 'hidden'}, {...to, overflow: 'hidden'}], UNFOLD);
     });
-    this.moving.push(this.host.animate([{marginLeft: before.margin}, {marginLeft: now.margin}], UNFOLD));
+    this.moving.push(this.host.animate([before.margins, now.margins], UNFOLD));
   }
 
   private look(): Look {
+    const {marginLeft, marginBottom} = getComputedStyle(this.host);
     return {
-      margin: getComputedStyle(this.host).marginLeft,
+      margins: {marginLeft, marginBottom},
       sizes: this.buttons().map(button => {
         const {width, height} = getComputedStyle(button);
         return {width, height};
