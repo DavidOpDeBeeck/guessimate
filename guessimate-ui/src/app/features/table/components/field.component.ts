@@ -253,8 +253,8 @@ export class FieldComponent {
       const cardBack = this.table.players().find(player => player.userId === userId)?.cardBack ?? null;
       // The flight and the landing are both laid out now, so nothing has to catch up at the moment of contact
       const endTrail = trail(seat, table.querySelector<HTMLElement>('[data-air]')!, duration, trick);
-      const inAir = [seat.animate(airFrames(duration, flight.at, at), {duration, id: 'flight'})];
-      if (twin) inAir.push(this.flyTwin(felt, twin, duration, {width, height}, cardBack));
+      const inAir = seat.animate(airFrames(duration, flight.at, at), {duration, id: 'flight'});
+      const endTwin = twin && this.showTwin(seat, felt, cardBack);
       const landing = land(seat, trick, touchdown(flight), duration, false);
       const leaves: Animation[] = [];
       if (again) {
@@ -277,19 +277,20 @@ export class FieldComponent {
       arrives(duration);
 
       const rush = () => {
-        const left = duration - Number(inAir[0]!.currentTime ?? 0);
+        const left = duration - Number(inAir.currentTime ?? 0);
         if (left <= RUSH) return;
         endTrail();
-        inAir.forEach(animation => animation.updatePlaybackRate(left / RUSH));
+        inAir.updatePlaybackRate(left / RUSH);
         [...landing, ...leaves].forEach(animation => animation.currentTime = Number(animation.currentTime ?? 0) + left - RUSH);
         arrives(RUSH);
       };
       this.rushes.add(rush);
       const landed = () => {
         endTrail();
+        endTwin?.();
         this.rushes.delete(rush);
       };
-      inAir[0]!.finished.then(landed, landed);
+      inAir.finished.then(landed, landed);
     }, {injector: this.injector});
   }
 
@@ -318,16 +319,32 @@ export class FieldComponent {
     return {element, animation, wait};
   }
 
-  /** What sticks out on one side of the table already shows on the other. */
-  private flyTwin(felt: HTMLElement, at: NonNullable<ReturnType<typeof flightOf>['twin']>, duration: number, {width, height}: Size, cardBack: string | null) {
-    const around = felt.getBoundingClientRect();
-    const element = document.createElement('div');
-    Object.assign(element.style, {...cardBackLook(cardBack), position: 'absolute', left: '0', top: '0', zIndex: '19', width: `${width}px`, height: `${height}px`});
-    felt.appendChild(element);
-    const animation = element.animate(airFrames(duration, at, {x: around.left + width / 2, y: around.top + height / 2}), {duration, fill: 'forwards'});
-    const remove = () => element.remove();
-    animation.finished.then(remove, remove);
-    return animation;
+  /** What sticks out on one side of the table already shows on the other: a second card that goes by where the seat really is in every frame, also while people make room. Call what it returns once the card lands. */
+  private showTwin(seat: HTMLElement, felt: HTMLElement, cardBack: string | null) {
+    const {offsetWidth: width, offsetHeight: height} = seat;
+    const twin = document.createElement('div');
+    // With a layer of its own, or Safari can leave a strip of it behind when it changes sides
+    Object.assign(twin.style, {...cardBackLook(cardBack), position: 'absolute', left: '0', top: '0', zIndex: '19', width: `${width}px`, height: `${height}px`, pointerEvents: 'none', willChange: 'transform'});
+    felt.appendChild(twin);
+    let frame = 0;
+    const follow = () => {
+      const around = felt.getBoundingClientRect();
+      const box = seat.getBoundingClientRect();
+      const x = box.left + box.width / 2 - around.left;
+      const y = box.top + box.height / 2 - around.top;
+      const {transform, filter} = getComputedStyle(seat);
+      const {a, b, c, d} = new DOMMatrix(transform);
+      const grown = box.width / (width * Math.abs(a) + height * Math.abs(c));
+      const beyond = x > around.width / 2 ? -around.width : around.width;
+      twin.style.transform = `translate(${x + beyond - width / 2}px, ${y - height / 2}px) scale(${grown}) matrix(${a}, ${b}, ${c}, ${d}, 0, 0)`;
+      twin.style.filter = filter;
+      frame = requestAnimationFrame(follow);
+    };
+    follow();
+    return () => {
+      cancelAnimationFrame(frame);
+      twin.remove();
+    };
   }
 
   protected flipDelay(player: Player) {
