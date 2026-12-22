@@ -9,5 +9,11 @@ public enum EstimationInsight {
     OUTLIER_PRESENT,
     NEAR_CONSENSUS,
     FREQUENT_REVOTE,
-    ALL_UNIQUE;
+    ALL_UNIQUE,
+    BIG_ONE,
+    FREEBIE,
+    NEIGHBOURS,
+    GOOD_START,
+    ON_FIRE,
+    TALKED_IT_OUT;
 }
