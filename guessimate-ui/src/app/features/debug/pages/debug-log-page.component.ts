@@ -6,7 +6,7 @@ import {DebugService} from '../services/debug.service';
 @Component({
   selector: 'app-debug-log-page',
   imports: [DebugLogEntryComponent],
-  host: {class: 'block motion-safe:animate-page'},
+  host: {class: 'block'},
   template: `
     <div class="flex flex-col">
       @for (entry of entries(); track entry.id) {

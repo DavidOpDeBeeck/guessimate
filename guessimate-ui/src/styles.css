@@ -141,6 +141,12 @@ html {
   }
 }
 
+/* A copy of something only goes away: nothing on it starts again */
+[data-copy], [data-copy] * {
+  animation: none !important;
+  transition: none !important;
+}
+
 /* It's a table, not a page of text: holding or dragging never selects anything, except what you type */
 html {
   @apply select-none;
