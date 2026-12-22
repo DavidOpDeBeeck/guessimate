@@ -54,8 +54,13 @@ const write = ({round, ids, scene, speed, size, dark}: Shows) =>
     '(document:keydown.escape)': 'escape($event)',
   },
   styles: `
-    :host { --scheme: light; --bg: #fff; --subtle: #f7f7f8; --raised: #fff; --ink: #1b1b1f; --muted: #5f5f66; --line: #e6e6ea; --on-ink: #fff; --soft: rgb(27 27 31 / .09); --strong: rgb(27 27 31 / .13); --ready: #1c7b51; --ready-bg: #e8f6ee; }
-    :host-context(.dark) { --scheme: dark; --bg: #111114; --subtle: #18181c; --raised: #1c1c21; --ink: #ececf1; --muted: #9c9ca6; --line: #2a2a31; --on-ink: #111114; --soft: rgb(236 236 241 / .1); --strong: rgb(236 236 241 / .15); --ready: #4cc38a; --ready-bg: #13281e; }
+    :host { --left: #2f5be0; --right: #b45a09; --on-side: #fff; --scheme: light; --bg: #fff; --subtle: #f7f7f8; --raised: #fff; --ink: #1b1b1f; --muted: #5f5f66; --line: #e6e6ea; --on-ink: #fff; --soft: rgb(27 27 31 / .09); --strong: rgb(27 27 31 / .13); --ready: #1c7b51; --ready-bg: #e8f6ee; }
+    :host-context(.dark) { --left: #8aa8ff; --right: #f2b04c; --on-side: #111114; --scheme: dark; --bg: #111114; --subtle: #18181c; --raised: #1c1c21; --ink: #ececf1; --muted: #9c9ca6; --line: #2a2a31; --on-ink: #111114; --soft: rgb(236 236 241 / .1); --strong: rgb(236 236 241 / .15); --ready: #4cc38a; --ready-bg: #13281e; }
+    /* What's on the left is blue and what's on the right amber, in the sidebar and above the pane */
+    .on-left { --side: var(--left); }
+    .on-right { --side: var(--right); }
+    .tinted:is(.on-left, .on-right), :is(.on-left, .on-right) > .tinted { background: color-mix(in srgb, var(--side) 16%, transparent); }
+    button.tinted:is(.on-left, .on-right):hover { background: color-mix(in srgb, var(--side) 24%, transparent); }
     button { cursor: pointer; border-radius: .5rem; }
     .icon { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; color: var(--muted); }
     .icon:hover { background: var(--soft); color: var(--ink); }
@@ -75,6 +80,7 @@ const write = ({round, ids, scene, speed, size, dark}: Shows) =>
     .switch { display: flex; flex-shrink: 0; gap: 3px; border-radius: .5rem; background: var(--soft); padding: 3px; }
     .switch button { display: grid; place-items: center; min-width: 28px; height: 28px; border-radius: 6px; padding: 0 5px; font-size: 13px; font-weight: 500; color: var(--muted); }
     .switch button[aria-pressed=true] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--line); }
+    .switch button:is(.on-left, .on-right)[aria-pressed=true] { background: var(--side); color: var(--on-side); }
   `,
   template: `
     <ng-template #bars><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg></ng-template>
@@ -82,7 +88,7 @@ const write = ({round, ids, scene, speed, size, dark}: Shows) =>
     <ng-template #sun><svg viewBox="0 0 16 16" aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="2.6" fill="currentColor" stroke="none"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg></ng-template>
     <ng-template #moon><svg viewBox="0 0 16 16" aria-hidden="true" class="size-4"><path fill="currentColor" d="M12.8 9.6A5 5 0 0 1 6.4 3.2a5 5 0 1 0 6.4 6.4z"/></svg></ng-template>
     <ng-template #side let-side>
-      <span class="grid size-[18px] shrink-0 place-items-center rounded-full bg-(--ink) text-[10px] font-bold text-(--on-ink)">{{ side ? 'R' : 'L' }}</span>
+      <span class="grid size-[18px] shrink-0 place-items-center rounded-full bg-(--side) text-[10px] font-bold text-(--on-side)">{{ side ? 'R' : 'L' }}</span>
     </ng-template>
     <ng-template #recommended>
       <span class="flex shrink-0 items-center gap-1.5 rounded-full bg-(--ready-bg) px-2 text-[12.5px] font-medium text-(--ready)"><span class="size-1.5 rounded-full bg-current"></span>recommended</span>
@@ -107,7 +113,7 @@ const write = ({round, ids, scene, speed, size, dark}: Shows) =>
       @if (two()) {
         <span class="switch" role="group" aria-label="Shown">
           @for (id of shows().ids; track $index; let side = $index) {
-            <button type="button" [attr.aria-pressed]="side === seen()" (click)="look(side)">{{ id || '–' }}</button>
+            <button type="button" [class]="colourOf(side)" [attr.aria-pressed]="side === seen()" (click)="look(side)">{{ id || '–' }}</button>
           }
         </span>
       } @else {
@@ -121,7 +127,8 @@ const write = ({round, ids, scene, speed, size, dark}: Shows) =>
       <span class="py-1 text-[11px] text-(--muted) tabular-nums">R{{ shows().round + 1 }}</span>
       @for (option of round().options; track option.id) {
         <button type="button" [title]="option.note" [attr.aria-pressed]="sideOf(option.id) >= 0" (click)="tap(option.id)"
-                class="relative h-8 w-11 shrink-0 text-[12px] font-semibold text-(--muted) hover:bg-(--soft) aria-pressed:bg-(--strong) aria-pressed:text-(--ink)">
+                [class]="colourOf(sideOf(option.id))"
+                class="tinted relative h-8 w-11 shrink-0 text-[12px] font-semibold text-(--muted) hover:bg-(--soft) aria-pressed:bg-(--strong) aria-pressed:text-(--ink)">
           {{ option.id }}
           @if (two() && sideOf(option.id) >= 0) {
             <span class="absolute -top-1 -right-1"><ng-container [ngTemplateOutlet]="side" [ngTemplateOutletContext]="{$implicit: sideOf(option.id)}"/></span>
@@ -169,7 +176,8 @@ const write = ({round, ids, scene, speed, size, dark}: Shows) =>
         } @else {
           @for (option of round().options; track option.id) {
             <button type="button" [attr.aria-pressed]="sideOf(option.id) >= 0" (click)="tap(option.id); closeOver()"
-                    class="group w-full px-3 py-2 text-left text-[13px] leading-5 hover:bg-(--soft) aria-pressed:bg-(--strong)">
+                    [class]="colourOf(sideOf(option.id))"
+                    class="tinted group w-full px-3 py-2 text-left text-[13px] leading-5 hover:bg-(--soft) aria-pressed:bg-(--strong)">
               <span class="flex items-center gap-2">
                 <span class="font-semibold">{{ option.id }}</span>
                 @if (option.id === round().recommended) {
@@ -201,8 +209,9 @@ const write = ({round, ids, scene, speed, size, dark}: Shows) =>
     <main class="relative flex min-h-0 min-w-0 flex-1 bg-(--bg) sm:divide-x sm:divide-(--line)">
       @for (id of shows().ids; track $index; let side = $index) {
         <!-- On a phone the other one stays there, out of sight, so it plays along -->
-        <section [attr.aria-label]="id" [class]="'flex min-h-0 min-w-0 flex-1 flex-col max-sm:absolute max-sm:inset-0 ' + (side === seen() ? '' : 'max-sm:invisible')">
-          <div class="hidden min-h-11 shrink-0 items-center gap-2.5 border-b border-(--line) px-5 py-1.5 text-[13px] sm:flex">
+        <section [attr.aria-label]="id" [class]="'flex min-h-0 min-w-0 flex-1 flex-col max-sm:absolute max-sm:inset-0 ' + colourOf(side) + ' ' + (side === seen() ? '' : 'max-sm:invisible')">
+          @if (two()) { <span class="h-[3px] shrink-0 bg-(--side)"></span> }
+          <div class="tinted hidden min-h-11 shrink-0 items-center gap-2.5 border-b border-(--line) px-5 py-1.5 text-[13px] sm:flex">
             <span class="font-semibold">{{ id || '–' }}</span>
             <span class="min-w-0 flex-1 text-(--muted)">{{ noteOf(id) }}</span>
             @if (id === round().recommended && !onlyOne()) { <ng-container [ngTemplateOutlet]="recommended"/> }
@@ -307,6 +316,11 @@ class Frame {
 
   protected sideOf(id: string) {
     return this.shows().ids.indexOf(id);
+  }
+
+  /** With two panes, each side has a colour. */
+  protected colourOf(side: number) {
+    return this.two() ? ['on-left', 'on-right'][side] ?? '' : '';
   }
 
   /** What's shown goes away, and anything else comes where there's room, or else on the right. */
