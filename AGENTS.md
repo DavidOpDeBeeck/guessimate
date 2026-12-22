@@ -636,36 +636,7 @@ public class MyHandler {
 
 ## AI Assistant Workflow
 
-### Feature Planning
+### Brainstorming and Prototypes
 
-When the user asks to **plan a feature**, follow this workflow:
-
-1. **Enter plan mode** using `EnterPlanMode` tool
-2. **Explore the codebase** to understand existing patterns and identify files to modify
-3. **Ask clarifying questions** using `AskUserQuestion` if needed
-4. **Design the implementation approach**
-5. **Exit plan mode** and implement
-
-### Feature Plan Documentation
-
-**ALWAYS create a markdown file** in `.agents/plans/` after implementing a feature:
-
-- **Filename**: `<feature-name>.md` (kebab-case)
-- **Contents**:
-  - Feature overview
-  - Status (Completed/In Progress)
-  - Files created/modified with paths
-  - Implementation details
-  - UI behavior (for frontend features)
-  - Data flow (if applicable)
-  - Testing notes
-
-This documents what was built for future reference.
-
-### UI Style Guide
-
-**Use `/ui-style-guide` skill** when:
-- Writing or reviewing frontend code
-- Creating new Angular components
-- Styling with TailwindCSS
-- Following component patterns
+- **`/brainstorm`**: decide together how something should look, move or work, before building it.
+- **`/prototype`**: options people can play side by side, in the real app at an invented table. Also for a flow over several screens.

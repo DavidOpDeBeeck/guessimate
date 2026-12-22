@@ -57,9 +57,6 @@ nul
 *.local.yaml
 
 ### AI assistants ###
-.claude/*
-!.claude/skills/
-!.claude/plans/
 .gemini/
 
 ### Git worktrees ###
