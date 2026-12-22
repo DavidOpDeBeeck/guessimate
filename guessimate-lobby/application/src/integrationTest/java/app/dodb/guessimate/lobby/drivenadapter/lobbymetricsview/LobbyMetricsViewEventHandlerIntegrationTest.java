@@ -158,7 +158,7 @@ class LobbyMetricsViewEventHandlerIntegrationTest {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
         var lastActivityBefore = repository.findById(SESSION_ID_VALUE).orElseThrow().getLastActivity();
 
-        eventBus.publish(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
+        eventBus.publish(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, Instant.now()));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 

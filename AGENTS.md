@@ -84,11 +84,11 @@ guessimate/
 - `Estimation` - completed round with votes and insights
 - `Deck` - card value template (Fibonacci, T-shirt sizes, etc.)
 
-**Insight Resolvers** (8 types):
+**Insight Resolvers** (15 types):
 - `ConsensusEstimationInsightResolver` - unanimous agreement
 - `SoloEstimationInsightResolver` - single voter
 - `OutlierPresentEstimationInsightResolver` - deviation detection
-- And 5 more for various voting patterns
+- And 12 more for various voting patterns
 
 **Key Commands**: `CreateSessionCommand`, `AddEstimationCommand`
 

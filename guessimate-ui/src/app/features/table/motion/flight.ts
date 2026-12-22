@@ -36,7 +36,7 @@ export const clamp = (value: number, low: number, high: number) => Math.min(high
 const inQuad = (t: number) => t * t;
 const inOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 /** Starts brisk and slows down, but arrives at this share of its average speed. */
-const arrive = (t: number, speed = 0.55) => t + (1 - speed) * t * (1 - t);
+export const arrive = (t: number, speed = 0.55) => t + (1 - speed) * t * (1 - t);
 /** Gathers speed first, then arrives like `arrive`. */
 const swoop = (t: number, speed = 0.5) => (1 - speed) * inOutSine(t) + speed * t;
 /** A thrown thing's height: up, over, and falling faster and faster. */

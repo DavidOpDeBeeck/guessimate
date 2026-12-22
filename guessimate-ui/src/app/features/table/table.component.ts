@@ -1,4 +1,4 @@
-import {Component, computed, inject} from '@angular/core';
+import {Component, computed, inject, input} from '@angular/core';
 import {LogoComponent} from '../../shared/ui/logo.component';
 import {TabletopComponent} from '../tabletops/components/tabletop.component';
 import {TabletopAnimations} from '../tabletops/services/tabletop-animations';
@@ -8,6 +8,7 @@ import {DockComponent} from './components/dock.component';
 import {FieldComponent} from './components/field.component';
 import {WatchersComponent} from './components/watchers.component';
 import {namesOf, resultHeadline, votingHeadline} from './headline';
+import {StickerDrag} from './stickers/drag';
 import {StickerSheetComponent} from './stickers/sheet.component';
 import {StickersStore} from './stickers/stickers.store';
 import {TableStore} from './table.store';
@@ -16,9 +17,10 @@ import {TableStore} from './table.store';
 @Component({
   selector: 'app-table',
   imports: [CornerComponent, DockComponent, FieldComponent, LogoComponent, StickerSheetComponent, TabletopComponent, WatchersComponent],
-  providers: [TableStore, StickersStore, TabletopStore, TabletopAnimations],
+  providers: [TableStore, StickersStore, StickerDrag, TabletopStore, TabletopAnimations],
   host: {
     class: 'relative isolate flex min-h-0 flex-1 flex-col text-stone-900 dark:text-stone-100',
+    '[class.aside]': 'aside()',
     '[class.dark]': 'tabletop.look()?.dark',
     '[attr.data-ink]': 'tabletop.look()?.ink',
   },
@@ -51,12 +53,23 @@ import {TableStore} from './table.store';
     <div #air data-air class="pointer-events-none fixed inset-0 z-50 overflow-clip" aria-hidden="true"></div>
   `,
   styles: `
+    /* A screen comes out of the pictures at the top right, so those go at once, and the rest right after. Back in the other order. */
+    app-corner { transition: opacity .1s .15s ease-out; }
+    :host(.aside) app-corner { opacity: 0; transition: opacity .07s ease-out; }
+    header > :not(app-corner), app-field, app-dock { transition: opacity .2s ease-out; }
+    :host(.aside) :is(header > :not(app-corner), app-field, app-dock) { opacity: 0; transition: opacity .15s ease-out; }
     .fade { animation: fade .45s ease-out both; }
     @keyframes fade { from { opacity: 0; transform: translateY(6px); } }
-    @media (prefers-reduced-motion: reduce) { .fade { animation: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .fade { animation: none; }
+      :host :is(header > *, app-field, app-dock) { transition: none; }
+    }
   `
 })
 export class TableComponent {
+  /** A screen is open over it. */
+  aside = input(false);
+
   protected readonly table = inject(TableStore);
   protected readonly stickers = inject(StickersStore);
   protected readonly tabletop = inject(TabletopStore);

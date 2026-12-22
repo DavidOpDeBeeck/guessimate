@@ -122,7 +122,16 @@
 }
 
 html, body {
-  @apply w-full h-full bg-table font-inter text-stone-900 dark:bg-table-dark dark:text-stone-100
+  @apply w-full h-full font-inter
+}
+
+html {
+  @apply bg-table text-stone-900;
+}
+
+/* Written like this, as the build only then puts it in the page itself: it's dark before the stylesheet is there */
+.dark {
+  @apply bg-table-dark text-stone-100;
 }
 
 /* Where the keyboard is. Not coral, as that's what's chosen. */
@@ -130,6 +139,12 @@ html, body {
   :focus-visible {
     @apply rounded-lg outline-3 outline-offset-3 outline-stone-900 dark:outline-white;
   }
+}
+
+/* A copy of something only goes away: nothing on it starts again */
+[data-copy], [data-copy] * {
+  animation: none !important;
+  transition: none !important;
 }
 
 /* It's a table, not a page of text: holding or dragging never selects anything, except what you type */

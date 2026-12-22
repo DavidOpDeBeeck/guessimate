@@ -36,7 +36,7 @@ export const invented: HttpInterceptorFn = request => {
     '/api/decks': DECKS,
     '/api/card-backs': offered.cardBacks,
     '/api/tabletops': offered.tabletops,
-    '/api/metrics': {activeLobbies: 3, connectedUsers: 14, completedEstimations: 256},
+    '/api/metrics': {activeLobbies: 3, connectedUsers: 14, completedEstimations: 256, choosingLobbies: 2, newLobbiesPerWeek: [4, 6, 3, 7, 9, 8, 11, 12]},
   };
   const body = answers[pathname] ?? (pathname.endsWith('/estimations') ? current.history : {sessionId: 'table'});
   const answer = of(new HttpResponse({body}));

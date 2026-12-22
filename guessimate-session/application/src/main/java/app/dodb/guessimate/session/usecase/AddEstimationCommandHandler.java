@@ -35,7 +35,7 @@ public class AddEstimationCommandHandler {
         Session session = sessionRepository.findBy(sessionId)
             .orElseThrow(() -> new IllegalArgumentException("No session found with id: " + sessionId.value()));
 
-        EstimationId estimationId = session.addEstimation(Deck.from(command.deck()), extractEstimates(command), timeProvider.now());
+        EstimationId estimationId = session.addEstimation(Deck.from(command.deck()), extractEstimates(command), command.votingTime(), timeProvider.now());
         session.consumeEvents().forEach(eventPublisher::publish);
 
         return estimationId.value();
