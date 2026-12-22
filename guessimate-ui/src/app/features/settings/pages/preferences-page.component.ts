@@ -1,39 +1,70 @@
-import {Component, inject} from '@angular/core';
-import {UsernameSelectorComponent} from '../components/username-selector.component';
-import {AppearanceSelectorComponent} from '../components/appearance-selector.component';
-import {DebugModeSelectorComponent} from '../components/debug-mode-selector.component';
+import {Component, computed, DestroyRef, inject, linkedSignal} from '@angular/core';
+import {RouterLink} from '@angular/router';
+import {ThemePreference, ThemeService} from '../../../core/services/theme.service';
+import {DebugService} from '../../debug/services/debug.service';
 import {SessionStore} from '../../session/services/session.store';
+import {ChoiceComponent, Option} from '../components/choice.component';
+import {ROW, ROW_NAME} from '../components/looks';
+import {SwitchComponent} from '../components/switch.component';
 
+/** Profile: what's only yours. */
 @Component({
   selector: 'app-preferences-page',
-  standalone: true,
-  imports: [
-    UsernameSelectorComponent,
-    AppearanceSelectorComponent,
-    DebugModeSelectorComponent
-  ],
+  imports: [ChoiceComponent, RouterLink, SwitchComponent],
+  host: {class: 'flex flex-col gap-2 motion-safe:animate-page @xl:gap-2.5'},
   template: `
-    <div class="grid grid-cols-1 gap-4">
-      <div class="flex flex-col bg-surface-100/60 border border-surface-300 dark:bg-gray-900/40 dark:border-gray-800/60 rounded-md shadow-sm divide-y divide-surface-300 dark:divide-gray-800">
-        <div class="flex flex-col gap-1 py-3 px-4">
-          <div class="flex gap-2 items-center">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 text-gray-900 dark:text-white">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                    d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/>
-            </svg>
-            <h2 class="text-2xl font-semibold leading-none text-gray-900 dark:text-white">Preferences</h2>
-          </div>
-          <span class="text-sm font-normal text-gray-600 dark:text-gray-400">Manage your personal preferences.</span>
+    <label [class]="row + ' flex-nowrap'">
+      <span [class]="rowName">Name</span>
+      <input #field type="text" maxlength="16" autocomplete="off" data-lpignore="true" data-1p-ignore
+             [value]="name()" (input)="name.set(field.value)" (blur)="saveName(); field.value = name()" (keydown.enter)="field.blur()"
+             class="h-10 w-48 min-w-0 rounded-xl bg-stone-100 px-3 font-semibold outline-none focus:ring-2 focus:ring-coral @xl:w-64 dark:bg-stone-800"/>
+    </label>
+    <app-choice label="Look" [options]="looks" [value]="themeService.theme()" (changed)="themeService.setTheme($event)"/>
+    <div>
+      <app-switch label="Debug log" [on]="debugService.debugMode()" (changed)="debugService.setDebugMode($event)"/>
+      <!-- Slides out from under its switch -->
+      <div class="grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none"
+           [class]="debugService.debugMode() ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'" [inert]="!debugService.debugMode()">
+        <div class="min-h-0 overflow-hidden">
+          <!-- In this screen's place, so there's one step back to the table -->
+          <a routerLink="../debug" replaceUrl class="group mt-1 flex h-11 w-fit items-center gap-2 rounded-xl px-4 font-bricolage font-semibold text-coral-text dark:text-coral-text-dark">
+            Open the debug log
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="size-4 transition group-hover:translate-x-0.5"><path d="M4 10h12m-5-5 5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
         </div>
-        <app-username-selector [lobby]="store.lobby()!" (setUsername)="store.setUsername($event)"/>
-        <app-appearance-selector/>
-        <app-debug-mode-selector/>
       </div>
     </div>
   `
 })
 export class PreferencesPageComponent {
-  readonly store = inject(SessionStore);
+
+  private readonly store = inject(SessionStore);
+  protected readonly themeService = inject(ThemeService);
+  protected readonly debugService = inject(DebugService);
+
+  protected readonly row = ROW;
+  protected readonly rowName = ROW_NAME;
+  protected readonly looks: Option<ThemePreference>[] = [
+    {value: 'light', label: 'Light'},
+    {value: 'dark', label: 'Dark'},
+    {value: 'system', label: 'System'},
+  ];
+
+  private readonly username = computed(() => this.store.lobby()?.users.find(user => user.self)?.username ?? '');
+  /** What's in the field, until the server has it. */
+  protected readonly name = linkedSignal(() => this.username());
+
+  constructor() {
+    // Escape and the browser's Back leave the field too
+    inject(DestroyRef).onDestroy(() => this.saveName());
+  }
+
+  protected saveName(): void {
+    const name = this.name().trim() || this.username();
+    this.name.set(name);
+    if (name !== this.username()) {
+      localStorage.setItem('username', name);
+      this.store.setUsername(name);
+    }
+  }
 }
-
-
