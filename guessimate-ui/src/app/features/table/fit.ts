@@ -5,7 +5,8 @@ export type Size = { width: number; height: number };
 /** A card is this much taller than it is wide. */
 export const CARD_RATIO = 1.4;
 
-export const SEAT = {gapX: 14, gapY: 14, pad: 10, name: 32, min: 40};
+/** The place under a card sticks out around it, and further as it's turned: `around` is how much, as a share of the card's width. */
+export const SEAT = {gapX: 10, gapY: 8, pad: 10, around: 0.08, name: 25, min: 40};
 export const PILE = {small: 0.7, step: 0.14, min: 40};
 
 /** Room around a pile: under it for its votes and names, above it for the insight sticker. Tighter on a phone. */
@@ -23,8 +24,8 @@ export function fitSeats(count: number, field: Size): { card: number; columns: n
   for (let columns = Math.max(1, count); columns >= 1; columns--) {
     const rows = Math.ceil(count / columns);
     if (rows > 1 && columns > 2 && count % columns === 1) continue;
-    const wide = (field.width - (columns - 1) * SEAT.gapX) / columns - SEAT.pad;
-    const high = ((field.height - (rows - 1) * SEAT.gapY) / rows - SEAT.name) / CARD_RATIO;
+    const wide = (field.width - columns * SEAT.pad - (columns - 1) * SEAT.gapX) / (columns + (columns - 1) * SEAT.around);
+    const high = ((field.height - (rows - 1) * SEAT.gapY) / rows - SEAT.name) / (CARD_RATIO + 2 * SEAT.around);
     const card = Math.floor(Math.min(largest(field, 0.35, 120, 210), wide, high));
     // For the same size, the fullest last row
     const open = rows * columns - count;

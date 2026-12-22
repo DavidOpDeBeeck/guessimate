@@ -41,10 +41,10 @@ const LOOK = 900;
     @if (phase() === 'piles') {
       <app-piles [field]="size()"/>
     } @else {
-      <ul class="absolute inset-0 m-auto flex flex-wrap content-center justify-center" [style]="fit()">
+      <ul class="absolute inset-0 m-auto flex flex-wrap content-center justify-center pt-(--around)" [style]="fit()">
         @for (player of table.players(); track player.userId) {
           @let faceUp = !!player.card && (player.self || phase() === 'flipping');
-          <li [attr.data-seat]="player.userId" class="relative flex w-[calc(var(--card)+var(--pad))] flex-col items-center gap-1.5">
+          <li [attr.data-seat]="player.userId" class="relative flex w-[calc(var(--card)+var(--pad))] flex-col items-center gap-[calc(var(--around)+4px)]">
             <!-- Stays where it is when the card on it moves -->
             <app-place [gone]="phase() === 'flipping'" [style.transform]="'rotate(' + tilt(player) + 'deg)'"/>
             <div [class]="'seat relative h-[calc(var(--card)*1.4)] w-(--card) ' + (player.self && player.card && table.canPlay() ? 'cursor-pointer' : '')"
@@ -102,8 +102,9 @@ export class FieldComponent {
   protected readonly size = signal<Size>({width: 0, height: 0});
   protected readonly fit = computed(() => {
     const {card, columns} = fitSeats(Math.max(1, this.table.players().length), this.size());
-    const width = columns * (card + SEAT.pad) + (columns - 1) * SEAT.gapX;
-    return `--card:${card}px;--pad:${SEAT.pad}px;max-width:${width + 1}px;column-gap:${SEAT.gapX}px;row-gap:${SEAT.gapY}px`;
+    const around = card * SEAT.around;
+    const width = columns * (card + SEAT.pad) + (columns - 1) * (SEAT.gapX + around);
+    return `--card:${card}px;--pad:${SEAT.pad}px;--around:${around}px;max-width:${width + 1}px;column-gap:${SEAT.gapX + around}px;row-gap:${SEAT.gapY + around}px`;
   });
 
   constructor() {
