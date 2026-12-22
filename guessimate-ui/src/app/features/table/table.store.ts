@@ -131,11 +131,19 @@ export class TableStore {
   });
 
   readonly timerSeconds = computed(() => SECONDS[this.lobby().configuration.timerDuration]);
-  /** When the round clock runs out, or null when none is running. */
-  readonly expiresAt = computed(() => {
-    const at = this.lobby().timerExpiresAt;
-    return at && this.timerSeconds() && !this.revealed() ? Date.parse(at) : null;
+  /** When the round's time is up, by this browser's clock. That can be off from the server's, so you count from when you hear the round started. If you weren't there for that, there's only the server's time to go by. */
+  private readonly timeUpAt = linkedSignal<{ at: string | null; seconds: number; away: boolean }, number | null>({
+    source: () => ({at: this.lobby().timerExpiresAt, seconds: this.timerSeconds(), away: this.session.disconnected()}),
+    computation: ({at, seconds}, previous) => {
+      if (!at || !seconds) return null;
+      if (previous?.source.at === at && previous.source.seconds === seconds) return previous.value;
+      const total = seconds * 1000;
+      const there = previous && !previous.source.away;
+      return Date.now() + (there ? total : Math.min(total, Math.max(0, Date.parse(at) - Date.now())));
+    }
   });
+  /** When the round clock runs out, or null when none is running. */
+  readonly expiresAt = computed(() => this.revealed() ? null : this.timeUpAt());
   /** Everyone's in: when the cards turn over by themselves, by this browser's clock. That can be off from the server's, so you count from when you hear of it. */
   private readonly countdown = linkedSignal<string | null, number | null>({
     source: () => this.completed() ? null : this.lobby().revealAt,
