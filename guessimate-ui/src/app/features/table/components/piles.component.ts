@@ -1,8 +1,10 @@
 import {Component, computed, inject, input} from '@angular/core';
 import {topInsights} from '../../../shared/estimation/insights';
 import {STICKER} from '../../../shared/ui/looks';
-import {fitPiles, PILE, pileRoom, pileSize, Size} from '../fit';
+import {fanTurn, fitPiles, PILE, pileRoom, pileSize, Size} from '../fit';
 import {namesOf} from '../headline';
+import {CardStickersComponent} from '../stickers/card-stickers.component';
+import {PlacedStickers} from '../stickers/placed-stickers';
 import {Pile, TableStore} from '../table.store';
 
 const CONFETTI = Array.from({length: 18}, (_, i) => {
@@ -16,6 +18,7 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
 /** The result: the cards gathered into piles by value, the most votes first. */
 @Component({
   selector: 'app-piles',
+  imports: [CardStickersComponent],
   host: {class: 'absolute inset-0 block'},
   styles: `
     .fade { animation: fade .45s ease-out both; }
@@ -53,7 +56,11 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
                 }
               </div>
             }
-            <!-- Stickers belong here, over the whole fan so none is hidden: per card at the same left and transform -->
+            <!-- Over the whole fan, so none is hidden -->
+            @for (card of pile.cards; track card.id; let i = $index) {
+              <app-card-stickers class="absolute bottom-0 h-[calc(var(--card)*1.4)] w-(--card)" [attr.data-stickers-on]="card.id" [stickers]="stickers.on(card.id)" (tapped)="stickers.play($event)"
+                                 [style.left.px]="i * pile.width * PILE.step" [style.transform]="fan(i, pile)"/>
+            }
             @if (p === 0) {
               <!-- Beside your tab, when it's on this pile -->
               <div class="absolute -top-3 z-10 flex flex-col items-start gap-1"
@@ -102,6 +109,18 @@ export class PilesComponent {
     return !!estimation && estimation.amountOfParticipants > 1 && estimation.insights.includes('CONSENSUS');
   });
 
+  protected readonly stickers = new PlacedStickers(computed(() => {
+    // Not measured yet
+    if (!this.field().width) return [];
+    return this.piles().map((pile, i) => ({
+      card: pile.card,
+      cards: pile.cards.map(card => card.id),
+      mine: this.isMine(pile),
+      width: pile.width,
+      insights: i ? 0 : this.insights().length,
+    }));
+  }));
+
   protected isMine(pile: Pile) {
     return pile.cards.some(card => card.player?.self);
   }
@@ -112,6 +131,6 @@ export class PilesComponent {
 
   /** The turn of a card in its pile. */
   protected fan(index: number, pile: Pile) {
-    return `rotate(${(index - (pile.cards.length - 1) / 2) * 3}deg)`;
+    return `rotate(${fanTurn(index, pile.cards.length)}deg)`;
   }
 }

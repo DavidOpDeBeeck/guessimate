@@ -24,8 +24,13 @@ import {UserInfo} from '../../session/models/session.model';
       <p class="mr-3 flex min-w-0 items-center text-stone-500 @4xl:mr-4 dark:text-stone-400" [title]="everyone()">
         <app-icon class="mr-1.5 size-[1.15rem] @4xl:mr-2 @4xl:size-[1.4rem]" name="watch"/>
         <span class="you text-stone-900 dark:text-white" [class.in]="watching()" [attr.aria-hidden]="!watching()"><span>You{{ others().length ? ', ' : '' }}</span></span>
-        <span class="truncate @xl:hidden">{{ first(2) }}</span>
-        <span class="hidden truncate @xl:block">{{ first(6) }}</span>
+        @for (some of [first(2), first(6)]; track $index) {
+          <!-- A sticker of theirs comes from their name -->
+          <span [class]="'truncate ' + ($index ? 'hidden @xl:block' : '@xl:hidden')">
+            @for (user of some.names; track user.userId) {<span [attr.data-watcher]="user.userId">{{ user.name }}</span>}
+            @if (some.more.length) {<span [attr.data-more-watchers]="some.more.join(' ')">{{ ' +' + some.more.length }}</span>}
+          </span>
+        }
       </p>
     }
     <button type="button" (click)="switched.emit()"
@@ -46,7 +51,10 @@ export class WatchersComponent {
 
   /** The first few names, and how many more there are. */
   protected first(most: number) {
-    const names = this.others().map(user => firstName(user.username));
-    return names.slice(0, most).join(', ') + (names.length > most ? ` +${names.length - most}` : '');
+    const shown = this.others().slice(0, most);
+    return {
+      names: shown.map(({userId, username}, i) => ({userId, name: firstName(username) + (i < shown.length - 1 ? ', ' : '')})),
+      more: this.others().slice(most).map(user => user.userId),
+    };
   }
 }

@@ -1,5 +1,6 @@
 import {afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, viewChild} from '@angular/core';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
+import {StickersStore} from '../stickers/stickers.store';
 import {TableStore} from '../table.store';
 import {DeckComponent} from './deck.component';
 import {HandComponent} from './hand.component';
@@ -37,6 +38,7 @@ export class DockComponent {
   handAway = input(false);
 
   protected readonly table = inject(TableStore);
+  private readonly stickers = inject(StickersStore);
   private readonly hand = viewChild.required(HandComponent);
 
   /** Where it's narrow that's halfway down into your hand's row. */
@@ -44,6 +46,7 @@ export class DockComponent {
   /** Nothing between the pile and the deck: they're what counts now. */
   protected readonly centred = computed(() => this.table.iWatch() && !this.handAway());
   protected readonly status = computed(() => {
+    if (this.handAway()) return this.stickers.hint();
     if (this.table.iWatch()) return '';
     if (this.table.revealed()) return 'Waiting for the next round';
     if (!this.table.myCard()) return 'Pick a card';

@@ -5,13 +5,15 @@ import {DockComponent} from './components/dock.component';
 import {FieldComponent} from './components/field.component';
 import {WatchersComponent} from './components/watchers.component';
 import {namesOf, resultHeadline, votingHeadline} from './headline';
+import {StickerSheetComponent} from './stickers/sheet.component';
+import {StickersStore} from './stickers/stickers.store';
 import {TableStore} from './table.store';
 
 /** The card table: what's happening, the seats, and the bottom edge with your hand and the deck. It fits the page, so what flies in from outside never makes it scroll. */
 @Component({
   selector: 'app-table',
-  imports: [CornerComponent, DockComponent, FieldComponent, LogoComponent, WatchersComponent],
-  providers: [TableStore],
+  imports: [CornerComponent, DockComponent, FieldComponent, LogoComponent, StickerSheetComponent, WatchersComponent],
+  providers: [TableStore, StickersStore],
   host: {class: 'relative isolate flex min-h-0 flex-1 flex-col'},
   template: `
     <main class="min-h-0 flex-1 overflow-y-auto">
@@ -29,8 +31,11 @@ import {TableStore} from './table.store';
           }
         </header>
         <app-field #field class="mx-4 mb-6 @xl:mx-6 @4xl:mb-0" (takenBack)="dock.takeBack()"/>
-        <!-- Stickers go in here, with handAway while they're up -->
-        <app-dock #dock [seat]="field.mySeat" [air]="air"/>
+        @let reacting = field.phase() === 'piles' && stickers.enabled();
+        <app-dock #dock [seat]="field.mySeat" [air]="air" [handAway]="reacting">
+          <!-- Always there, so it can come up as your cards go down and back -->
+          <app-sticker-sheet [shown]="reacting"/>
+        </app-dock>
       </div>
     </main>
     <!-- What flies: over everything, cut off at the table's edge -->
@@ -44,6 +49,7 @@ import {TableStore} from './table.store';
 })
 export class TableComponent {
   protected readonly table = inject(TableStore);
+  protected readonly stickers = inject(StickersStore);
 
   protected readonly headline = computed(() => this.table.revealed() ? resultHeadline(this.table.piles()) : votingHeadline(this.table.players()));
   protected readonly noVote = computed(() => this.table.revealed() ? namesOf(this.table.players().filter(player => !player.card)) : '');
