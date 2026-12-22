@@ -1,6 +1,5 @@
 import {Component, computed, effect, inject} from '@angular/core';
 import {CardBackDirective} from '../../../shared/ui/card-back.directive';
-import {CardBackService} from '../../card-backs/services/card-back.service';
 import {SessionStore} from '../../session/services/session.store';
 import {TableStore} from '../table.store';
 import {ReplayDirective} from '../../../shared/ui/replay.directive';
@@ -8,12 +7,12 @@ import {ReplayDirective} from '../../../shared/ui/replay.directive';
 const MOST = 8;
 const TILTS = [-6, 5, -2, 8, -7, 3, 6, -4];
 const SHIFTS = [-4, 3, -1, 5, -5, 2, 4, -3];
-/** From here on the clock's number turns yellow. */
+/** From here on the clock's number is on red. */
 const HURRY = 5;
 /** Two taps on what looks like one button: the second would end what the first began. */
 const DOUBLE_TAP = 500;
 
-/** The face-down cards stack up as people vote, and the top one is the round clock. Tap it to reveal, and then for a new round. */
+/** The face-down cards stack up as people vote, and the pile runs out along with the round clock. Tap it to reveal, and then for a new round. */
 @Component({
   selector: 'app-deck',
   imports: [CardBackDirective, ReplayDirective],
@@ -25,14 +24,17 @@ const DOUBLE_TAP = 500;
     @keyframes drop { from { translate: 0 -40px; opacity: 0; scale: 1.15; } to { translate: 0 0; opacity: 1; scale: 1; } }
     .ready { animation: ready 1.8s ease-in-out infinite; }
     @keyframes ready { 0%, 100% { transform: none; } 10% { transform: translateY(-5px) rotate(-2deg); } 20% { transform: none; } 28% { transform: translateY(-2px) rotate(1deg); } 36% { transform: none; } }
-    .sand { transform-origin: 50% 0; animation: sand var(--ms) linear both; }
-    @keyframes sand { from { transform: scaleY(var(--from)); } to { transform: scaleY(1); } }
+    /* What's left of the time: the top goes first. At the other sides there's room for the cards to stick out and fan. */
+    .left { animation: left var(--ms) linear both; }
+    @keyframes left { from { clip-path: inset(calc(var(--from) * (100% + 32px) - 20px) -8rem -2rem); } to { clip-path: inset(calc(100% + 12px) -8rem -2rem); } }
+    .pop { animation: pop .3s cubic-bezier(.3,1.6,.5,1); }
+    @keyframes pop { from { scale: 1.3; } }
     .tag { animation: tag .35s cubic-bezier(.3,1.7,.5,1) both; }
     @keyframes tag { from { transform: scale(.4) rotate(8deg); } to { transform: rotate(8deg); } }
     /* Stuck on once the cards lie there */
     .sticker { animation: sticker .35s .3s cubic-bezier(.3,1.7,.5,1) both; }
     @keyframes sticker { from { scale: .4; opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .drop, .ready, .tag, .sticker { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .drop, .ready, .tag, .sticker, .pop { animation: none; } }
   `,
   template: `
     @if (table.revealed()) {
@@ -57,21 +59,35 @@ const DOUBLE_TAP = 500;
     } @else {
       <button type="button" (click)="press()" [disabled]="!table.canReveal()" [attr.aria-label]="'Reveal, ' + table.votesRemaining() + ' left'"
               class="flex cursor-pointer flex-col items-center gap-1 disabled:cursor-default @4xl:gap-3">
+        @let seconds = table.secondsLeft();
         <span [class]="'relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem] ' + (allIn() ? 'ready' : '')">
-          @for (card of stack(); track card.id) {
-            <span [appCardBack]="card.back" class="card drop absolute inset-0" [style]="card.place"></span>
-          } @empty {
+          @if (seconds !== null || !stack().length) {
             <span class="absolute inset-0 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700"></span>
           }
-          @if (table.secondsLeft() !== null) {
-            <!-- Lies exactly on the top card, which darkens from the top as time runs out -->
-            <span class="card absolute inset-0 grid place-items-center overflow-hidden rounded-[14%/10%]" [style]="stack().at(-1)?.place ?? '--y:0px;--r:0deg;--fan:0deg'">
-              @if (stack().length && isDrawn(stack().at(-1)!.back)) {
-                <span [class]="dimmed"></span>
+          @if (seconds !== null) {
+            <!-- Where the pile was, so you still see how many cards there are -->
+            <span class="absolute inset-0 opacity-15 grayscale">
+              @for (card of stack(); track card.id) {
+                <span [appCardBack]="card.back" class="card absolute inset-0" [style]="card.place"></span>
               }
-              <span [appReplay]="clock()" [class]="'sand absolute inset-0 ' + (stack().length ? 'bg-stone-900/55' : 'bg-stone-300/60 dark:bg-stone-700/60')" [style]="clock()"></span>
-              <span [class]="'relative font-bricolage text-2xl leading-none font-bold tabular-nums @4xl:text-[2.6rem] ' +
-                             (!stack().length ? 'text-stone-500 dark:text-stone-300' : '[text-shadow:0_1px_5px_rgba(0,0,0,.35)] ' + (table.secondsLeft()! <= HURRY ? 'text-sunny' : 'text-white'))">{{ table.secondsLeft() }}</span>
+            </span>
+          }
+          <!-- The pile is the round clock: it runs out from the top, on any table and any back -->
+          <span [appReplay]="clock()" [class]="'absolute inset-0 ' + (clock() ? 'left' : '')" [style]="clock()">
+            @for (card of stack(); track card.id) {
+              <span [appCardBack]="card.back" class="card drop absolute inset-0" [style]="card.place"></span>
+            } @empty {
+              @if (seconds !== null) {
+                <span class="absolute inset-0 rounded-xl bg-stone-300 dark:bg-stone-600"></span>
+              }
+            }
+          </span>
+          @if (seconds !== null) {
+            <span class="absolute inset-0 grid -translate-y-1 place-items-center @4xl:-translate-y-1.5">
+              <span [class]="'pop grid size-7 place-items-center rounded-full border-2 border-white font-bricolage text-base leading-none font-bold tabular-nums shadow-[0_3px_7px_-2px_rgba(0,0,0,.45)] transition-colors duration-300 @4xl:size-12 @4xl:border-3 @4xl:text-[1.65rem] ' +
+                             (seconds <= HURRY ? 'bg-coral-text text-white' : 'bg-sunny text-stone-900')">
+                <span [appReplay]="seconds" [class]="seconds <= HURRY ? 'pop' : ''">{{ seconds }}</span>
+              </span>
             </span>
           }
           @if (table.canReveal()) {
@@ -96,11 +112,8 @@ const DOUBLE_TAP = 500;
 export class DeckComponent {
   protected readonly table = inject(TableStore);
 
-  private readonly cardBacks = inject(CardBackService);
   protected readonly cardBack = inject(SessionStore).cardBack;
 
-  /** On any back but the plain coral one, or what's on top gets lost in it. */
-  protected readonly dimmed = 'absolute inset-0 bg-stone-950/45';
   protected readonly HURRY = HURRY;
   protected readonly FRESH = [-4, 2, -1];
   protected readonly allIn = computed(() => this.table.canReveal() && !this.table.votesRemaining());
@@ -131,10 +144,6 @@ export class DeckComponent {
       this.table.revealed();
       this.changed = performance.now();
     });
-  }
-
-  protected isDrawn(cardBack: string | null) {
-    return !this.cardBacks.isDefault(cardBack);
   }
 
   protected press() {
