@@ -12,6 +12,15 @@ const HURRY = 5;
 /** Two taps on what looks like one button: the second would end what the first began. */
 const DOUBLE_TAP = 500;
 
+/** How much of the pile has gone after this much of the round, both from 0 to 1. It holds back a bit and hurries in the last seconds, so there's still a strip of it when the last one starts, however long the round. */
+const gone = (time: number, seconds: number) => .7 * time + .3 * time ** (seconds * .6);
+/** That same course from here to the end of the round, for the animation. */
+const paceFrom = (time: number, seconds: number) => {
+  const from = gone(time, seconds);
+  const steps = Array.from({length: 61}, (_, i) => (gone(time + (1 - time) * i / 60, seconds) - from) / (1 - from));
+  return `linear(${steps.map(step => step.toFixed(4)).join()})`;
+};
+
 /** The face-down cards stack up as people vote, and the pile runs out along with the round clock. Tap it to reveal, and then for a new round. */
 @Component({
   selector: 'app-deck',
@@ -26,9 +35,9 @@ const DOUBLE_TAP = 500;
     @keyframes ready { 0%, 100% { transform: none; } 10% { transform: translateY(-5px) rotate(-2deg); } 20% { transform: none; } 28% { transform: translateY(-2px) rotate(1deg); } 36% { transform: none; } }
     /* What's left of the time: the top goes first. Safari only redraws what's inside this box, so all cards have to fit in it, also fanned out. */
     /* A card that comes in meanwhile lands on the spot: falling from above, it would be cut off. */
-    .left { --fall: 0; animation: left var(--ms) linear both; }
+    .left { --fall: 0; animation: left var(--ms) var(--pace) both; }
     /* From the top corners of the pile to its bottom ones, so the cards run out during all of the time */
-    @keyframes left { from { clip-path: inset(calc(var(--top) + var(--from) * (100% - 27px - var(--top))) 0 0); } to { clip-path: inset(calc(100% - 27px) 0 0); } }
+    @keyframes left { from { clip-path: inset(calc(var(--top) + var(--from) * (100% - var(--bottom) - var(--top))) 0 0); } to { clip-path: inset(calc(100% - var(--bottom)) 0 0); } }
     .faded { animation: faded .3s; }
     @keyframes faded { from { opacity: 0; } }
     .pop { animation: pop .3s cubic-bezier(.3,1.6,.5,1); }
@@ -77,7 +86,7 @@ const DOUBLE_TAP = 500;
             </span>
           }
           <!-- The pile is the round clock: it runs out from the top, on any table and any back -->
-          <span [appReplay]="clock()" [class]="'pointer-events-none absolute -inset-x-20 -top-5 -bottom-8 ' + (clock() ? 'left' : '')" [style]="clock()" [style.--top.px]="16 - rise()">
+          <span [appReplay]="clock()" [class]="'pointer-events-none absolute -inset-x-20 -top-5 -bottom-8 ' + (clock() ? 'left' : '')" [style]="clock()" [style.--top.px]="16 - rise()" [style.--bottom.px]="stack().length ? 29 : 32">
             <span class="absolute inset-x-20 top-5 bottom-8">
               @for (card of stack(); track card.id) {
                 <span [appCardBack]="card.back" class="card drop absolute inset-0" [style]="card.place"></span>
@@ -139,9 +148,12 @@ export class DeckComponent {
   protected readonly clock = computed(() => {
     const at = this.table.expiresAt();
     if (at === null) return '';
-    const total = this.table.timerSeconds() * 1000;
+    const seconds = this.table.timerSeconds();
+    const total = seconds * 1000;
     const left = Math.min(total, Math.max(0, at - Date.now()));
-    return `--from:${1 - left / total};--ms:${left}ms`;
+    if (!left) return '--from:1;--ms:0ms;--pace:linear';
+    const time = 1 - left / total;
+    return `--from:${gone(time, seconds)};--ms:${left}ms;--pace:${paceFrom(time, seconds)}`;
   });
 
   private changed = 0;
