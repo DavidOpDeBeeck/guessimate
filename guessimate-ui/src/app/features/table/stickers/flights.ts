@@ -1,9 +1,13 @@
 // How a sticker gets on a card and off it again.
 import {Emoji} from '../../session/models/session.model';
+import {arrive, bend, clamp} from '../motion/flight';
 import {emoteSvg} from './drawings';
 
 /** A sticker's middle and size, in pixels of the layer it flies in. */
 export type Point = { x: number; y: number; size: number };
+
+/** How a sticker leaves your hand: from where, how far it's turned, and its speed in px/ms. */
+export type Launch = { from: Point; turn: number; velocity: { x: number; y: number } };
 
 /** Something that's there for as long as it moves. */
 export function spawn(layer: HTMLElement, css: string, frames: Keyframe[], options: KeyframeAnimationOptions, html = ''): HTMLElement {
@@ -20,7 +24,7 @@ export function spawn(layer: HTMLElement, css: string, frames: Keyframe[], optio
 }
 
 /** Through the air, in an arc when it's far. `end`: how large it is when it arrives. */
-export function fly(layer: HTMLElement, type: Emoji, from: Point, to: Point, end: number, tilt: number) {
+export function fly(layer: HTMLElement, type: Emoji, from: Point, to: Point, end: number, tilt: number, turn = -7) {
   const dx = from.x - to.x;
   const dy = from.y - to.y;
   const far = Math.hypot(dx, dy);
@@ -28,10 +32,27 @@ export function fly(layer: HTMLElement, type: Emoji, from: Point, to: Point, end
   const start = from.size / to.size;
   const arc = Math.min(46, far * 0.16);
   const element = spawn(layer, boxOf(to), [
-    {transform: `translate(${dx}px, ${dy}px) rotate(-7deg) scale(${start})`},
-    {transform: `translate(${dx * 0.42}px, ${dy * 0.5 - arc}px) rotate(${-7 - arc / 2}deg) scale(${Math.max(start, end) * 1.1})`, offset: 0.52},
+    {transform: `translate(${dx}px, ${dy}px) rotate(${turn}deg) scale(${start})`},
+    {transform: `translate(${dx * 0.42}px, ${dy * 0.5 - arc}px) rotate(${turn - arc / 2}deg) scale(${Math.max(start, end) * 1.1})`, offset: 0.52},
     {transform: `rotate(${tilt}deg) scale(${end})`},
   ], {duration, easing: 'ease-in-out', fill: 'both'}, emoteSvg(type, true));
+  return {element, duration};
+}
+
+/** Thrown: it goes on the way it left your hand, as fast as it did, and ends on its place. */
+export function toss(layer: HTMLElement, type: Emoji, {from, turn, velocity}: Launch, to: Point, end: number, tilt: number) {
+  const dx = from.x - to.x;
+  const dy = from.y - to.y;
+  const far = Math.hypot(dx, dy);
+  const speed = Math.hypot(velocity.x, velocity.y);
+  const duration = clamp(1.45 * far / speed, 130, 380);
+  const start = from.size / to.size;
+  const pull = {x: dx + velocity.x / speed * far * 0.5, y: dy + velocity.y / speed * far * 0.5};
+  const count = Math.ceil(duration / 14);
+  const element = spawn(layer, boxOf(to), Array.from({length: count + 1}, (_, i) => {
+    const e = arrive(i / count);
+    return {transform: `translate(${bend(e, dx, pull.x, 0)}px, ${bend(e, dy, pull.y, 0)}px) rotate(${turn + (tilt - turn) * e}deg) scale(${start + (end - start) * e})`};
+  }), {duration, fill: 'both'}, emoteSvg(type, true));
   return {element, duration};
 }
 

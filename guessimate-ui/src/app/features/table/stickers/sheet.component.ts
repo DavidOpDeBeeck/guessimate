@@ -1,5 +1,6 @@
 import {Component, inject, input} from '@angular/core';
 import {ReplayDirective} from '../../../shared/ui/replay.directive';
+import {StickerDrag} from './drag';
 import {EMOJIS} from './drawings';
 import {EmoteComponent} from './emote.component';
 import {StickersStore} from './stickers.store';
@@ -11,7 +12,8 @@ import {StickersStore} from './stickers.store';
   host: {class: 'pointer-events-none absolute inset-0 z-10 block', '[class.tucked]': '!shown()', '[inert]': '!shown()'},
   styles: `
     :host { --st: max(2.9rem, calc(var(--hand) * .84)); }
-    .place { display: grid; place-items: center; width: calc(var(--st) * 1.2); height: calc(var(--st) * 1.2); border-radius: 26%; rotate: var(--r); touch-action: manipulation; cursor: pointer; }
+    .place { display: grid; place-items: center; width: calc(var(--st) * 1.2); height: calc(var(--st) * 1.2); border-radius: 26%; rotate: var(--r); touch-action: none; cursor: grab; }
+    .place:active { cursor: grabbing; }
     .place:disabled { cursor: default; }
     .place app-emote { width: var(--st); transform-origin: 25% 90%; transition: transform .3s cubic-bezier(.3,1.6,.5,1), filter .2s; }
     .gap { color: #d8d0c1; }
@@ -47,8 +49,9 @@ import {StickersStore} from './stickers.store';
           @let total = stickers.totals().get(emoji.type);
           <span class="rise relative">
             <button type="button" class="place group" [style.--r]="TILTS[i]" [disabled]="!stickers.canReact()" [attr.data-react]="emoji.type"
-                    [attr.aria-label]="emoji.label + (total ? ', ' + total : '')" [attr.aria-pressed]="out" [title]="out ? 'Take it back' : emoji.label" (click)="stickers.tap(emoji.type)">
-              @if (out) {
+                    [attr.aria-label]="emoji.label + (total ? ', ' + total : '')" [attr.aria-pressed]="out" [title]="out ? 'Take it back' : 'Tap it or throw it'"
+                    (pointerdown)="drag.press($event, emoji.type, out ? 'gap' : 'sheet')" (click)="drag.isTap($event) && stickers.tap(emoji.type)" (contextmenu)="$event.preventDefault()">
+              @if (out || drag.held()?.type === emoji.type) {
                 <app-emote class="gap" [gap]="true" live="hover" [type]="emoji.type"/>
               } @else {
                 <app-emote live="hover" [type]="emoji.type"/>
@@ -68,6 +71,7 @@ export class StickerSheetComponent {
   shown = input.required<boolean>();
 
   protected readonly stickers = inject(StickersStore);
+  protected readonly drag = inject(StickerDrag);
   protected readonly EMOJIS = EMOJIS;
   protected readonly TILTS = ['-7deg', '5deg', '-3deg', '6deg', '-5deg'];
 }

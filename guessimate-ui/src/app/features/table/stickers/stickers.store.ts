@@ -2,6 +2,7 @@ import {computed, effect, inject, Injectable, signal, untracked} from '@angular/
 import {Emoji} from '../../session/models/session.model';
 import {SessionStore} from '../../session/services/session.store';
 import {TableStore} from '../table.store';
+import {Spot} from './spots';
 
 /** Without an answer after this long, your sticker comes back. */
 const PATIENCE = 5000;
@@ -24,6 +25,10 @@ export class StickersStore {
     const asked = this.asked();
     return asked ? asked.wanted : this.answered();
   });
+
+  /** Where you put yours, if you did. Only this screen knows. `n` counts up, so it lands again when you move it. */
+  readonly place = signal<(Spot & { n: number }) | null>(null);
+  private count = 0;
 
   readonly out = computed(() => {
     if (!this.table.revealed()) return [];
@@ -52,10 +57,21 @@ export class StickersStore {
     });
   }
 
-  /** Puts this one out instead of the one you had, or takes it back. */
+  /** Puts this one out instead of the one you had, in the same place, or takes it back. */
   tap(type: Emoji) {
     if (!this.canReact()) return;
-    const wanted = this.mine() === type ? null : type;
+    if (!this.mine()) this.place.set(null);
+    this.want(this.mine() === type ? null : type);
+  }
+
+  /** Puts this one here, whether it was out already or not. */
+  put(type: Emoji, spot: Spot) {
+    if (!this.canReact()) return;
+    this.place.set({...spot, n: ++this.count});
+    if (this.mine() !== type) this.want(type);
+  }
+
+  private want(wanted: Emoji | null) {
     // One question at a time: the same reaction again means taking it off, so the server's answer has to be in first
     if (this.asked()) this.asked.update(asked => asked && {...asked, wanted});
     else this.ask(wanted);

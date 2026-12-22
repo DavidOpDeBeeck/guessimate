@@ -4,6 +4,7 @@ import {InsightsComponent} from '../../../shared/estimation/insights.component';
 import {fanTurn, fitPiles, PILE, pileRoom, pileSize, Size} from '../fit';
 import {namesOf} from '../headline';
 import {CardStickersComponent} from '../stickers/card-stickers.component';
+import {StickerDrag} from '../stickers/drag';
 import {PlacedStickers} from '../stickers/placed-stickers';
 import {Pile, TableStore} from '../table.store';
 
@@ -26,6 +27,9 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
     /* Your tab sticks out above your card */
     .you { position: absolute; left: 8%; bottom: calc(100% - 1px); z-index: -1; border-radius: calc(var(--card) * .06) calc(var(--card) * .06) 0 0; padding: .22em .75em .18em; font-weight: 600; line-height: 1.15; font-size: max(9px, calc(var(--card) * .095)); white-space: nowrap; transform-origin: 50% 100%; animation: you .3s .7s cubic-bezier(.3,1.5,.5,1) backwards; }
     @keyframes you { from { transform: scaleY(0); } }
+    /* While you hold a sticker: the card it can go on, and when it would */
+    .open { outline: 2px solid color-mix(in srgb, var(--color-coral) 45%, transparent); transition: scale .2s cubic-bezier(.3,1.5,.5,1); }
+    .open.aimed { outline: 3px solid var(--color-coral); scale: 1.035; }
     .confetti { position: absolute; left: 50%; top: 40%; width: 7px; height: 11px; border-radius: 2px; opacity: 0; animation: burst 1.1s cubic-bezier(.15,.7,.3,1) forwards; animation-delay: var(--delay); }
     @keyframes burst {
       0% { opacity: 1; transform: translate(-50%, -50%) rotate(0); }
@@ -34,6 +38,7 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
     @media (prefers-reduced-motion: reduce) {
       .fade, .you { animation: none; }
       .confetti { display: none; }
+      .open { transition: none; }
     }
   `,
   template: `
@@ -42,7 +47,7 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
         <div class="flex flex-col items-center" [style.width.px]="pile.column" [style.padding-top.px]="room().top" [style.--card]="pile.width + 'px'">
           <div class="relative h-[calc(var(--card)*1.4)]" [style.width.px]="pile.fanned">
             @for (card of pile.cards; track card.id; let i = $index) {
-              <div [attr.data-pile-card]="card.id"
+              <div [attr.data-pile-card]="card.id" [class.open]="drag.held() && stickers.target() === card.id" [class.aimed]="drag.over()"
                    [class]="'absolute bottom-0 grid h-[calc(var(--card)*1.4)] w-(--card) place-items-center rounded-[calc(var(--card)*.14)] border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.5)] font-semibold shadow-[0_4px_10px_-6px_rgba(0,0,0,.45)] dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900 ' + (card.player?.self ? 'z-[1]' : '')"
                    [style.left.px]="i * pile.width * PILE.step" [style.transform]="fan(i, pile)">
                 @if (card.player?.self) {
@@ -85,6 +90,7 @@ export class PilesComponent {
   private readonly table = inject(TableStore);
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
+  protected readonly drag = inject(StickerDrag);
   protected readonly PILE = PILE;
   protected readonly CONFETTI = CONFETTI;
   protected readonly INSIGHT_TILTS = ['-rotate-3', 'rotate-2'];
