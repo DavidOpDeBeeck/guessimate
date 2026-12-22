@@ -61,7 +61,7 @@ const DOUBLE_TAP = 500;
           @for (card of stack(); track card.id) {
             <span [appCardBack]="card.back" class="card drop absolute inset-0" [style]="card.place"></span>
           } @empty {
-            <span class="absolute inset-0 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700"></span>
+            <span class="absolute inset-0 rounded-xl border-2 border-dashed border-on-table-line"></span>
           }
           @if (table.secondsLeft() !== null) {
             <!-- Lies exactly on the top card, which darkens from the top as time runs out -->
@@ -82,12 +82,12 @@ const DOUBLE_TAP = 500;
                            (left ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-sunny text-stone-900')">{{ left ? left + ' left' : 'All in' }}</span>
           }
         </span>
-        <span [class]="'font-bricolage text-sm font-semibold whitespace-nowrap transition ' + (table.canReveal() ? '' : 'text-stone-400 dark:text-stone-600')">
+        <span [class]="'font-bricolage text-sm font-semibold whitespace-nowrap transition ' + (table.canReveal() ? '' : 'text-on-table-off')">
           {{ revealing() ? 'Revealing' : table.canReveal() ? 'Tap to reveal' : 'Cards land here' }}
         </span>
         @if (table.lobby().configuration.autoReveal) {
           <!-- It keeps its room, so nothing moves -->
-          <span [class.invisible]="!table.canReveal() || revealing()" class="-mt-1 text-xs whitespace-nowrap text-stone-500 @4xl:-mt-2.5 dark:text-stone-400">or when everyone’s in</span>
+          <span [class.invisible]="!table.canReveal() || revealing()" class="-mt-1 text-xs whitespace-nowrap text-on-table-soft @4xl:-mt-2.5">or when everyone’s in</span>
         }
       </button>
     }

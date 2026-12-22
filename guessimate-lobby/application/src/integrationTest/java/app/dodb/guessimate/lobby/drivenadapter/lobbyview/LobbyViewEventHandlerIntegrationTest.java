@@ -17,6 +17,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.TrickThrowsEnabledEvent;
@@ -39,6 +40,7 @@ import java.time.Instant;
 import java.util.List;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_CARD_BACK_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_TABLETOP_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
@@ -100,6 +102,15 @@ class LobbyViewEventHandlerIntegrationTest {
 
         assertThat(actual).isNotNull();
         assertThat(actual.getDeck()).isEqualTo(newDeck);
+    }
+
+    @Test
+    void handleTabletopSetEvent() {
+        eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
+        assertThat(repository.findById(SESSION_ID_VALUE).orElseThrow().getTabletop()).isEmpty();
+
+        eventBus.publish(new TabletopSetEvent(SESSION_ID_VALUE, ANOTHER_TABLETOP_VALUE));
+        assertThat(repository.findById(SESSION_ID_VALUE).orElseThrow().getTabletop()).contains(ANOTHER_TABLETOP_VALUE);
     }
 
     @Test

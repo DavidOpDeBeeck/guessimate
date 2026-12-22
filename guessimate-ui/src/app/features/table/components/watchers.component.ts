@@ -21,7 +21,7 @@ import {UserInfo} from '../../session/models/session.model';
   `,
   template: `
     @if (others().length || watching()) {
-      <p class="mr-3 flex min-w-0 items-center text-stone-500 @4xl:mr-4 dark:text-stone-400" [title]="everyone()">
+      <p class="mr-3 flex min-w-0 items-center text-on-table-soft @4xl:mr-4" [title]="everyone()">
         <app-icon class="mr-1.5 size-[1.15rem] @4xl:mr-2 @4xl:size-[1.4rem]" name="watch"/>
         <span class="you text-stone-900 dark:text-white" [class.in]="watching()" [attr.aria-hidden]="!watching()"><span>You{{ others().length ? ', ' : '' }}</span></span>
         @for (some of [first(2), first(6)]; track $index) {

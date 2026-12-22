@@ -12,9 +12,9 @@ export const PRIMARY = BUTTON +
 export const SECONDARY = BUTTON +
   ' border-2 border-dashed border-stone-400/60 hover:border-stone-500 dark:border-stone-600 dark:hover:border-stone-400';
 
-/** An action in a line of text, or a small one on its own. */
+/** An action in a line of text, or a small one on its own. Its coral goes with the table it lies on. Only its size moves, or its colour would trail behind when the table fades. */
 export const TEXT_ACTION =
-  'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md font-bricolage font-semibold whitespace-nowrap text-coral-text decoration-2 underline-offset-4 transition hover:underline active:scale-95 motion-reduce:transition-none dark:text-coral-text-dark';
+  'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md font-bricolage font-semibold whitespace-nowrap text-on-table-coral decoration-2 underline-offset-4 transition-transform hover:underline active:scale-95 motion-reduce:transition-none';
 
 export const STICKER =
   'inline-block whitespace-nowrap rounded-md bg-sunny px-2 py-0.5 font-bricolage text-[11px] font-semibold text-stone-900 shadow-[0_2px_6px_-2px_rgba(0,0,0,.3)]';

@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.List;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_TABLETOP_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
@@ -47,6 +48,7 @@ class FindLobbyInfoForUserQueryIntegrationTest {
         Instant revealAt = timerExpiresAt.plusSeconds(3);
         var lobbyView = new LobbyView(SESSION_ID_VALUE, new LobbyData.Builder()
             .deck(aDeckTO())
+            .tabletop(ANOTHER_TABLETOP_VALUE)
             .autoReveal(true)
             .autoJoinRole(ESTIMATOR)
             .timerDuration(FIVE_SECONDS)
@@ -67,7 +69,7 @@ class FindLobbyInfoForUserQueryIntegrationTest {
 
         assertThat(actual).contains(new LobbyInfo(
             SESSION_ID_VALUE,
-            new LobbyConfiguration(aDeckTO(), true, ESTIMATOR, FIVE_SECONDS, true, false),
+            new LobbyConfiguration(aDeckTO(), ANOTHER_TABLETOP_VALUE, true, ESTIMATOR, FIVE_SECONDS, true, false),
             ESTIMATION_ID_VALUE,
             ESTIMATING,
             List.of(

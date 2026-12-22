@@ -19,6 +19,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
@@ -44,6 +45,7 @@ public class LobbyState {
 
     private final SessionId sessionId;
     private DeckTO deck;
+    private String tabletop;
     private boolean autoReveal;
     private UserRole autoJoinRole;
     private boolean reactionsEnabled;
@@ -57,6 +59,7 @@ public class LobbyState {
 
     public LobbyState(SessionId sessionId,
                       DeckTO deck,
+                      String tabletop,
                       boolean autoReveal,
                       UserRole autoJoinRole,
                       TimerDuration timerDuration,
@@ -69,6 +72,7 @@ public class LobbyState {
                       List<User> users) {
         this.sessionId = requireNonNull(sessionId);
         this.deck = requireNonNull(deck);
+        this.tabletop = tabletop;
         this.autoReveal = autoReveal;
         this.autoJoinRole = autoJoinRole;
         this.timerDuration = requireNonNull(timerDuration);
@@ -128,6 +132,10 @@ public class LobbyState {
 
     void apply(DeckSetEvent event) {
         deck = event.deck();
+    }
+
+    void apply(TabletopSetEvent event) {
+        tabletop = event.tabletop();
     }
 
     void apply(AutoJoinUpdatedEvent event) {
@@ -200,6 +208,7 @@ public class LobbyState {
             case EstimationStartedEvent e -> apply(e);
             case EstimationCompletedEvent e -> apply(e);
             case DeckSetEvent e -> apply(e);
+            case TabletopSetEvent e -> apply(e);
             case AutoJoinUpdatedEvent e -> apply(e);
             case AutoRevealEnabledEvent e -> apply(e);
             case AutoRevealDisabledEvent e -> apply(e);
@@ -223,6 +232,13 @@ public class LobbyState {
 
     public DeckTO getDeck() {
         return deck;
+    }
+
+    /**
+     * Empty as long as nobody has chosen one.
+     */
+    public Optional<String> getTabletop() {
+        return ofNullable(tabletop);
     }
 
     public List<User> getUsers() {
@@ -291,6 +307,10 @@ public class LobbyState {
 
     public boolean isTimerExpired() {
         return timerExpiresAt != null && Instant.now().isAfter(timerExpiresAt);
+    }
+
+    public boolean hasTabletop(String tabletop) {
+        return Objects.equals(this.tabletop, tabletop);
     }
 
     public boolean hasAutoJoinRole(UserRole role) {

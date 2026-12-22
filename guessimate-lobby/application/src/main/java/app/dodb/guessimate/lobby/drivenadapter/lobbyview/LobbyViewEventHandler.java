@@ -17,6 +17,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
@@ -52,6 +53,7 @@ public class LobbyViewEventHandler {
             event.sessionId(),
             new LobbyData.Builder()
                 .deck(queryGateway.send(new FindDefaultDeckQuery()))
+                .tabletop(null)
                 .autoReveal(true)
                 .autoJoinRole(null)
                 .timerDuration(TimerDuration.DISABLED)
@@ -68,6 +70,11 @@ public class LobbyViewEventHandler {
 
     @EventHandler
     public void on(DeckSetEvent event) {
+        updateView(event.sessionId(), view -> view.apply(event));
+    }
+
+    @EventHandler
+    public void on(TabletopSetEvent event) {
         updateView(event.sessionId(), view -> view.apply(event));
     }
 

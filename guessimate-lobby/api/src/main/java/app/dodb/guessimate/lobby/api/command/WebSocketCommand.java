@@ -9,6 +9,7 @@ public sealed interface WebSocketCommand
     CompleteEstimationCommand,
     SetUserRoleCommand,
     SetDeckCommand,
+    SetTabletopCommand,
     SetAutoRevealCommand,
     SetTimerDurationCommand,
     SetReactionsEnabledCommand,

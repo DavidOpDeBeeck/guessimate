@@ -15,6 +15,7 @@ public sealed interface WebSocketEvent extends Event
     CardBackSetEvent,
     UserRoleSetEvent,
     DeckSetEvent,
+    TabletopSetEvent,
     AutoRevealEnabledEvent,
     AutoRevealDisabledEvent,
     TimerDurationSetEvent,

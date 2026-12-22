@@ -16,6 +16,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
@@ -37,6 +38,7 @@ import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATION_COMPLET
 
 public record LobbyData(
     DeckTO deck,
+    String tabletop,
     boolean autoReveal,
     UserRole autoJoinRole,
     TimerDuration timerDuration,
@@ -55,81 +57,86 @@ public record LobbyData(
     }
 
     LobbyData apply(DeckSetEvent event) {
-        return new LobbyData(event.deck(), autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(event.deck(), tabletop, autoReveal, autoJoinRole, timerDuration,
+            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
+    }
+
+    LobbyData apply(TabletopSetEvent event) {
+        return new LobbyData(deck, event.tabletop(), autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
     }
 
     LobbyData apply(AutoRevealEnabledEvent event) {
-        return new LobbyData(deck, true, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, true, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
     }
 
     LobbyData apply(AutoRevealDisabledEvent event) {
-        return new LobbyData(deck, false, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, false, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
     }
 
     LobbyData apply(AutoJoinUpdatedEvent event) {
-        return new LobbyData(deck, autoReveal, event.role(), timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, event.role(), timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
     }
 
     LobbyData apply(TimerDurationSetEvent event) {
-        return new LobbyData(deck, autoReveal, autoJoinRole, event.timerDuration(),
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, event.timerDuration(),
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
     }
 
     LobbyData apply(ReactionsEnabledEvent event) {
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             true, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
     }
 
     LobbyData apply(ReactionsDisabledEvent event) {
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             false, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
     }
 
     LobbyData apply(TrickThrowsEnabledEvent event) {
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, true, previousEstimationId, timerExpiresAt, revealAt, status, users);
     }
 
     LobbyData apply(TrickThrowsDisabledEvent event) {
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, false, previousEstimationId, timerExpiresAt, revealAt, status, users);
     }
 
     LobbyData apply(RevealScheduledEvent event) {
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, event.revealAt(), status, users);
     }
 
     LobbyData apply(RevealCancelledEvent event) {
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, null, status, users);
     }
 
     LobbyData apply(EstimationStartedEvent event) {
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, event.timerExpiresAt(), revealAt, ESTIMATING, users);
     }
 
     LobbyData apply(EstimationCompletedEvent event) {
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, event.estimationId(), timerExpiresAt, null, ESTIMATION_COMPLETED, users);
     }
 
     LobbyData apply(UserConnectedEvent event) {
         var updated = new ArrayList<>(users);
         updated.add(new UserData(event.userId(), event.username(), event.cardBack()));
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
     }
 
     LobbyData apply(UserDisconnectedEvent event) {
         var updated = new ArrayList<>(users);
         updated.removeIf(u -> u.userId().equals(event.userId()));
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
     }
 
@@ -137,7 +144,7 @@ public record LobbyData(
         var updated = users.stream()
             .map(u -> u.userId().equals(event.userId()) ? u.withRole(event.role()) : u)
             .toList();
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
     }
 
@@ -145,7 +152,7 @@ public record LobbyData(
         var updated = users.stream()
             .map(u -> u.userId().equals(event.userId()) ? u.withUsername(event.username()) : u)
             .toList();
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
     }
 
@@ -153,7 +160,7 @@ public record LobbyData(
         var updated = users.stream()
             .map(u -> u.userId().equals(event.userId()) ? u.withCardBack(event.cardBack()) : u)
             .toList();
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
     }
 
@@ -161,7 +168,7 @@ public record LobbyData(
         var updated = users.stream()
             .map(u -> u.userId().equals(event.userId()) ? u.withEstimate(event.estimate()) : u)
             .toList();
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
     }
 
@@ -169,7 +176,7 @@ public record LobbyData(
         var updated = users.stream()
             .map(u -> u.userId().equals(event.userId()) ? u.withEstimate(null) : u)
             .toList();
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
     }
 
@@ -177,7 +184,7 @@ public record LobbyData(
         var updated = users.stream()
             .map(u -> u.userId().equals(event.userId()) ? u.withReaction(event.emoji()) : u)
             .toList();
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
     }
 
@@ -185,8 +192,15 @@ public record LobbyData(
         var updated = users.stream()
             .map(u -> u.userId().equals(event.userId()) ? u.withReaction(null) : u)
             .toList();
-        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
+    }
+
+    /**
+     * Empty as long as nobody has chosen one.
+     */
+    public Optional<String> getTabletop() {
+        return Optional.ofNullable(tabletop);
     }
 
     public Optional<UserRole> getAutoJoinRole() {
@@ -210,6 +224,7 @@ public record LobbyData(
     public static final class Builder {
 
         private DeckTO deck;
+        private String tabletop;
         private Boolean autoReveal;
         private UserRole autoJoinRole;
         private TimerDuration timerDuration;
@@ -223,6 +238,11 @@ public record LobbyData(
 
         public Builder deck(DeckTO deck) {
             this.deck = deck;
+            return this;
+        }
+
+        public Builder tabletop(String tabletop) {
+            this.tabletop = tabletop;
             return this;
         }
 
@@ -277,7 +297,7 @@ public record LobbyData(
         }
 
         public LobbyData build() {
-            return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+            return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
         }
     }

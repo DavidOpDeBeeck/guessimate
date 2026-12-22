@@ -29,6 +29,98 @@
   }
 }
 
+/* What lies straight on the table, in the colours for the one that's there. Declared as colours, so they can fade. */
+@property --on-table-soft { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --on-table-name { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --on-table-coral { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --on-table-turn { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --on-table-line { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --on-table-track { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --on-table-runner { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --on-table-off { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --on-table-faint { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --on-table-stroke { syntax: '<color>'; inherits: true; initial-value: transparent; }
+
+@theme inline {
+  --color-on-table-soft: var(--on-table-soft);
+  --color-on-table-name: var(--on-table-name);
+  --color-on-table-coral: var(--on-table-coral);
+  --color-on-table-turn: var(--on-table-turn);
+  --color-on-table-line: var(--on-table-line);
+  --color-on-table-track: var(--on-table-track);
+  --color-on-table-runner: var(--on-table-runner);
+  --color-on-table-off: var(--on-table-off);
+  --color-on-table-faint: var(--on-table-faint);
+}
+
+@layer base {
+  :root {
+    /* Small text, and names */
+    --on-table-soft: var(--color-stone-500);
+    --on-table-name: var(--color-stone-600);
+    /* What you can do and what's yours, and your empty place when it's your turn */
+    --on-table-coral: var(--color-coral-text);
+    --on-table-turn: var(--color-coral);
+    /* Empty places, and the line around who's still choosing */
+    --on-table-line: var(--color-stone-300);
+    --on-table-track: var(--color-stone-200);
+    --on-table-runner: var(--color-stone-500);
+    /* What can't be used yet, and where a card was */
+    --on-table-off: var(--color-stone-400);
+    --on-table-faint: var(--color-stone-300);
+    /* Behind a flying card */
+    --on-table-stroke: #a8a29e;
+  }
+
+  .dark {
+    --on-table-soft: var(--color-stone-400);
+    --on-table-name: var(--color-stone-300);
+    --on-table-coral: var(--color-coral-text-dark);
+    --on-table-line: var(--color-stone-700);
+    --on-table-track: var(--color-stone-700);
+    --on-table-runner: var(--color-stone-300);
+    --on-table-off: var(--color-stone-600);
+    --on-table-faint: var(--color-stone-600);
+  }
+
+  /* A drawn table by day is darker than the plain one, so all of it is a step darker too */
+  [data-ink=day] {
+    --on-table-soft: var(--color-stone-600);
+    --on-table-coral: #b8321a;
+    --on-table-turn: #b8321a;
+    --on-table-line: rgb(28 25 23 / .27);
+    --on-table-track: rgb(28 25 23 / .13);
+    --on-table-runner: var(--color-stone-600);
+    --on-table-off: var(--color-stone-500);
+    --on-table-faint: rgb(28 25 23 / .27);
+    --on-table-stroke: var(--color-stone-500);
+  }
+
+  /* One that's always dark is coloured, so all of it is lighter than on a dark page */
+  [data-ink=deep] {
+    --on-table-soft: var(--color-stone-300);
+    --on-table-name: var(--color-stone-200);
+    --on-table-coral: #ffab97;
+    --on-table-turn: #ffab97;
+    --on-table-line: rgb(255 255 255 / .34);
+    --on-table-track: rgb(255 255 255 / .2);
+    --on-table-runner: var(--color-stone-100);
+    --on-table-off: rgb(255 255 255 / .55);
+    --on-table-faint: rgb(255 255 255 / .34);
+    --on-table-stroke: var(--color-stone-300);
+  }
+
+  /* Another table fades in, and what lies on it along with it */
+  app-table {
+    transition: .6s ease-in-out;
+    transition-property: color, --on-table-soft, --on-table-name, --on-table-coral, --on-table-turn, --on-table-line, --on-table-track, --on-table-runner, --on-table-off, --on-table-faint, --on-table-stroke;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    app-table { transition: none; }
+  }
+}
+
 html, body {
   @apply w-full h-full bg-table font-inter text-stone-900 dark:bg-table-dark dark:text-stone-100
 }

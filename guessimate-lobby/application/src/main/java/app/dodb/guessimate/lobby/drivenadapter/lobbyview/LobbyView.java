@@ -17,6 +17,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
@@ -62,6 +63,10 @@ public class LobbyView implements Serializable {
     }
 
     void apply(DeckSetEvent event) {
+        this.data = data.apply(event);
+    }
+
+    void apply(TabletopSetEvent event) {
         this.data = data.apply(event);
     }
 
@@ -155,6 +160,10 @@ public class LobbyView implements Serializable {
 
     public DeckTO getDeck() {
         return data.deck();
+    }
+
+    public Optional<String> getTabletop() {
+        return data.getTabletop();
     }
 
     public boolean isAutoReveal() {
