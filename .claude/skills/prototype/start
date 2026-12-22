@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Puts the template over the app of the branch you're on, in a worktree of its own.
+set -euo pipefail
+
+scratch=${1:?usage: start <new folder outside every checkout>}
+template="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/template"
+
+git worktree add --quiet --detach "$scratch" HEAD
+cd "$scratch/guessimate-ui"
+mkdir src/prototype
+cp "$template"/{clock,frame,options,pane,server,shown,types}.ts src/prototype/
+cp "$template/main.ts" src/main.ts
+cp "$template/proxy.conf.mjs" .
+npx --yes pnpm@10.26.2 install --frozen-lockfile --prefer-offline --reporter=silent
+
+echo "Fill $PWD/src/prototype/options.ts"
