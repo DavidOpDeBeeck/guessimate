@@ -40,11 +40,7 @@ const DOUBLE_TAP = 500;
         <span class="relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem]">
           @for (tilt of FRESH; track tilt; let i = $index) {
             <span [appCardBack]="cardBack()" class="card drop absolute inset-0" [style.animation-delay]="i * 90 + 'ms'"
-                  [style]="'--y:' + -i * 3 + 'px;--r:' + tilt + 'deg;--fan:' + tilt * 4 + 'deg'">
-              @if ($last && isDrawn(cardBack())) {
-                <span [class]="dimmed"></span>
-              }
-            </span>
+                  [style]="'--y:' + -i * 3 + 'px;--r:' + tilt + 'deg;--fan:' + tilt * 4 + 'deg'"></span>
           }
           <span class="absolute inset-0 grid -translate-y-1 place-items-center @4xl:-translate-y-1.5">
             <span class="sticker grid size-8 -rotate-8 place-items-center rounded-full border-2 border-white bg-sunny text-stone-900 shadow-[0_3px_7px_-2px_rgba(0,0,0,.45)] @4xl:size-12 @4xl:border-3">
