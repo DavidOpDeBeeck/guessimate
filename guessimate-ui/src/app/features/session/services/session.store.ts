@@ -1,357 +1,247 @@
-import {computed, inject, Injectable, signal} from '@angular/core';
-import {HttpClient} from '@angular/common/http';
-import {forkJoin} from 'rxjs';
-import {
-  AutoJoinUpdatedEvent,
-  ClearEstimateCommand,
-  CompleteEstimationCommand,
-  DeckSetEvent,
-  Emoji,
-  EstimateClearedEvent,
-  EstimateSetEvent,
-  Estimation,
-  EstimationCompletedEvent,
-  LobbyInfo,
-  LobbyInfoSetEvent,
-  ReactionClearedEvent,
-  ReactionSetEvent,
-  Session,
-  SessionWebSocketSchema,
-  SetAutoJoinCommand,
-  SetAutoRevealCommand,
-  SetDeckCommand,
-  SetEstimateCommand,
-  SetReactionCommand,
-  SetReactionsEnabledCommand,
-  SetTimerDurationCommand,
-  SetUsernameCommand,
-  SetUserRoleCommand,
-  StartEstimationCommand,
-  TimerDuration,
-  TimerDurationSetEvent,
-  UserConnectedEvent,
-  UserDisconnectedEvent,
-  UsernameSetEvent,
-  UserRole,
-  UserRoleSetEvent
-} from '../models/session.model';
-import {WebSocketConnection} from '../../../websocket/services/websocket.service';
+import {computed, DestroyRef, inject, Injectable, signal} from '@angular/core';
+import {HttpClient, HttpErrorResponse} from '@angular/common/http';
+import {Router} from '@angular/router';
+import {catchError, EMPTY, forkJoin, Subject, Subscription, switchMap, timeout} from 'rxjs';
 import {environment} from '../../../../environments/environment';
+import {Retry} from '../../../websocket/services/retry';
+import {WebSocketConnection} from '../../../websocket/services/websocket-connection';
 import {DebugService} from '../../debug/services/debug.service';
+import {
+  Emoji,
+  Estimation,
+  LobbyInfo,
+  Session,
+  SessionWebSocketCommands,
+  SessionWebSocketEvents,
+  TimerDuration,
+  UserRole
+} from '../models/session.model';
+import {applyEvent, withUser} from './lobby-events';
+
+/** Fetching the session, choosing how you join, getting in, in the lobby, and out of it because the connection dropped. */
+type Phase = 'loading' | 'choosing' | 'joining' | 'in' | 'out';
 
 @Injectable()
 export class SessionStore {
 
   private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
   private readonly debugService = inject(DebugService);
 
   readonly lobby = signal<LobbyInfo | null>(null);
   readonly estimations = signal<Estimation[]>([]);
 
-  connection = signal<WebSocketConnection<SessionWebSocketSchema> | undefined>(undefined);
-
+  private readonly phase = signal<Phase>('loading');
   /** The session exists and its history is in. */
-  readonly ready = computed(() => this.connection() !== undefined);
+  readonly ready = computed(() => this.phase() !== 'loading');
   /** You've said who you are, and you're in the lobby. */
-  readonly joined = computed(() => this.connection() !== undefined);
+  readonly joined = computed(() => this.phase() === 'in' || this.phase() === 'out');
   /** You were in the lobby and the connection dropped. */
-  readonly disconnected = computed(() => {
-    const state = this.connection()?.state();
-    return state === 'DISCONNECTED' || state === 'RECONNECTING';
+  readonly disconnected = computed(() => this.phase() === 'out');
+  /** You've chosen, and the server hasn't let you in yet. */
+  readonly joining = computed(() => this.phase() === 'joining');
+  /** The last time you chose, there was no connection. */
+  readonly joinFailed = signal(false);
+  /** The server can't be reached, so whether the session exists isn't known. */
+  readonly unreachable = signal(false);
+
+  /** The tries to get the session, or to get back into the lobby. */
+  readonly retry = new Retry(() => this.ready() ? this.connect() : this.load());
+
+  private readonly connection = new WebSocketConnection<SessionWebSocketCommands, SessionWebSocketEvents>({
+    event: event => this.receive(event),
+    lost: silent => this.lost(silent)
   });
+  private readonly historyChanged = new Subject<void>();
+  private loading: Subscription | undefined;
+  private sessionId = '';
+  private chosen: { username: string; role: UserRole } = {username: '', role: 'OBSERVER'};
 
-  initialize(sessionId: string): void {
-    forkJoin([
-      this.http.get<Session>(`/api/sessions/${sessionId}`),
-      this.http.get<Estimation[]>(`/api/sessions/${sessionId}/estimations`)
-    ]).subscribe({
-      next: ([session, estimations]) => {
-        this.estimations.set(estimations);
+  constructor() {
+    const history = this.historyChanged.pipe(
+      switchMap(() => this.fetchHistory().pipe(catchError(() => EMPTY)))
+    ).subscribe(estimations => this.estimations.set(estimations));
 
-        const username = localStorage.getItem("username");
-        const url = username
-          ? `${environment.webSocketBaseUrl}/ws/lobby/${session.sessionId}?username=${username}`
-          : `${environment.webSocketBaseUrl}/ws/lobby/${session.sessionId}`;
+    const back = () => this.back();
+    const seen = () => {
+      if (document.visibilityState === 'visible') this.back();
+    };
+    window.addEventListener('online', back);
+    document.addEventListener('visibilitychange', seen);
 
-        const connection = new WebSocketConnection<SessionWebSocketSchema>(url, [
-          {
-            EstimationCompletedEvent: () => {
-              this.http.get<Estimation[]>(`/api/sessions/${this.lobby()?.sessionId}/estimations`)
-                .subscribe((estimations) => this.estimations.set(estimations));
-            }
-          },
-          {
-            UserConnectedEvent: (event: UserConnectedEvent) => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                users: [...lobbyInfo.users, {
-                  userId: event.userId,
-                  username: event.username,
-                  role: null,
-                  self: false,
-                  estimate: null,
-                  reaction: null
-                }]
-              }));
-            },
-            UserDisconnectedEvent: (event: UserDisconnectedEvent) => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                users: lobbyInfo.users.filter(user => user.userId !== event.userId)
-              }));
-            },
-            UserRoleSetEvent: (event: UserRoleSetEvent) => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                users: lobbyInfo.users.map(user =>
-                  user.userId === event.userId ? {...user, role: event.role} : user
-                )
-              }));
-            },
-            UsernameSetEvent: (event: UsernameSetEvent) => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                users: lobbyInfo.users.map(user =>
-                  user.userId === event.userId ? {...user, username: event.username} : user
-                )
-              }));
-            },
-            EstimateSetEvent: (event: EstimateSetEvent) => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                users: lobbyInfo.users.map(user =>
-                  user.userId === event.userId ? {...user, estimate: event.estimate} : user
-                )
-              }));
-            },
-            EstimateClearedEvent: (event: EstimateClearedEvent) => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                users: lobbyInfo.users.map(user =>
-                  user.userId === event.userId ? {...user, estimate: null} : user
-                )
-              }));
-            },
-            EstimationStartedEvent: (event) => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                status: "ESTIMATING",
-                timerExpiresAt: event.timerExpiresAt
-              }));
-            },
-            EstimationCompletedEvent: (event: EstimationCompletedEvent) => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                status: "ESTIMATION_COMPLETED",
-                previousEstimationId: event.estimationId
-              }));
-            },
-            DeckSetEvent: (event: DeckSetEvent) => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                configuration: {
-                  ...lobbyInfo.configuration,
-                  deck: event.deck
-                }
-              }));
-            },
-            AutoRevealEnabledEvent: () => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                configuration: {
-                  ...lobbyInfo.configuration,
-                  autoReveal: true
-                }
-              }));
-            },
-            AutoRevealDisabledEvent: () => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                configuration: {
-                  ...lobbyInfo.configuration,
-                  autoReveal: false
-                }
-              }));
-            },
-            AutoJoinUpdatedEvent: (event: AutoJoinUpdatedEvent) => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                configuration: {
-                  ...lobbyInfo.configuration,
-                  autoJoinRole: event.role
-                }
-              }));
-            },
-            TimerDurationSetEvent: (event: TimerDurationSetEvent) => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                configuration: {
-                  ...lobbyInfo.configuration,
-                  timerDuration: event.timerDuration
-                }
-              }));
-            },
-            ReactionsEnabledEvent: () => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                configuration: {
-                  ...lobbyInfo.configuration,
-                  reactionsEnabled: true
-                }
-              }));
-            },
-            ReactionsDisabledEvent: () => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                configuration: {
-                  ...lobbyInfo.configuration,
-                  reactionsEnabled: false
-                }
-              }));
-            },
-            ReactionSetEvent: (event: ReactionSetEvent) => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                users: lobbyInfo.users.map(user =>
-                  user.userId === event.userId ? {...user, reaction: event.emoji} : user
-                )
-              }));
-            },
-            ReactionClearedEvent: (event: ReactionClearedEvent) => {
-              this.update(lobbyInfo => ({
-                ...lobbyInfo,
-                users: lobbyInfo.users.map(user =>
-                  user.userId === event.userId ? {...user, reaction: null} : user
-                )
-              }));
-            },
-            LobbyInfoSetEvent: (event: LobbyInfoSetEvent) => {
-              this.lobby.set(event);
-            }
-          }
-        ], {
-          onSend: (msg) => this.debugService.logSent(sessionId, msg),
-          onReceive: (msg) => this.debugService.logReceived(sessionId, msg)
-        });
-
-        this.connection.set(connection);
-        connection.connect();
-      }
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('online', back);
+      document.removeEventListener('visibilitychange', seen);
+      history.unsubscribe();
+      this.leave();
     });
   }
 
-  destroy(): void {
-    this.connection()?.disconnect();
+  initialize(sessionId: string): void {
+    this.leave();
+    this.sessionId = sessionId;
+    this.phase.set('loading');
+    this.lobby.set(null);
+    this.estimations.set([]);
+    this.joinFailed.set(false);
+    this.unreachable.set(false);
+    this.load();
+  }
+
+  /** Only now do the others see you. Without a name the server picks an animal. */
+  join(username: string, role: UserRole): void {
+    if (this.phase() !== 'choosing') return;
+    this.chosen = {username: username.trim(), role};
+    if (this.chosen.username) localStorage.setItem('username', this.chosen.username);
+    this.joinFailed.set(false);
+    this.phase.set('joining');
+    this.connect();
   }
 
   reconnect(): void {
-    this.connection()?.reconnect();
-  }
-
-  getConnection(): WebSocketConnection<SessionWebSocketSchema> | undefined {
-    return this.connection();
+    this.retry.now(true);
   }
 
   // Commands
   startEstimation(): void {
-    const command: StartEstimationCommand = {
-      type: "StartEstimationCommand"
-    };
-    this.connection()?.send(command);
+    this.send({type: 'StartEstimationCommand'});
   }
 
   revealEstimation(): void {
-    const command: CompleteEstimationCommand = {
-      type: "CompleteEstimationCommand"
-    };
-    this.connection()?.send(command);
+    this.send({type: 'CompleteEstimationCommand'});
   }
 
   setEstimate(estimate: string): void {
-    const command: SetEstimateCommand = {
-      type: "SetEstimateCommand",
-      estimate: estimate
-    };
-    this.connection()?.send(command);
+    this.send({type: 'SetEstimateCommand', estimate});
   }
 
   clearEstimate(): void {
-    const command: ClearEstimateCommand = {
-      type: "ClearEstimateCommand"
-    };
-    this.connection()?.send(command);
+    this.send({type: 'ClearEstimateCommand'});
   }
 
-  sendReaction(reaction: Emoji): void {
-    const command: SetReactionCommand = {
-      type: "SetReactionCommand",
-      emoji: reaction
-    };
-    this.connection()?.send(command);
+  sendReaction(emoji: Emoji): void {
+    this.send({type: 'SetReactionCommand', emoji});
   }
 
   setUserRole(role: UserRole): void {
-    const command: SetUserRoleCommand = {
-      type: "SetUserRoleCommand",
-      role: role
-    };
-    this.connection()?.send(command);
+    this.send({type: 'SetUserRoleCommand', role});
   }
 
   setUsername(username: string): void {
-    const command: SetUsernameCommand = {
-      type: "SetUsernameCommand",
-      username: username
-    };
-    this.connection()?.send(command);
+    this.send({type: 'SetUsernameCommand', username});
   }
 
   setDeck(name: string): void {
-    const command: SetDeckCommand = {
-      type: "SetDeckCommand",
-      name
-    };
-    this.connection()?.send(command);
+    this.send({type: 'SetDeckCommand', name});
   }
 
   setAutoReveal(enabled: boolean): void {
-    const command: SetAutoRevealCommand = {
-      type: "SetAutoRevealCommand",
-      enabled: enabled
-    };
-    this.connection()?.send(command);
+    this.send({type: 'SetAutoRevealCommand', enabled});
   }
 
   setAutoJoin(role: UserRole | null): void {
-    const command: SetAutoJoinCommand = {
-      type: "SetAutoJoinCommand",
-      role: role
-    };
-    this.connection()?.send(command);
+    this.send({type: 'SetAutoJoinCommand', role});
   }
 
   setTimerDuration(timerDuration: TimerDuration): void {
-    const command: SetTimerDurationCommand = {
-      type: "SetTimerDurationCommand",
-      timerDuration: timerDuration
-    };
-    this.connection()?.send(command);
+    this.send({type: 'SetTimerDurationCommand', timerDuration});
   }
 
   setReactionsEnabled(enabled: boolean): void {
-    const command: SetReactionsEnabledCommand = {
-      type: "SetReactionsEnabledCommand",
-      enabled: enabled
-    };
-    this.connection()?.send(command);
+    this.send({type: 'SetReactionsEnabledCommand', enabled});
   }
 
-  private update(updateFn: (current: LobbyInfo) => LobbyInfo): void {
-    this.lobby.update(lobbyInfo => {
-      if (lobbyInfo == null) {
-        return null;
+  private send(command: SessionWebSocketCommands): void {
+    if (this.connection.send(command)) this.debugService.logSent(this.sessionId, command);
+  }
+
+  private load(): void {
+    this.loading?.unsubscribe();
+    this.loading = forkJoin([
+      this.http.get<Session>(`/api/sessions/${encodeURIComponent(this.sessionId)}`),
+      this.fetchHistory()
+    ]).pipe(timeout(10_000)).subscribe({
+      next: ([, estimations]) => {
+        this.retry.stop();
+        this.unreachable.set(false);
+        this.estimations.set(estimations);
+        this.phase.set('choosing');
+      },
+      error: (error: unknown) => {
+        if (error instanceof HttpErrorResponse && error.status === 404) {
+          this.router.navigateByUrl('/', {replaceUrl: true});
+          return;
+        }
+        this.unreachable.set(true);
+        this.retry.failed();
       }
-      return updateFn(lobbyInfo);
     });
+  }
+
+  private fetchHistory() {
+    return this.http.get<Estimation[]>(`/api/sessions/${encodeURIComponent(this.sessionId)}/estimations`);
+  }
+
+  /** With the name you have now, which may not be the one you joined with. */
+  private connect(): void {
+    const username = this.lobby()?.users.find(user => user.self)?.username || this.chosen.username;
+    const query = username ? `?${new URLSearchParams({username})}` : '';
+    this.connection.open(`${environment.webSocketBaseUrl}/ws/lobby/${encodeURIComponent(this.sessionId)}${query}`);
+  }
+
+  private receive(event: SessionWebSocketEvents): void {
+    this.debugService.logReceived(this.sessionId, event);
+    if (event.type === 'LobbyInfoSetEvent') {
+      this.enter(event);
+    } else {
+      this.lobby.update(lobby => lobby && applyEvent(lobby, event));
+    }
+    // The lobby may also come with a round that ended before you were in it
+    if (event.type === 'LobbyInfoSetEvent' || event.type === 'EstimationCompletedEvent') {
+      this.historyChanged.next();
+    }
+  }
+
+  private enter(lobby: LobbyInfo): void {
+    const self = lobby.users.find(user => user.self);
+    if (this.phase() === 'joining' && self) {
+      // The table may have given you a role by itself, but what you chose wins
+      lobby = withUser(lobby, self.userId, {role: this.chosen.role});
+      this.setUserRole(this.chosen.role);
+    }
+    this.retry.stop();
+    this.lobby.set(lobby);
+    this.phase.set('in');
+  }
+
+  private lost(silent: boolean): void {
+    const phase = this.phase();
+    if (phase === 'joining') {
+      this.joinFailed.set(true);
+      this.phase.set('choosing');
+      return;
+    }
+    this.phase.set('out');
+    // It has been gone for a while already, such as after the laptop slept: no countdown before the first try
+    if (phase === 'in' && silent) {
+      this.retry.now();
+    } else {
+      this.retry.failed();
+    }
+  }
+
+  /** Back online, or back on this tab, maybe after the laptop slept. */
+  private back(): void {
+    if (this.disconnected() || this.unreachable()) {
+      this.retry.soon();
+    } else {
+      this.connection.doubt();
+    }
+  }
+
+  private leave(): void {
+    this.loading?.unsubscribe();
+    this.retry.stop();
+    this.connection.close();
   }
 }

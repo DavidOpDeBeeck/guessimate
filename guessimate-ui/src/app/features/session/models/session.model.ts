@@ -1,4 +1,4 @@
-import {WebSocketEventHandler, WebsocketMessage, WebSocketSchema} from '../../../websocket/services/websocket.service';
+import {WebsocketMessage} from '../../../websocket/services/websocket-connection';
 
 export type Session = {
   sessionId: string;
@@ -69,6 +69,7 @@ export type SetReactionCommand = WebsocketMessage<'SetReactionCommand', { emoji:
 
 export type SessionWebSocketCommands = SetUserRoleCommand
   | SetEstimateCommand
+  | ClearEstimateCommand
   | StartEstimationCommand
   | CompleteEstimationCommand
   | SetUsernameCommand
@@ -118,6 +119,3 @@ export type SessionWebSocketEvents = KeepAliveEvent
   | ReactionSetEvent
   | ReactionClearedEvent
   | LobbyInfoSetEvent;
-
-export type SessionWebSocketSchema = WebSocketSchema<SessionWebSocketCommands, SessionWebSocketEvents>;
-export type SessionWebSocketEventHandler = WebSocketEventHandler<SessionWebSocketSchema>;

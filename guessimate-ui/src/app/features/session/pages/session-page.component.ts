@@ -1,6 +1,7 @@
-import {Component, inject, OnDestroy, OnInit, signal} from '@angular/core';
-import {ActivatedRoute, Router, RouterOutlet} from '@angular/router';
-import {filter, map} from 'rxjs';
+import {Component, inject, signal} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {ActivatedRoute, RouterOutlet} from '@angular/router';
+import {distinctUntilChanged, map} from 'rxjs';
 import {TableComponent} from '../../table/table.component';
 import {JoinComponent} from '../components/join.component';
 import {OfflineComponent} from '../components/offline.component';
@@ -19,36 +20,26 @@ import {SessionStore} from '../services/session.store';
         <router-outlet (activate)="screenOpen.set(true)" (deactivate)="screenOpen.set(false)"/>
       </div>
     }
-    @if (store.ready()) {
-      @if (!store.joined()) {
-        <app-join/>
-      } @else if (store.disconnected()) {
-        <app-offline/>
-      }
+    @if (store.ready() && !store.joined()) {
+      <app-join/>
+    }
+    @if (store.disconnected() || store.unreachable()) {
+      <app-offline/>
     }
   `
 })
-export class SessionPageComponent implements OnInit, OnDestroy {
+export class SessionPageComponent {
 
   readonly store = inject(SessionStore);
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
 
   protected readonly screenOpen = signal(false);
 
-  ngOnInit(): void {
+  constructor() {
     this.route.paramMap.pipe(
-      map(params => params.get('id')),
-      filter(sessionId => sessionId !== null)
-    ).subscribe({
-      next: (sessionId) => {
-        this.store.initialize(sessionId);
-      },
-      error: () => this.router.navigate(["/"])
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.store.destroy();
+      map(params => params.get('id')!),
+      distinctUntilChanged(),
+      takeUntilDestroyed()
+    ).subscribe(sessionId => this.store.initialize(sessionId));
   }
 }
