@@ -34,8 +34,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 
+import static app.dodb.guessimate.lobby.drivenadapter.GuessimateLobbyDrivenAdapterConfiguration.LOBBY_VIEW;
+
 @Component
-@ProcessingGroup("lobby_view")
+@ProcessingGroup(LOBBY_VIEW)
 public class LobbyViewEventHandler {
 
     private final QueryGateway queryGateway;

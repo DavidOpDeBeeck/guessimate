@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.23.xsd">
+
+    <!-- SMD gives no upgrade script. The tables of 0.0.8 were made but never used, so they make way for the new ones. -->
+    <changeSet id="replace-smd-event-store-tables" author="davidodb">
+        <preConditions onFail="HALT" onFailMessage="The event store tables of SMD 0.0.8 hold events. Move them to the new tables first.">
+            <or>
+                <not>
+                    <tableExists tableName="smd_event_store"/>
+                </not>
+                <sqlCheck expectedResult="0">SELECT COUNT(*) FROM smd_event_store</sqlCheck>
+            </or>
+        </preConditions>
+        <sql>
+            DROP TABLE IF EXISTS smd_event_store;
+            DROP TABLE IF EXISTS smd_token_store;
+        </sql>
+        <sqlFile path="smd/event-store-0.0.14.sql" relativeToChangelogFile="true"/>
+    </changeSet>
+</databaseChangeLog>

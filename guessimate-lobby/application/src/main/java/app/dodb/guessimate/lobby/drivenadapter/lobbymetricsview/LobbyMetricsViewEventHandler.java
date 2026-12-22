@@ -24,8 +24,10 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 
+import static app.dodb.guessimate.lobby.drivenadapter.GuessimateLobbyDrivenAdapterConfiguration.LOBBY_METRICS_VIEW;
+
 @Component
-@ProcessingGroup("lobby_metrics_view")
+@ProcessingGroup(LOBBY_METRICS_VIEW)
 public class LobbyMetricsViewEventHandler {
 
     private final LobbyMetricsViewSpringRepository repository;
@@ -35,97 +37,97 @@ public class LobbyMetricsViewEventHandler {
     }
 
     @EventHandler
-    public void on(LobbyCreatedEvent event) {
-        repository.save(new LobbyMetricsView(event.sessionId(), Instant.now()));
+    public void on(LobbyCreatedEvent event, Instant timestamp) {
+        repository.save(new LobbyMetricsView(event.sessionId(), timestamp));
     }
 
     @EventHandler
-    public void on(UserConnectedEvent event) {
-        updateView(event.sessionId(), view -> view.apply(event, Instant.now()));
+    public void on(UserConnectedEvent event, Instant timestamp) {
+        updateView(event.sessionId(), view -> view.apply(event, timestamp));
     }
 
     @EventHandler
-    public void on(UserDisconnectedEvent event) {
-        updateView(event.sessionId(), view -> view.apply(event, Instant.now()));
+    public void on(UserDisconnectedEvent event, Instant timestamp) {
+        updateView(event.sessionId(), view -> view.apply(event, timestamp));
     }
 
     @EventHandler
-    public void on(EstimationStartedEvent event) {
-        updateView(event.sessionId(), view -> view.apply(event, Instant.now()));
+    public void on(EstimationStartedEvent event, Instant timestamp) {
+        updateView(event.sessionId(), view -> view.apply(event, timestamp));
     }
 
     @EventHandler
-    public void on(EstimationCompletedEvent event) {
-        updateView(event.sessionId(), view -> view.apply(event, Instant.now()));
+    public void on(EstimationCompletedEvent event, Instant timestamp) {
+        updateView(event.sessionId(), view -> view.apply(event, timestamp));
     }
 
     @EventHandler
-    public void on(EstimateSetEvent event) {
-        updateLastActivity(event.sessionId());
+    public void on(EstimateSetEvent event, Instant timestamp) {
+        updateLastActivity(event.sessionId(), timestamp);
     }
 
     @EventHandler
-    public void on(EstimateClearedEvent event) {
-        updateLastActivity(event.sessionId());
+    public void on(EstimateClearedEvent event, Instant timestamp) {
+        updateLastActivity(event.sessionId(), timestamp);
     }
 
     @EventHandler
-    public void on(DeckSetEvent event) {
-        updateLastActivity(event.sessionId());
+    public void on(DeckSetEvent event, Instant timestamp) {
+        updateLastActivity(event.sessionId(), timestamp);
     }
 
     @EventHandler
-    public void on(TabletopSetEvent event) {
-        updateLastActivity(event.sessionId());
+    public void on(TabletopSetEvent event, Instant timestamp) {
+        updateLastActivity(event.sessionId(), timestamp);
     }
 
     @EventHandler
-    public void on(AutoRevealEnabledEvent event) {
-        updateLastActivity(event.sessionId());
+    public void on(AutoRevealEnabledEvent event, Instant timestamp) {
+        updateLastActivity(event.sessionId(), timestamp);
     }
 
     @EventHandler
-    public void on(AutoRevealDisabledEvent event) {
-        updateLastActivity(event.sessionId());
+    public void on(AutoRevealDisabledEvent event, Instant timestamp) {
+        updateLastActivity(event.sessionId(), timestamp);
     }
 
     @EventHandler
-    public void on(AutoJoinUpdatedEvent event) {
-        updateLastActivity(event.sessionId());
+    public void on(AutoJoinUpdatedEvent event, Instant timestamp) {
+        updateLastActivity(event.sessionId(), timestamp);
     }
 
     @EventHandler
-    public void on(TimerDurationSetEvent event) {
-        updateLastActivity(event.sessionId());
+    public void on(TimerDurationSetEvent event, Instant timestamp) {
+        updateLastActivity(event.sessionId(), timestamp);
     }
 
     @EventHandler
-    public void on(TrickThrowsEnabledEvent event) {
-        updateLastActivity(event.sessionId());
+    public void on(TrickThrowsEnabledEvent event, Instant timestamp) {
+        updateLastActivity(event.sessionId(), timestamp);
     }
 
     @EventHandler
-    public void on(TrickThrowsDisabledEvent event) {
-        updateLastActivity(event.sessionId());
+    public void on(TrickThrowsDisabledEvent event, Instant timestamp) {
+        updateLastActivity(event.sessionId(), timestamp);
     }
 
     @EventHandler
-    public void on(ReactionsEnabledEvent event) {
-        updateLastActivity(event.sessionId());
+    public void on(ReactionsEnabledEvent event, Instant timestamp) {
+        updateLastActivity(event.sessionId(), timestamp);
     }
 
     @EventHandler
-    public void on(ReactionsDisabledEvent event) {
-        updateLastActivity(event.sessionId());
+    public void on(ReactionsDisabledEvent event, Instant timestamp) {
+        updateLastActivity(event.sessionId(), timestamp);
     }
 
     @EventHandler
-    public void on(UserRoleSetEvent event) {
-        updateLastActivity(event.sessionId());
+    public void on(UserRoleSetEvent event, Instant timestamp) {
+        updateLastActivity(event.sessionId(), timestamp);
     }
 
-    private void updateLastActivity(String sessionId) {
-        updateView(sessionId, view -> view.updateLastActivity(Instant.now()));
+    private void updateLastActivity(String sessionId, Instant timestamp) {
+        updateView(sessionId, view -> view.updateLastActivity(timestamp));
     }
 
     private void updateView(String sessionId, java.util.function.Consumer<LobbyMetricsView> updater) {

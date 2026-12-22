@@ -2,6 +2,11 @@ package app.dodb.guessimate.lobby.api.command;
 
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 
-public record SetTimerDurationCommand(TimerDuration timerDuration) implements WebSocketCommand {
-}
+import static java.util.Objects.requireNonNull;
 
+public record SetTimerDurationCommand(TimerDuration timerDuration) implements WebSocketCommand {
+
+    public SetTimerDurationCommand {
+        requireNonNull(timerDuration);
+    }
+}

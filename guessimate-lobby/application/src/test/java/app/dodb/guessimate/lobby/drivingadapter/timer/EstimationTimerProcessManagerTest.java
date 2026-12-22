@@ -4,8 +4,6 @@ import app.dodb.guessimate.lobby.api.command.TryCompleteEstimationCommand;
 import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.smd.api.command.CommandGateway;
-import app.dodb.smd.api.metadata.Metadata;
-import app.dodb.smd.api.metadata.principal.SimplePrincipal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -40,7 +38,7 @@ class EstimationTimerProcessManagerTest {
 
         new EstimationTimerProcessManager(commandGateway).on(
             new EstimationStartedEvent(SESSION_ID_VALUE, NOW.minusSeconds(1)),
-            new Metadata(SimplePrincipal.create(), NOW, null)
+            NOW
         );
 
         assertThat(sender.get(5, SECONDS)).isNotSameAs(Thread.currentThread());
@@ -58,7 +56,7 @@ class EstimationTimerProcessManagerTest {
 
         new EstimationTimerProcessManager(commandGateway).on(
             new RevealScheduledEvent(SESSION_ID_VALUE, revealAt),
-            new Metadata(SimplePrincipal.create(), now, null)
+            now
         );
 
         assertThat(sentAt.get(5, SECONDS)).isAfterOrEqualTo(revealAt);

@@ -36,13 +36,10 @@ otel:
     endpoint: ${OTEL_TRACE_ENDPOINT:}
 
 smd:
-  eventstore:
-    enabled: true
+  event-store:
+    enabled: false
 
 management:
-  tracing:
-    sampling:
-      probability: 1
   server:
     port: 8081
   endpoints:

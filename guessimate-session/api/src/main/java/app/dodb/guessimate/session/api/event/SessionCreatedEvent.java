@@ -1,4 +1,12 @@
 package app.dodb.guessimate.session.api.event;
 
-public record SessionCreatedEvent(String sessionId) implements SessionEvent {
+import app.dodb.smd.api.event.SubjectId;
+
+import static java.util.Objects.requireNonNull;
+
+public record SessionCreatedEvent(@SubjectId("session") String sessionId) implements SessionEvent {
+
+    public SessionCreatedEvent {
+        requireNonNull(sessionId);
+    }
 }

@@ -16,11 +16,12 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 
+import static app.dodb.guessimate.lobby.drivenadapter.GuessimateLobbyDrivenAdapterConfiguration.WEB_SOCKET_SENDER;
 import static java.util.concurrent.Executors.newSingleThreadExecutor;
 import static org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization;
 
 @Component
-@ProcessingGroup("web_socket_sender")
+@ProcessingGroup(WEB_SOCKET_SENDER)
 public class WebSocketEventSender implements DisposableBean {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WebSocketEventSender.class);

@@ -25,7 +25,7 @@ In text people see, write about what they can do at the table, not about how it'
 
 ## Hard rules
 
-- **Layers.** The domain doesn't depend on Spring, the database or the browser. The
+- **Layers.** The domain doesn't depend on Spring, a gateway, the database or the browser. The
   [layers](docs/architecture.md#layers) are checked by a test.
 - **Modules.** A module reaches another only through the commands, queries and events in its `api`.
 - **Saved data.** Sessions and lobbies saved by an earlier version still load. Never edit a database changeset that is on
@@ -63,6 +63,8 @@ In text people see, write about what they can do at the table, not about how it'
 
 - [brainstorm](.claude/skills/brainstorm/SKILL.md): decide together how something should look, move or work.
 - [prototype](.claude/skills/prototype/SKILL.md): options people can play side by side in the real app.
+- [smd](.claude/skills/smd/SKILL.md): read it before changing a command, query, event, handler or processing group, with
+  [how we use SMD](docs/architecture.md#how-we-use-smd).
 - [pull-request](.claude/skills/pull-request/SKILL.md): prepare, verify, update, stack or land pull requests, also for
   `full land` and `full stop`.
 - [pull-request-review](.claude/skills/pull-request-review/SKILL.md): review one, fix it or merge it.

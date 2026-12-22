@@ -10,6 +10,8 @@ dependencies {
     runtimeOnly(libs.postgresql)
     runtimeOnly(libs.micrometer.registry.prometheus)
 
+    implementation(project(":guessimate-session:api"))
+    implementation(project(":guessimate-lobby:api"))
     implementation(project(":guessimate-session:application"))
     implementation(project(":guessimate-lobby:application"))
 
@@ -17,8 +19,8 @@ dependencies {
     implementation(libs.spring.boot.starter.web)
     implementation(libs.spring.boot.starter.actuator)
 
-    implementation(libs.micrometer.tracing.bridge.otel)
     implementation(libs.opentelemetry.exporter.otlp)
+    implementation(libs.opentelemetry.sdk)
 
     acceptanceTestImplementation(project(":guessimate-session:api"))
     acceptanceTestImplementation(project(":guessimate-session:application"))

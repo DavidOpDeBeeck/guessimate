@@ -34,10 +34,7 @@ import app.dodb.guessimate.lobby.api.event.UserInfo;
 import app.dodb.guessimate.lobby.api.event.UserRole;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.lobby.api.event.UsernameSetEvent;
-import app.dodb.guessimate.lobby.port.UserConnectivityChecker;
-import app.dodb.guessimate.session.api.command.AddEstimationCommand;
 import app.dodb.guessimate.session.api.deck.DeckTO;
-import app.dodb.smd.api.command.CommandGateway;
 import app.dodb.smd.api.event.Event;
 
 import java.time.Duration;
@@ -45,6 +42,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATING;
 import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATION_COMPLETED;
@@ -168,32 +166,36 @@ public class Lobby {
         record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().calculateExpiryTime(now).orElse(null)));
     }
 
-    public void tryAutoCompleteEstimation(CommandGateway commandGateway, Instant now) {
+    /**
+     * Schedules or cancels the reveal, and stops a timer that ended without votes. Returns whether to complete the
+     * estimation now.
+     */
+    public boolean checkReveal(Instant now) {
         if (state.getStatus() != ESTIMATING) {
-            return;
+            return false;
         }
 
         boolean everyoneVoted = state.isAutoReveal() && state.allEstimatorsHaveVoted();
         var revealAt = state.getRevealAt();
         if (everyoneVoted && revealAt.isPresent()) {
             // The timer no longer matters: it would only cut the countdown short
-            if (!now.isBefore(revealAt.get())) {
-                completeEstimation(commandGateway);
-            }
-            return;
+            return !now.isBefore(revealAt.get());
         }
         if (revealAt.isPresent()) {
             record(new RevealCancelledEvent(sessionId()));
         }
 
-        if (state.isTimerExpired()) {
-            completeEstimation(commandGateway);
-            if (state.getStatus() == ESTIMATING) {
+        if (state.isTimerExpired(now)) {
+            if (votes().isEmpty()) {
                 stopTimer();
+                return false;
             }
-        } else if (everyoneVoted) {
+            return true;
+        }
+        if (everyoneVoted) {
             scheduleReveal(now);
         }
+        return false;
     }
 
     private void scheduleReveal(Instant now) {
@@ -207,23 +209,26 @@ public class Lobby {
         record(new EstimationStartedEvent(sessionId(), null));
     }
 
-    public void completeEstimation(CommandGateway commandGateway) {
+    /**
+     * The cards on the table, or empty when there's nothing to reveal.
+     */
+    public Optional<Votes> votes() {
         if (state.getStatus() != ESTIMATING) {
-            return;
+            return Optional.empty();
         }
-
         List<String> estimates = state.getUsers().stream()
             .filter(User::isEstimator)
             .map(User::estimate)
             .flatMap(Optional::stream)
             .toList();
-
         if (estimates.isEmpty()) {
-            return;
+            return Optional.empty();
         }
+        return Optional.of(new Votes(state.getDeck(), estimates, state.votingTime()));
+    }
 
-        var estimationId = commandGateway.send(new AddEstimationCommand(state.getSessionId().value(), state.getDeck(), estimates, state.votingTime().orElse(null)));
-        record(new EstimationCompletedEvent(sessionId(), estimationId, estimates));
+    public void completeEstimation(EstimationId estimationId, Votes votes) {
+        record(new EstimationCompletedEvent(sessionId(), estimationId.value(), votes.estimates()));
     }
 
     public void setDeck(DeckTO deck) {
@@ -314,16 +319,18 @@ public class Lobby {
         }
     }
 
-    public void checkActivity(UserConnectivityChecker connectivityPort) {
+    public void checkActivity(Set<UserId> connectedUserIds) {
         if (state.getUserIds().isEmpty()) {
             return;
         }
-
         state.getUserIds().stream()
-            .filter(not(connectivityPort::isConnected))
+            .filter(not(connectedUserIds::contains))
             .forEach(this::disconnect);
-
         record(new KeepAliveEvent(sessionId()));
+    }
+
+    public List<UserId> userIds() {
+        return state.getUserIds();
     }
 
     public List<Event> consumeEvents() {
@@ -373,7 +380,7 @@ public class Lobby {
         events.add(event);
     }
 
-    private String sessionId() {
+    public String sessionId() {
         return state.getSessionId().value();
     }
 }

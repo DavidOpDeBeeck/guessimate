@@ -2,6 +2,7 @@ package app.dodb.guessimate.lobby.drivenadapter.ws;
 
 import app.dodb.guessimate.lobby.IntegrationTest;
 import app.dodb.guessimate.lobby.api.event.KeepAliveEvent;
+import app.dodb.guessimate.lobby.api.event.LobbyConfiguration;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserInfo;
@@ -28,8 +29,10 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALU
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATING;
+import static app.dodb.guessimate.lobby.api.event.TimerDuration.DISABLED;
 import static app.dodb.guessimate.lobby.drivingadapter.ws.WebSocketContext.SESSION_ID;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.aDeckTO;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.after;
@@ -107,7 +110,7 @@ class WebSocketEventSenderIntegrationTest {
         var user = new UserInfo("new-user", USERNAME_VALUE, null, null, null, CARD_BACK_VALUE, true);
 
         eventPublisher.publish(new UserConnectedEvent(SESSION_ID_VALUE, user.userId(), user.username(), CARD_BACK_VALUE));
-        eventPublisher.publish(new LobbyInfoSetEvent(SESSION_ID_VALUE, null, null, ESTIMATING, List.of(user), null, null));
+        eventPublisher.publish(new LobbyInfoSetEvent(SESSION_ID_VALUE, new LobbyConfiguration(aDeckTO(), null, true, null, DISABLED, true, true), null, ESTIMATING, List.of(user), null, null));
         eventPublisher.publish(new KeepAliveEvent(SESSION_ID_VALUE));
 
         assertThat(messageTypes(newSession)).containsExactly("LobbyInfoSetEvent", "KeepAliveEvent");

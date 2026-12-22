@@ -19,13 +19,14 @@ the records those carry, and an `application` project:
 
 | Package | Holds | Used by |
 |---|---|---|
-| `domain` | `Lobby`, `Session`, their state and values, and the rules | `usecase`, `port`, `drivenadapter` |
+| `domain` | `Lobby`, `Session`, their state and values, and the rules. No gateways, storage or clock: the handler passes in what they need to know. | `usecase`, `port`, `drivenadapter` |
 | `usecase` | Command and query handlers | |
-| `port` | What the use cases need from outside | `usecase`, `domain`, `drivenadapter` |
+| `port` | What the use cases need from outside | `usecase`, `drivenadapter` |
 | `drivenadapter` | The database, the views, drawings from the classpath, and sending to browsers | |
 | `drivingadapter` | HTTP controllers, the WebSocket, timers and jobs | `drivenadapter` |
 
-`ArchitectureTest` checks this. Each layer has one configuration class with `@EnableSMD`, which finds its handlers.
+`ArchitectureTest` checks this. Each layer has one configuration class. With `@EnableSMD` it finds its
+handlers, and it names their processing groups.
 
 ## Commands and events
 
@@ -40,6 +41,24 @@ transaction:
 | `lobby_metrics_view` | Counts for the metrics page. |
 | `estimation_timer_process_manager` | Completes a round when its timer or countdown ends. |
 | `web_socket_sender` | Sends to the browsers, after the commit. |
+
+### How we use SMD
+
+The [SMD skill](../.claude/skills/smd/SKILL.md) says how to work with it. It's the one of SMD 0.0.14, the version in
+`gradle/libs.versions.toml`: update both together. Where we differ from it:
+
+| In the skill | Here |
+|---|---|
+| `drivingport`, `drivenport` | `api`, `port` |
+| `Get<Thing>Query` | `Find<Thing>Query` |
+| Flyway | [Liquibase](#database) |
+| `@Aggregate`, loaded from its events | `Lobby` and `Session` load from their view. Existing ones have no stored events, and a lobby has too many. |
+| Who acted is the `Principal` | It's the user ID in the command, which the server makes up per connection. |
+| Sending to others goes through durable delivery | `web_socket_sender` sends after the commit, in order. Whoever misses something gets the whole lobby on reconnecting. |
+
+`EventStoreConfiguration` gives every event the name it's stored under. The event store is off for now.
+
+### One lobby at a time
 
 Commands for one lobby run one at a time on that lobby's own thread, so two people can't overwrite each other.
 
@@ -81,7 +100,8 @@ A table is a folder in `guessimate-lobby/application/src/main/resources/tabletop
 ## Database
 
 PostgreSQL, with Liquibase. Each module has numbered changelogs in its own `src/main/resources/db/changelog`, listed in
-its `master-*-api.xml`. `guessimate-api` runs them all, and SMD's own tables.
+its `master-*-api.xml`. `guessimate-api` runs them all, and SMD's own tables: a copy of
+the SQL of the SMD version we use, in `db/changelog/smd`.
 
 ## Web app
 
@@ -97,4 +117,4 @@ Each folder in `guessimate-ui/src/app/features` is one part of the app.
 ## Metrics and traces
 
 The server has its health and Prometheus metrics on port 8081, under `/actuator`. With `OTEL_TRACE_ENABLED=true` it sends
-traces to `OTEL_TRACE_ENDPOINT`.
+every command, query and event as a trace to `OTEL_TRACE_ENDPOINT`.

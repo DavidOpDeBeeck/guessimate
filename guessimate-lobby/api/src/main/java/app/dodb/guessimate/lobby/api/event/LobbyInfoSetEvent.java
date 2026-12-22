@@ -1,14 +1,25 @@
 package app.dodb.guessimate.lobby.api.event;
 
+import app.dodb.smd.api.event.SubjectId;
+
 import java.util.List;
 
-public record LobbyInfoSetEvent(String sessionId,
+import static java.util.Objects.requireNonNull;
+
+public record LobbyInfoSetEvent(@SubjectId("lobby") String sessionId,
                                 LobbyConfiguration configuration,
                                 String previousEstimationId,
                                 LobbyStatus status,
                                 List<UserInfo> users,
                                 String timerExpiresAt,
                                 String revealAt) implements WebSocketEvent {
+
+    public LobbyInfoSetEvent {
+        requireNonNull(sessionId);
+        requireNonNull(configuration);
+        requireNonNull(status);
+        users = List.copyOf(users);
+    }
 
     public static LobbyInfoSetEvent from(LobbyInfo lobbyInfo) {
         return new LobbyInfoSetEvent(

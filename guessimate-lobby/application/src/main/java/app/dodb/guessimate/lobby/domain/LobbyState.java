@@ -328,8 +328,8 @@ public class LobbyState {
         return Optional.of(Duration.between(sorted.getFirst(), sorted.getLast()));
     }
 
-    public boolean isTimerExpired() {
-        return timerExpiresAt != null && Instant.now().isAfter(timerExpiresAt);
+    public boolean isTimerExpired(Instant now) {
+        return timerExpiresAt != null && !now.isBefore(timerExpiresAt);
     }
 
     public boolean hasTabletop(String tabletop) {
