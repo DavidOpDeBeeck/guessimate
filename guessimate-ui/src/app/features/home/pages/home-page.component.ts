@@ -1,37 +1,66 @@
 import {Component, inject} from '@angular/core';
-import {Router} from '@angular/router';
 import {HttpClient} from '@angular/common/http';
+import {Router} from '@angular/router';
 import {Session} from '../../session/models/session.model';
-import {FormsModule} from '@angular/forms';
+import {CardBackDirective} from '../../../shared/ui/card-back.directive';
+import {PRIMARY} from '../../../shared/ui/looks';
 
 @Component({
   selector: 'app-home-page',
-  standalone: true,
-  imports: [
-    FormsModule
-  ],
+  imports: [CardBackDirective],
+  host: {class: '@container flex h-dvh flex-col'},
+  styles: [`
+    .deal { animation: deal .45s cubic-bezier(.2,1.4,.4,1) backwards; }
+    @keyframes deal { from { transform: translateY(-18px) rotate(-8deg) scale(.8); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .deal { animation: none; } }
+  `],
   template: `
-    <div class="w-full h-full flex flex-col justify-center items-center p-4">
-      <div class="flex flex-col items-center">
-        <h1 class="mb-4 text-6xl font-extrabold leading-none tracking-tight text-gray-900 lg:text-8xl dark:text-white">Guessimate</h1>
-        <p class="mb-6 text-lg font-normal text-gray-600 lg:text-2xl sm:px-16 xl:px-48 dark:text-gray-400">Estimate together. Decide smarter.</p>
-        <button (click)="createSession()"
-                class="inline-flex items-center justify-center px-5 py-3 text-base font-medium text-center text-white rounded-lg bg-brand-600 hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200 dark:bg-brand-600 dark:hover:bg-brand-700 dark:focus-visible:ring-brand-800 cursor-pointer">
-          Start Estimating
-          <svg class="w-3.5 h-3.5 ms-2 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 10">
-            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 5h12m0 0L9 1m4 4L9 9"/>
-          </svg>
+    <main class="flex min-h-0 flex-1 flex-col items-center overflow-x-clip overflow-y-auto px-6 py-16 text-center">
+      <div class="my-auto">
+        <div class="mb-10 flex items-end justify-center" aria-hidden="true">
+          @for (card of cards; track $index; let i = $index) {
+            <div class="deal -mx-1.5 h-24 w-[4.25rem] @xl:h-32 @xl:w-[5.5rem]"
+                 [style.animation-delay.ms]="i * 90"
+                 [style.transform]="'translateY(' + (i - 2) * (i - 2) * 5 + 'px) rotate(' + (i - 2) * 8 + 'deg)'">
+              @if (card) {
+                <div class="relative grid size-full place-items-center rounded-xl border border-stone-200 bg-white font-bricolage text-3xl font-semibold shadow-[0_6px_16px_-8px_rgba(0,0,0,.35)] @xl:text-4xl dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900">
+                  <span class="absolute top-1.5 left-2 text-[11px] font-semibold text-stone-400">{{ card }}</span>
+                  {{ card }}
+                </div>
+              } @else {
+                <div class="relative size-full" appCardBack></div>
+              }
+            </div>
+          }
+        </div>
+        <h1 class="font-bricolage text-6xl font-bold tracking-tight @max-[22rem]:text-5xl @xl:text-7xl">Guessimate</h1>
+        <p class="mt-3 text-lg text-stone-500 @xl:text-xl dark:text-stone-400">Estimate together. Decide smarter.</p>
+        <button type="button" (click)="createSession()" [class]="primary + ' mt-9 px-7 py-3.5 text-base'">
+          Start estimating
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="size-4"><path d="M4 10h12m-5-5 5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
-    </div>
+    </main>
   `
 })
 export class HomePageComponent {
+
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private creating = false;
 
-  createSession() {
-    this.http.post<Session>(`/api/sessions`, {})
-      .subscribe((session) => this.router.navigate(['/', session.sessionId]));
+  protected readonly primary = PRIMARY;
+  /** The empty one lies face down. */
+  protected readonly cards = ['3', '5', '', '8', '13'];
+
+  protected createSession(): void {
+    if (this.creating) {
+      return;
+    }
+    this.creating = true;
+    this.http.post<Session>('/api/sessions', {}).subscribe({
+      next: (session) => this.router.navigate(['/', session.sessionId]),
+      error: () => this.creating = false
+    });
   }
 }
