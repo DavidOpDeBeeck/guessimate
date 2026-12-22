@@ -16,8 +16,8 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.TABLETOP_VALUE
 public class TabletopRepositoryStub implements TabletopRepository {
 
     private static final List<TabletopTO> TABLETOPS = List.of(
-        new TabletopTO(TABLETOP_VALUE, "Plain", false),
-        new TabletopTO(ANOTHER_TABLETOP_VALUE, "Oak", false)
+        new TabletopTO(TABLETOP_VALUE, "Plain", false, false),
+        new TabletopTO(ANOTHER_TABLETOP_VALUE, "Oak", false, false)
     );
 
     @Override
@@ -33,7 +33,7 @@ public class TabletopRepositoryStub implements TabletopRepository {
     }
 
     @Override
-    public Optional<String> findDrawing(String id, boolean dark) {
+    public Optional<String> findDrawing(String id, String drawing) {
         return findById(id).map(TabletopTO::name);
     }
 }

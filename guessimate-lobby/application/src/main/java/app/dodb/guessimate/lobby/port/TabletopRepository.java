@@ -11,5 +11,5 @@ public interface TabletopRepository {
 
     Optional<TabletopTO> findById(String id);
 
-    Optional<String> findDrawing(String id, boolean dark);
+    Optional<String> findDrawing(String id, String drawing);
 }

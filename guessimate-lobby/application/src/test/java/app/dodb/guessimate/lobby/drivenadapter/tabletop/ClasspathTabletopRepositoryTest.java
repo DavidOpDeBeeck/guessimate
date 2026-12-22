@@ -18,13 +18,13 @@ class ClasspathTabletopRepositoryTest {
     void hasADarkDrawingForEveryTable() {
         assertThat(repository.findAll())
             .hasSize(8)
-            .allSatisfy(tabletop -> assertThat(repository.findDrawing(tabletop.id(), true)).get().asString().startsWith("<svg"));
+            .allSatisfy(tabletop -> assertThat(repository.findDrawing(tabletop.id(), "dark")).get().asString().startsWith("<svg"));
     }
 
     @Test
     void hasALightDrawingUnlessAlwaysDark() {
         assertThat(repository.findAll())
-            .allSatisfy(tabletop -> assertThat(repository.findDrawing(tabletop.id(), false).isEmpty()).isEqualTo(tabletop.alwaysDark()));
+            .allSatisfy(tabletop -> assertThat(repository.findDrawing(tabletop.id(), "light").isEmpty()).isEqualTo(tabletop.alwaysDark()));
         assertThat(repository.findAll())
             .filteredOn(TabletopTO::alwaysDark)
             .extracting(TabletopTO::id)
@@ -32,14 +32,32 @@ class ClasspathTabletopRepositoryTest {
     }
 
     @Test
+    void hasADrawingOfItsPlacesForCards() {
+        assertThat(repository.findAll())
+            .allSatisfy(tabletop -> assertThat(repository.findDrawing(tabletop.id(), "dark-place").isPresent()).isEqualTo(tabletop.places()));
+        assertThat(repository.findAll())
+            .filteredOn(tabletop -> !tabletop.places())
+            .extracting(TabletopTO::id)
+            .containsExactly("plain", "koi-pond");
+    }
+
+    @Test
+    void hasDrawingsOfWhatMoves() {
+        assertThat(repository.findDrawing("marble", "light-gold")).isPresent();
+        assertThat(repository.findDrawing("marble", "dark-gold")).isPresent();
+        assertThat(repository.findDrawing("koi-pond", "light-pads")).isPresent();
+        assertThat(repository.findDrawing("koi-pond", "dark-pads")).isPresent();
+    }
+
+    @Test
     void startsWithThePlainOne() {
-        assertThat(repository.findAll()).first().isEqualTo(new TabletopTO("plain", "Plain", false));
+        assertThat(repository.findAll()).first().isEqualTo(new TabletopTO("plain", "Plain", false, false));
     }
 
     @Test
     void whenNotOffered() {
         assertThat(repository.findById("../animals")).isEmpty();
-        assertThat(repository.findDrawing("../animals", true)).isEmpty();
-        assertThat(repository.findDrawing("../animals", false)).isEmpty();
+        assertThat(repository.findDrawing("../animals", "dark")).isEmpty();
+        assertThat(repository.findDrawing("oak", "../animals")).isEmpty();
     }
 }
