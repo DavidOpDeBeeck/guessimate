@@ -22,7 +22,7 @@ export const routes: Routes = [
   },
   {
     path: 'metrics',
-    // Most people never come here
+    // Hardly ever opened, so not part of what everyone fetches first
     loadComponent: () => import('./features/metrics/pages/metrics-page.component').then(page => page.MetricsPageComponent)
   },
   {
