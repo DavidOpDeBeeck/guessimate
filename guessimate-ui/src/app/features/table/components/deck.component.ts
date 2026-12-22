@@ -29,7 +29,10 @@ const DOUBLE_TAP = 500;
     @keyframes sand { from { transform: scaleY(var(--from)); } to { transform: scaleY(1); } }
     .tag { animation: tag .35s cubic-bezier(.3,1.7,.5,1) both; }
     @keyframes tag { from { transform: scale(.4) rotate(8deg); } to { transform: rotate(8deg); } }
-    @media (prefers-reduced-motion: reduce) { .drop, .ready, .tag { animation: none; } }
+    /* Stuck on once the cards lie there */
+    .sticker { animation: sticker .35s .3s cubic-bezier(.3,1.7,.5,1) both; }
+    @keyframes sticker { from { scale: .4; opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .drop, .ready, .tag, .sticker { animation: none; } }
   `,
   template: `
     @if (table.revealed()) {
@@ -43,10 +46,14 @@ const DOUBLE_TAP = 500;
               }
             </span>
           }
-          <span class="absolute inset-0 grid -translate-y-1.5 place-items-center text-white">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" class="size-6 drop-shadow transition-transform duration-500 group-hover:rotate-180">
-              <path d="M4 10a6 6 0 0 1 10.5-4M16 10a6 6 0 0 1-10.5 4M14 3v3h-3M6 17v-3h3" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+          <span class="absolute inset-0 grid -translate-y-1 place-items-center @4xl:-translate-y-1.5">
+            <span class="sticker grid size-8 -rotate-8 place-items-center rounded-full border-2 border-white bg-sunny text-stone-900 shadow-[0_3px_7px_-2px_rgba(0,0,0,.45)] @4xl:size-12 @4xl:border-3">
+              <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                   class="size-[1.45rem] transition-transform duration-500 group-hover:rotate-360 motion-reduce:transition-none @4xl:size-[2.1rem]">
+                <path d="M18.6 15.2A7.3 7.3 0 1 1 16.2 6" fill="none" stroke-width="4"/>
+                <path d="M20.6 2.6v8.2h-8.2z" stroke-width="2"/>
+              </svg>
+            </span>
           </span>
         </span>
         <span class="font-bricolage text-sm font-semibold whitespace-nowrap">New round</span>
