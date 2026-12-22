@@ -33,3 +33,13 @@
 html, body {
   @apply w-full h-full bg-table font-inter text-stone-900 dark:bg-table-dark dark:text-stone-100
 }
+
+/* It's a table, not a page of text: holding or dragging never selects anything, except what you type */
+html {
+  @apply select-none;
+  -webkit-touch-callout: none;
+}
+
+input, textarea {
+  @apply select-text;
+}
