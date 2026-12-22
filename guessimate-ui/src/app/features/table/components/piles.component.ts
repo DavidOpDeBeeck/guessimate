@@ -1,4 +1,4 @@
-import {Component, computed, inject, input} from '@angular/core';
+import {afterRenderEffect, Component, computed, ElementRef, inject, input, viewChild} from '@angular/core';
 import {topInsights} from '../../../shared/estimation/insights';
 import {STICKER} from '../../../shared/ui/looks';
 import {fanTurn, fitPiles, PILE, pileRoom, pileSize, Size} from '../fit';
@@ -14,6 +14,9 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
   const style = `--x:${Math.round(Math.cos(angle) * reach)}px;--y:${Math.round(Math.sin(angle) * reach - 30)}px;--turn:${(i % 2 ? 1 : -1) * (180 + i * 20)}deg;--delay:${350 + (i % 4) * 40}ms`;
   return {color, style};
 });
+
+/** How far an insight may stick out beside the piles, in pixels. */
+const BESIDE = 8;
 
 /** The result: the cards gathered into piles by value, the most votes first. */
 @Component({
@@ -63,7 +66,7 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
             }
             @if (p === 0) {
               <!-- Beside your tab, when it's on this pile -->
-              <div class="absolute -top-3 z-10 flex flex-col items-start gap-1"
+              <div #labels class="absolute -top-3 z-10 flex flex-col items-start gap-1"
                    [style.left]="isMine(pile) ? 'max(100% - 4.5rem, 100% - var(--card) * .9 + 2.6rem)' : 'calc(100% - 4.5rem)'">
                 @for (insight of insights(); track insight.label; let i = $index) {
                   <span [class]="STICKER + ' pop ' + (i ? 'rotate-2' : '-rotate-3')" [style.animation-delay]="500 + i * 120 + 'ms'" [title]="insight.hint">{{ insight.label }}</span>
@@ -89,6 +92,8 @@ export class PilesComponent {
   field = input.required<Size>();
 
   private readonly table = inject(TableStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly labels = viewChild<ElementRef<HTMLElement>>('labels');
 
   protected readonly PILE = PILE;
   protected readonly STICKER = STICKER;
@@ -120,6 +125,19 @@ export class PilesComponent {
       insights: i ? 0 : this.insights().length,
     }));
   }));
+
+  constructor() {
+    // A long insight on a pile as wide as a phone moves in until it can be read
+    afterRenderEffect(() => {
+      this.piles();
+      this.insights();
+      const labels = this.labels()?.nativeElement;
+      if (!labels) return;
+      labels.style.marginLeft = '0';
+      const over = labels.getBoundingClientRect().right - this.host.getBoundingClientRect().right - BESIDE;
+      labels.style.marginLeft = `${-Math.max(0, over)}px`;
+    });
+  }
 
   protected isMine(pile: Pile) {
     return pile.cards.some(card => card.player?.self);
