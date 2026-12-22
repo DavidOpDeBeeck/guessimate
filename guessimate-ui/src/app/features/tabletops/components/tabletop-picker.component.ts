@@ -3,10 +3,7 @@ import {CardBackDirective} from '../../../shared/ui/card-back.directive';
 import {ChosenComponent} from '../../../shared/ui/chosen.component';
 import {TabletopService} from '../services/tabletop.service';
 
-/** Up this close, the vines take over the picture. */
-const WITHOUT_SCENERY = ['oak'];
-
-/** Every table there is, with two cards on it. */
+/** Every table there is, with two cards on it. Only the surface: what lies at the edge is for the table itself. */
 @Component({
   selector: 'app-tabletop-picker',
   imports: [CardBackDirective, ChosenComponent],
@@ -24,9 +21,6 @@ const WITHOUT_SCENERY = ['oak'];
           <!-- A corner of it, half as large as on the table: the drawing itself fills any size -->
           <svg viewBox="0 0 400 250" preserveAspectRatio="xMinYMid slice" aria-hidden="true" class="absolute inset-0 size-full">
             <image [attr.href]="look.surface" y="-370" width="1000" height="700" preserveAspectRatio="none"/>
-            @if (look.overlay && !WITHOUT_SCENERY.includes(tabletop.id)) {
-              <image [attr.href]="look.overlay" class="max-[56rem]:hidden" y="-370" width="1000" height="700" preserveAspectRatio="none"/>
-            }
           </svg>
           <span appCardBack class="absolute top-1/2 left-1/2 aspect-[1/1.4] w-[17%] -translate-x-[95%] -translate-y-1/2 -rotate-6"></span>
           <span [class]="'absolute top-1/2 left-1/2 aspect-[1/1.4] w-[17%] translate-x-[10%] -translate-y-1/2 rotate-5 rounded-[14%/10%] shadow-[0_3px_8px_-3px_rgba(0,0,0,.45)] ' + (look.dark ? 'bg-paper-dark' : 'bg-white')"></span>
@@ -41,7 +35,6 @@ export class TabletopPickerComponent {
   readonly current = input.required<string | null>();
   readonly changed = output<string>();
 
-  protected readonly WITHOUT_SCENERY = WITHOUT_SCENERY;
   protected readonly service = inject(TabletopService);
   protected readonly tabletops = this.service.tabletops;
   protected readonly shown = computed(() => this.service.find(this.current())?.id);
