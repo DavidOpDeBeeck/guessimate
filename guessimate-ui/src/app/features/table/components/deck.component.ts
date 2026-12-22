@@ -1,7 +1,9 @@
 import {Component, computed, effect, inject} from '@angular/core';
 import {CardBackDirective} from '../../../shared/ui/card-back.directive';
+import {CardBackService} from '../../card-backs/services/card-back.service';
+import {SessionStore} from '../../session/services/session.store';
 import {TableStore} from '../table.store';
-import {ReplayDirective} from './replay.directive';
+import {ReplayDirective} from '../../../shared/ui/replay.directive';
 
 const MOST = 8;
 const TILTS = [-6, 5, -2, 8, -7, 3, 6, -4];
@@ -34,8 +36,12 @@ const DOUBLE_TAP = 500;
       <button type="button" (click)="press()" class="group flex cursor-pointer flex-col items-center gap-1 @4xl:gap-3">
         <span class="relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem]">
           @for (tilt of FRESH; track tilt; let i = $index) {
-            <span appCardBack class="card drop absolute inset-0" [style.animation-delay]="i * 90 + 'ms'"
-                  [style]="'--y:' + -i * 3 + 'px;--r:' + tilt + 'deg;--fan:' + tilt * 4 + 'deg'"></span>
+            <span [appCardBack]="cardBack()" class="card drop absolute inset-0" [style.animation-delay]="i * 90 + 'ms'"
+                  [style]="'--y:' + -i * 3 + 'px;--r:' + tilt + 'deg;--fan:' + tilt * 4 + 'deg'">
+              @if ($last && isDrawn(cardBack())) {
+                <span [class]="dimmed"></span>
+              }
+            </span>
           }
           <span class="absolute inset-0 grid -translate-y-1.5 place-items-center text-white">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" class="size-6 drop-shadow transition-transform duration-500 group-hover:rotate-180">
@@ -49,14 +55,17 @@ const DOUBLE_TAP = 500;
       <button type="button" (click)="press()" [disabled]="!table.canReveal()" [attr.aria-label]="'Reveal, ' + table.votesRemaining() + ' left'"
               class="flex cursor-pointer flex-col items-center gap-1 disabled:cursor-default @4xl:gap-3">
         <span [class]="'relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem] ' + (allIn() ? 'ready' : '')">
-          @for (card of stack(); track $index) {
-            <span appCardBack class="card drop absolute inset-0" [style]="card"></span>
+          @for (card of stack(); track card.id) {
+            <span [appCardBack]="card.back" class="card drop absolute inset-0" [style]="card.place"></span>
           } @empty {
             <span class="absolute inset-0 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700"></span>
           }
           @if (table.secondsLeft() !== null) {
             <!-- Lies exactly on the top card, which darkens from the top as time runs out -->
-            <span class="card absolute inset-0 grid place-items-center overflow-hidden rounded-[14%/10%]" [style]="stack().at(-1) ?? '--y:0px;--r:0deg;--fan:0deg'">
+            <span class="card absolute inset-0 grid place-items-center overflow-hidden rounded-[14%/10%]" [style]="stack().at(-1)?.place ?? '--y:0px;--r:0deg;--fan:0deg'">
+              @if (stack().length && isDrawn(stack().at(-1)!.back)) {
+                <span [class]="dimmed"></span>
+              }
               <span [appReplay]="clock()" [class]="'sand absolute inset-0 ' + (stack().length ? 'bg-stone-900/55' : 'bg-stone-300/60 dark:bg-stone-700/60')" [style]="clock()"></span>
               <span [class]="'relative font-bricolage text-2xl leading-none font-bold tabular-nums @4xl:text-[2.6rem] ' +
                              (!stack().length ? 'text-stone-500 dark:text-stone-300' : '[text-shadow:0_1px_5px_rgba(0,0,0,.35)] ' + (table.secondsLeft()! <= HURRY ? 'text-sunny' : 'text-white'))">{{ table.secondsLeft() }}</span>
@@ -84,6 +93,11 @@ const DOUBLE_TAP = 500;
 export class DeckComponent {
   protected readonly table = inject(TableStore);
 
+  private readonly cardBacks = inject(CardBackService);
+  protected readonly cardBack = inject(SessionStore).cardBack;
+
+  /** On any back but the plain coral one, or what's on top gets lost in it. */
+  protected readonly dimmed = 'absolute inset-0 bg-stone-950/45';
   protected readonly HURRY = HURRY;
   protected readonly FRESH = [-4, 2, -1];
   protected readonly allIn = computed(() => this.table.canReveal() && !this.table.votesRemaining());
@@ -91,8 +105,11 @@ export class DeckComponent {
   private readonly size = computed(() => Math.min(MOST, this.table.votes()));
   /** How far each card lies above the one below; closer together in a tall stack, so it never reaches the seats. */
   protected readonly step = computed(() => Math.min(3, 12 / Math.max(1, this.size() - 1)));
-  protected readonly stack = computed(() => Array.from({length: this.size()}, (_, i) =>
-    `--x:${SHIFTS[i]}px;--y:${-i * this.step()}px;--r:${TILTS[i]}deg;--fan:${(i - (this.size() - 1) / 2) * 11}deg`));
+  protected readonly stack = computed(() => this.table.thrown().slice(-MOST).map(({userId, cardBack}, i) => ({
+    id: userId,
+    back: cardBack,
+    place: `--x:${SHIFTS[i]}px;--y:${-i * this.step()}px;--r:${TILTS[i]}deg;--fan:${(i - (this.size() - 1) / 2) * 11}deg`
+  })));
 
   /** How much of the time has gone and what's left, for the animation to carry on from. Only changes with the clock itself. */
   protected readonly clock = computed(() => {
@@ -111,6 +128,10 @@ export class DeckComponent {
       this.table.revealed();
       this.changed = performance.now();
     });
+  }
+
+  protected isDrawn(cardBack: string | null) {
+    return !this.cardBacks.isDefault(cardBack);
   }
 
   protected press() {

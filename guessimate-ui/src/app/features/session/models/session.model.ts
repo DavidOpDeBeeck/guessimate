@@ -9,6 +9,11 @@ export type Deck = {
   cards: string[];
 }
 
+export type CardBack = {
+  id: string;
+  name: string;
+}
+
 export type TimerDuration = 'DISABLED' | 'FIVE_SECONDS' | 'TEN_SECONDS' | 'THIRTY_SECONDS';
 
 export type Emoji = 'THUMBS_UP' | 'CONFETTI' | 'HEART' | 'FIRE' | 'LIGHTNING';
@@ -49,6 +54,8 @@ export type UserInfo = {
   userId: string;
   username: string;
   role: UserRole | null;
+  /** Null for who was here before there was a choice. */
+  cardBack: string | null;
   self: boolean;
   estimate: string | null;
   reaction: Emoji | null;
@@ -60,6 +67,7 @@ export type ClearEstimateCommand = WebsocketMessage<'ClearEstimateCommand', {}>;
 export type StartEstimationCommand = WebsocketMessage<'StartEstimationCommand', {}>;
 export type CompleteEstimationCommand = WebsocketMessage<'CompleteEstimationCommand', {}>;
 export type SetUsernameCommand = WebsocketMessage<'SetUsernameCommand', { username: string; }>;
+export type SetCardBackCommand = WebsocketMessage<'SetCardBackCommand', { cardBack: string; }>;
 export type SetDeckCommand = WebsocketMessage<'SetDeckCommand', { name: string; }>;
 export type SetAutoRevealCommand = WebsocketMessage<'SetAutoRevealCommand', { enabled: boolean; }>;
 export type SetAutoJoinCommand = WebsocketMessage<'SetAutoJoinCommand', { role: UserRole | null; }>;
@@ -73,6 +81,7 @@ export type SessionWebSocketCommands = SetUserRoleCommand
   | StartEstimationCommand
   | CompleteEstimationCommand
   | SetUsernameCommand
+  | SetCardBackCommand
   | SetDeckCommand
   | SetAutoRevealCommand
   | SetAutoJoinCommand
@@ -81,10 +90,11 @@ export type SessionWebSocketCommands = SetUserRoleCommand
   | SetReactionCommand;
 
 export type KeepAliveEvent = WebsocketMessage<'KeepAliveEvent', {}>;
-export type UserConnectedEvent = WebsocketMessage<'UserConnectedEvent', { userId: string; username: string; }>;
+export type UserConnectedEvent = WebsocketMessage<'UserConnectedEvent', { userId: string; username: string; cardBack: string; }>;
 export type UserDisconnectedEvent = WebsocketMessage<'UserDisconnectedEvent', { userId: string; }>;
 export type UserRoleSetEvent = WebsocketMessage<'UserRoleSetEvent', { userId: string; role: UserRole; }>;
 export type UsernameSetEvent = WebsocketMessage<'UsernameSetEvent', { userId: string; username: string; }>;
+export type CardBackSetEvent = WebsocketMessage<'CardBackSetEvent', { userId: string; cardBack: string; }>;
 export type EstimateSetEvent = WebsocketMessage<'EstimateSetEvent', { userId: string; estimate: string; }>;
 export type EstimateClearedEvent = WebsocketMessage<'EstimateClearedEvent', { userId: string; }>;
 export type EstimationStartedEvent = WebsocketMessage<'EstimationStartedEvent', { timerExpiresAt: string | null }>;
@@ -105,6 +115,7 @@ export type SessionWebSocketEvents = KeepAliveEvent
   | UserDisconnectedEvent
   | UserRoleSetEvent
   | UsernameSetEvent
+  | CardBackSetEvent
   | EstimateSetEvent
   | EstimateClearedEvent
   | EstimationStartedEvent

@@ -34,7 +34,7 @@ import {SessionStore} from '../services/session.store';
           <span class="absolute inset-0 rotate-6 rounded-[22px] bg-stone-300 dark:bg-stone-700"></span>
           <span class="absolute inset-0 -rotate-3 rounded-[22px] bg-stone-200 dark:bg-stone-600"></span>
           @if (retry.trying()) {
-            <span class="turning absolute inset-0" appCardBack></span>
+            <span class="turning absolute inset-0" [appCardBack]="cardBack()"></span>
           } @else {
             @for (second of seconds; track second) {
               @if (second === retry.left()) {
@@ -63,6 +63,7 @@ export class OfflineComponent {
 
   private readonly store = inject(SessionStore);
   protected readonly retry = this.store.retry;
+  protected readonly cardBack = this.store.cardBack;
   protected readonly primary = PRIMARY;
   /** A card each, the highest on top, so the one that leaves flies off over the next */
   protected readonly seconds = Array.from({length: LONGEST_WAIT}, (_, i) => i + 1);

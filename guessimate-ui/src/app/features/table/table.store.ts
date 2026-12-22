@@ -4,7 +4,7 @@ import {LobbyInfo, TimerDuration, UserInfo} from '../session/models/session.mode
 import {SessionStore} from '../session/services/session.store';
 
 /** Someone with a seat, and the card in front of them. */
-export type Player = { userId: string; username: string; self: boolean; card: string | null };
+export type Player = { userId: string; username: string; self: boolean; cardBack: string | null; card: string | null };
 /** Without a player it's only known that someone voted this. */
 export type PileCard = { id: string; player: Player | null };
 export type Pile = { card: string; cards: PileCard[] };
@@ -74,6 +74,15 @@ export class TableStore {
       : this.lobby().users.filter(user => user.role === 'ESTIMATOR')
         .map(user => user.self ? {...toPlayer(user), card: this.myCard()} : toPlayer(user));
     return [...players.filter(player => player.self), ...players.filter(player => !player.self)];
+  });
+  /** Whoever has a card on the table, in the order they threw it. */
+  readonly thrown = linkedSignal<Player[], Player[]>({
+    source: () => this.players().filter(player => player.card),
+    computation: (now, previous) => {
+      const before = (previous?.value ?? []).map(player => player.userId);
+      const place = ({userId}: Player) => before.includes(userId) ? before.indexOf(userId) : before.length;
+      return [...now].sort((a, b) => place(a) - place(b));
+    }
   });
   readonly votes = computed(() => this.players().filter(player => player.card).length);
   readonly votesRemaining = computed(() => this.players().length - this.votes());
@@ -238,4 +247,4 @@ export class TableStore {
 
 const idOfSelf = (lobby: LobbyInfo) => lobby.users.find(user => user.self)?.userId;
 
-const toPlayer = (user: UserInfo): Player => ({userId: user.userId, username: user.username, self: user.self, card: user.estimate});
+const toPlayer = (user: UserInfo): Player => ({userId: user.userId, username: user.username, self: user.self, cardBack: user.cardBack, card: user.estimate});

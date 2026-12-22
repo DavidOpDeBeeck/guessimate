@@ -1,24 +1,19 @@
 import {Component, input, output} from '@angular/core';
+import {ChosenComponent} from '../../../shared/ui/chosen.component';
 import {Deck} from '../../session/models/session.model';
 import {BOX} from './looks';
 
 @Component({
   selector: 'app-deck-picker',
+  imports: [ChosenComponent],
   host: {role: 'group', 'aria-label': 'Deck', class: 'grid grid-cols-2 gap-2.5 @xl:grid-cols-3'},
-  styles: [`
-    .chosen { animation: chosen .3s cubic-bezier(.2,1.8,.4,1); }
-    @keyframes chosen { from { opacity: 0; transform: scale(.2) rotate(-40deg); } }
-    @media (prefers-reduced-motion: reduce) { .chosen { animation: none; } }
-  `],
   template: `
     @for (deck of decks(); track deck.name) {
       @let chosen = deck.name === current().name;
       <button type="button" (click)="changed.emit(deck.name)" [attr.aria-pressed]="chosen" [attr.aria-label]="deck.name + ': ' + deck.cards.join(', ')"
               [class]="box + ' relative flex cursor-pointer flex-col items-center gap-1.5 px-2 pt-3.5 pb-2 transition duration-200 hover:border-stone-400 active:scale-[.98] aria-pressed:border-coral aria-pressed:ring-2 aria-pressed:ring-coral @xl:gap-2 @xl:pt-4 @xl:pb-2.5 dark:hover:border-stone-600 dark:aria-pressed:border-coral'">
         @if (chosen) {
-          <span class="chosen pointer-events-none absolute -top-2 -right-2 z-10 grid size-6 place-items-center rounded-full bg-coral text-white">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.8" class="size-3.5"><path d="m4.5 10.5 3.8 3.8 7.2-8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
+          <app-chosen/>
         }
         <!-- The whole deck, held like a hand: each card's number in its corner -->
         <span class="flex pl-[11px]">

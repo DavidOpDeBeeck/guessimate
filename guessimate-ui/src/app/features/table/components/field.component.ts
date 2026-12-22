@@ -50,7 +50,7 @@ const LOOK = 900;
                  [style.transform]="'rotate(' + tilt(player) + 'deg)'">
               @if (player.card) {
                 <div [class]="player.self ? 'card' : 'card deal'" data-card [style.transition-delay]="flipDelay(player) + 'ms'">
-                  <div class="face" appCardBack></div>
+                  <div class="face" [appCardBack]="player.cardBack"></div>
                   <!-- Nobody can look up a card that lies face down: it isn't in the page -->
                   @if (faceUp) {
                     <div class="face front grid place-items-center border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.42)] font-semibold dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900">

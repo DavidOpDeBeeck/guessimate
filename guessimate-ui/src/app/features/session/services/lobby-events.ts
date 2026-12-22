@@ -8,7 +8,7 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'UserConnectedEvent':
       return {
         ...lobby,
-        users: [...lobby.users, {userId: event.userId, username: event.username, role: null, self: false, estimate: null, reaction: null}]
+        users: [...lobby.users, {userId: event.userId, username: event.username, role: null, cardBack: event.cardBack, self: false, estimate: null, reaction: null}]
       };
     case 'UserDisconnectedEvent':
       return {...lobby, users: lobby.users.filter(user => user.userId !== event.userId)};
@@ -16,6 +16,8 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
       return withUser(lobby, event.userId, {role: event.role});
     case 'UsernameSetEvent':
       return withUser(lobby, event.userId, {username: event.username});
+    case 'CardBackSetEvent':
+      return withUser(lobby, event.userId, {cardBack: event.cardBack});
     case 'EstimateSetEvent':
       return withUser(lobby, event.userId, {estimate: event.estimate});
     case 'EstimateClearedEvent':

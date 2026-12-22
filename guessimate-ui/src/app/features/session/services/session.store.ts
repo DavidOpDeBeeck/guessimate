@@ -5,6 +5,7 @@ import {catchError, EMPTY, forkJoin, Subject, Subscription, switchMap, timeout} 
 import {environment} from '../../../../environments/environment';
 import {Retry} from '../../../websocket/services/retry';
 import {WebSocketConnection} from '../../../websocket/services/websocket-connection';
+import {CardBackService} from '../../card-backs/services/card-back.service';
 import {DebugService} from '../../debug/services/debug.service';
 import {
   Emoji,
@@ -27,9 +28,15 @@ export class SessionStore {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly debugService = inject(DebugService);
+  private readonly cardBackService = inject(CardBackService);
 
   readonly lobby = signal<LobbyInfo | null>(null);
   readonly estimations = signal<Estimation[]>([]);
+
+  /** What you last chose, here or in another session. */
+  private readonly chosenCardBack = signal(localStorage.getItem('cardBack'));
+  /** The back of your cards. Null until you choose one. */
+  readonly cardBack = computed(() => this.lobby()?.users.find(user => user.self)?.cardBack ?? this.cardBackService.find(this.chosenCardBack())?.id ?? null);
 
   private readonly phase = signal<Phase>('loading');
   /** The session exists and its history is in. */
@@ -131,6 +138,13 @@ export class SessionStore {
     this.send({type: 'SetUsernameCommand', username});
   }
 
+  /** Also before you join: then you come in with it. */
+  setCardBack(cardBack: string): void {
+    localStorage.setItem('cardBack', cardBack);
+    this.chosenCardBack.set(cardBack);
+    if (this.joined()) this.send({type: 'SetCardBackCommand', cardBack});
+  }
+
   setDeck(name: string): void {
     this.send({type: 'SetDeckCommand', name});
   }
@@ -159,7 +173,8 @@ export class SessionStore {
     this.loading?.unsubscribe();
     this.loading = forkJoin([
       this.http.get<Session>(`/api/sessions/${encodeURIComponent(this.sessionId)}`),
-      this.fetchHistory()
+      this.fetchHistory(),
+      this.cardBackService.load()
     ]).pipe(timeout(10_000)).subscribe({
       next: ([, estimations]) => {
         this.retry.stop();
@@ -182,11 +197,12 @@ export class SessionStore {
     return this.http.get<Estimation[]>(`/api/sessions/${encodeURIComponent(this.sessionId)}/estimations`);
   }
 
-  /** With the name you have now, which may not be the one you joined with. */
+  /** With the name and card you have now, which may not be the ones you joined with. */
   private connect(): void {
     const username = this.lobby()?.users.find(user => user.self)?.username || this.chosen.username;
-    const query = username ? `?${new URLSearchParams({username})}` : '';
-    this.connection.open(`${environment.webSocketBaseUrl}/ws/lobby/${encodeURIComponent(this.sessionId)}${query}`);
+    const cardBack = this.chosenCardBack();
+    const query = new URLSearchParams({...(username && {username}), ...(cardBack && {cardBack})});
+    this.connection.open(`${environment.webSocketBaseUrl}/ws/lobby/${encodeURIComponent(this.sessionId)}?${query}`);
   }
 
   private receive(event: SessionWebSocketEvents): void {
