@@ -44,8 +44,9 @@ transaction:
 
 ### How we use SMD
 
-The [SMD skill](../.claude/skills/smd/SKILL.md) says how to work with it. It's the one of SMD 0.0.14, the version in
-`gradle/libs.versions.toml`: update both together. Where we differ from it:
+The [SMD skill](../.claude/skills/smd/SKILL.md) says how to work with it. It describes 0.0.14, the version in
+`gradle/libs.versions.toml`, and was copied from commit `ca7bcb1` of
+[SMD](https://github.com/DavidOpDeBeeck/simple-message-dispatch), without its evals. Update both together. Where we differ from it:
 
 | In the skill | Here |
 |---|---|
