@@ -91,7 +91,7 @@ public class SessionAcceptanceTest {
 
         assertThat(createSessionResponse).isNotNull();
 
-        var estimationId = commandBus.send(new AddEstimationCommand(createSessionResponse.sessionId(), aDeckTO(), List.of(ESTIMATE_VALUE)));
+        var estimationId = commandBus.send(new AddEstimationCommand(createSessionResponse.sessionId(), aDeckTO(), List.of(ESTIMATE_VALUE), null));
 
         var findEstimationsResponse = client.get()
             .uri("/sessions/{sessionId}/estimations", createSessionResponse.sessionId())
@@ -125,7 +125,7 @@ public class SessionAcceptanceTest {
 
         assertThat(createSessionResponse).isNotNull();
 
-        var estimationId = commandBus.send(new AddEstimationCommand(createSessionResponse.sessionId(), aDeckTO(), List.of(ESTIMATE_VALUE)));
+        var estimationId = commandBus.send(new AddEstimationCommand(createSessionResponse.sessionId(), aDeckTO(), List.of(ESTIMATE_VALUE), null));
 
         var findEstimationResponse = client.get()
             .uri("/sessions/{sessionId}/estimations/{estimationId}", createSessionResponse.sessionId(), estimationId)

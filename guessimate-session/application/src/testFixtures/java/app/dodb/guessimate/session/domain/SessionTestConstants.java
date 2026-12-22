@@ -5,6 +5,7 @@ import app.dodb.guessimate.session.domain.deck.Deck;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ANOTHER_ESTIMATE_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.DECK_NAME;
@@ -23,6 +24,10 @@ public class SessionTestConstants {
 
     public static Estimation anEstimation() {
         return new Estimation(ESTIMATION_ID, Instant.now(), List.of(anEstimate(), anotherEstimate()), aDeck());
+    }
+
+    public static Estimation aRound(Instant timestamp, String... votes) {
+        return new Estimation(randomEstimationId(), timestamp, Stream.of(votes).map(Estimate::new).toList(), modifiedFibonacci());
     }
 
     public static Deck aDeck() {

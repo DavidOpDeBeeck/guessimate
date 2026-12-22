@@ -1,7 +1,9 @@
-import {AnimationCallbackEvent, Component, ElementRef, inject, signal} from '@angular/core';
+import {AnimationCallbackEvent, Component, DestroyRef, effect, ElementRef, inject, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {ActivatedRoute, RouterOutlet} from '@angular/router';
+import {ActivatedRoute, NavigationStart, Router, RouterOutlet} from '@angular/router';
 import {distinctUntilChanged, map} from 'rxjs';
+import {leaveSession} from '../../../layout/motion/leave';
+import {stopWaiting, waitForSession} from '../../../layout/motion/start';
 import {TableComponent} from '../../table/table.component';
 import {flyToTable} from '../components/join-flight';
 import {JoinComponent} from '../components/join.component';
@@ -16,7 +18,7 @@ import {SessionStore} from '../services/session.store';
   host: {class: '@container relative flex h-dvh flex-col overflow-clip'},
   template: `
     @if (store.lobby()) {
-      <app-table [inert]="screenOpen() || !store.joined() || store.disconnected()"/>
+      <app-table [aside]="screenOpen()" [inert]="screenOpen() || !store.joined() || store.disconnected()"/>
       <div class="contents" [inert]="!store.joined() || store.disconnected()">
         <router-outlet (activate)="screenOpen.set(true)" (deactivate)="screenOpen.set(false)"/>
       </div>
@@ -43,6 +45,15 @@ export class SessionPageComponent {
       distinctUntilChanged(),
       takeUntilDestroyed()
     ).subscribe(sessionId => this.store.initialize(sessionId));
+
+    inject(Router).events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (event instanceof NavigationStart && event.url === '/') leaveSession(this.page);
+    });
+    waitForSession();
+    effect(() => {
+      if (this.store.unreachable()) stopWaiting();
+    });
+    inject(DestroyRef).onDestroy(stopWaiting);
   }
 
   /** What covered the table lets it through again. */

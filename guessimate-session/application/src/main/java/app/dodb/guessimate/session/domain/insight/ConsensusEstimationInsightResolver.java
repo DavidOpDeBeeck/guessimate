@@ -8,8 +8,8 @@ import java.util.Set;
 
 import static app.dodb.guessimate.session.api.EstimationInsight.CONSENSUS;
 import static app.dodb.guessimate.session.api.EstimationInsight.CONSENSUS_HOT_STREAK;
+import static app.dodb.guessimate.session.domain.insight.EstimationInsightResolver.latest;
 import static java.util.Collections.emptyList;
-import static java.util.Comparator.comparing;
 
 public class ConsensusEstimationInsightResolver implements EstimationInsightResolver {
 
@@ -25,9 +25,7 @@ public class ConsensusEstimationInsightResolver implements EstimationInsightReso
             return List.of(CONSENSUS);
         }
 
-        boolean hotStreak = previous.stream()
-            .sorted(comparing(Estimation::getTimestamp).reversed())
-            .limit(HOT_STREAK_COUNT)
+        boolean hotStreak = latest(previous, HOT_STREAK_COUNT).stream()
             .allMatch(Estimation::isConsensus);
 
         return hotStreak ? List.of(CONSENSUS, CONSENSUS_HOT_STREAK) : List.of(CONSENSUS);

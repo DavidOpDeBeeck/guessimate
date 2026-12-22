@@ -1,7 +1,9 @@
-import {afterNextRender, Component, computed, DestroyRef, ElementRef, EnvironmentInjector, inject, signal, viewChild} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, ElementRef, EnvironmentInjector, inject, signal, viewChild} from '@angular/core';
 import {Location} from '@angular/common';
-import {ActivatedRoute, Router, RouterOutlet} from '@angular/router';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {ActivatedRoute, NavigationStart, Router, RouterOutlet} from '@angular/router';
 import {PRIMARY} from '../../shared/ui/looks';
+import {close, comeIn, cover, open, swap} from './screen-motion';
 
 export type ScreenData = {
   title: string;
@@ -17,23 +19,19 @@ export type ScreenData = {
     role: 'dialog',
     'aria-modal': 'true',
     '[attr.aria-label]': 'screen()?.title',
-    class: 'absolute inset-0 z-50 flex flex-col bg-table/90 backdrop-blur-md dark:bg-table-dark/90',
+    class: 'absolute inset-0 z-50 flex flex-col bg-table/90 dark:bg-table-dark/90',
     '(document:keydown.escape)': 'escape()',
   },
-  styles: [`
-    :host { animation: screen .2s ease-out; }
-    @keyframes screen { from { opacity: 0; backdrop-filter: blur(0); } }
-    @media (prefers-reduced-motion: reduce) { :host { animation: none; } }
-  `],
   template: `
     <div class="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-5 @xl:px-8 @xl:pt-4">
-      <!-- Tracked, so a new title moves in along with its page -->
-      @for (screen of titled(); track screen.title) {
-        <h2 class="shrink-0 pt-4 font-bricolage text-3xl font-semibold tracking-tight motion-safe:animate-page @xl:pt-2 @xl:text-4xl">{{ screen.title }}</h2>
+      @if (screen(); as screen) {
+        @if (!screen.titleHidden) {
+          <h2 class="shrink-0 pt-4 font-bricolage text-3xl font-semibold tracking-tight @xl:pt-2 @xl:text-4xl">{{ screen.title }}</h2>
+        }
       }
       <!-- Fading out where it scrolls -->
       <div #page tabindex="-1" class="-mx-5 flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-4 pb-5 outline-none [mask-image:linear-gradient(to_bottom,transparent,#000_16px,#000_calc(100%-20px),transparent)] @xl:-mx-8 @xl:px-8">
-        <router-outlet #outlet="outlet" (activate)="opened($any(outlet.activatedRouteData))"/>
+        <router-outlet #outlet="outlet" (activate)="opened(outlet.activatedRoute)"/>
       </div>
 
       <div class="shrink-0 pt-2 pb-5 @xl:pb-8">
@@ -56,13 +54,18 @@ export class ScreenComponent {
 
   protected readonly primary = PRIMARY;
   protected readonly screen = signal<ScreenData | null>(null);
-  protected readonly titled = computed(() => [this.screen()].filter(screen => screen !== null && !screen.titleHidden) as ScreenData[]);
 
   /** The browser's previous step is the table, so going back to it doesn't have to add one. */
   private readonly tableIsPreviousStep = this.openedFromTable() || !!history.state?.tableIsPreviousStep;
   private closing = false;
+  /** The address of its page. */
+  private path = '';
 
   constructor() {
+    cover(this.host);
+    this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (event instanceof NavigationStart) this.leaving(event.url);
+    });
     this.markStep();
     const opener = document.activeElement as HTMLElement | null;
     // The table is out of reach until this is gone, so focus goes back just after.
@@ -71,13 +74,24 @@ export class ScreenComponent {
     );
   }
 
-  protected opened(screen: ScreenData): void {
-    if (this.screen()) {
-      // Another page took the step's place
-      this.markStep();
-    }
-    this.screen.set(screen);
-    afterNextRender(() => this.page().nativeElement.focus({preventScroll: true}), {injector: this.injector});
+  protected opened({snapshot}: ActivatedRoute): void {
+    const first = !this.screen();
+    // Another page took the step's place
+    if (!first) this.markStep();
+    this.path = snapshot.routeConfig!.path!;
+    this.screen.set(snapshot.data as ScreenData);
+    afterNextRender(() => {
+      this.page().nativeElement.focus({preventScroll: true});
+      if (first) open(this.host, this.path);
+      else comeIn(this.host);
+    }, {injector: this.injector});
+  }
+
+  /** Any way out: the button, Escape, or the browser's own. It has to be before the page is gone. */
+  private leaving(url: string): void {
+    const table = this.router.serializeUrl(this.table);
+    if (url === table) close(this.host, this.path);
+    else if (url.startsWith(`${table}/`)) swap(this.host);
   }
 
   protected escape(): void {

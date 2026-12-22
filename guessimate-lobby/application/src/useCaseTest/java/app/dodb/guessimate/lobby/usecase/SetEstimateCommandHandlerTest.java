@@ -15,6 +15,7 @@ import app.dodb.guessimate.session.api.command.AddEstimationCommand;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
@@ -37,7 +38,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
 
     @BeforeEach
     void setUp() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE)), ESTIMATION_ID_VALUE);
+        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Duration.ZERO), ESTIMATION_ID_VALUE);
     }
 
     @Test
@@ -49,7 +50,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
         send(new SetEstimateCommand(ESTIMATE_VALUE, GLIDE));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
+            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP));
     }
 
     @Test
@@ -64,7 +65,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
 
         assertThat(smd.getEvents())
             .containsExactly(
-                new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE),
+                new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
                 new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(3)));
     }
 
@@ -74,7 +75,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new AutoRevealEnabledEvent(SESSION_ID_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE),
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
             new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(1))
         );
 
@@ -82,7 +83,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
 
         assertThat(smd.getEvents())
             .containsExactly(
-                new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ANOTHER_ESTIMATE_VALUE, GLIDE),
+                new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ANOTHER_ESTIMATE_VALUE, GLIDE, TIMESTAMP),
                 new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(3)));
     }
 
@@ -96,7 +97,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
         send(new SetEstimateCommand(ESTIMATE_VALUE, BOOMERANG));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, BOOMERANG));
+            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, BOOMERANG, TIMESTAMP));
     }
 
     @Test
@@ -109,7 +110,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
         send(new SetEstimateCommand(ESTIMATE_VALUE, BOOMERANG));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
+            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP));
     }
 
     @Test
@@ -122,7 +123,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
         send(new SetEstimateCommand(ESTIMATE_VALUE, null));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
+            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP));
     }
 
     @Test
@@ -146,14 +147,14 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
         send(new SetEstimateCommand(ESTIMATE_VALUE, GLIDE));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
+            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP));
     }
 
     @Test
     void whenSameEstimate() {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE)
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP)
         );
 
         send(new SetEstimateCommand(ESTIMATE_VALUE, GLIDE));
@@ -165,14 +166,14 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     void afterClearingEstimate() {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE),
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
             new EstimateClearedEvent(SESSION_ID_VALUE, USER_ID_VALUE)
         );
 
         send(new SetEstimateCommand(ESTIMATE_VALUE, GLIDE));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
+            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP));
     }
 
     @Test
@@ -180,7 +181,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE),
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
             new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE))
         );
 

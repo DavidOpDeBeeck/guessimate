@@ -1,4 +1,5 @@
 import {afterNextRender, Component, computed, ElementRef, inject, signal, viewChild} from '@angular/core';
+import {arriveAtJoin} from '../../../layout/motion/start';
 import {CardBackDirective} from '../../../shared/ui/card-back.directive';
 import {PRIMARY, SECONDARY} from '../../../shared/ui/looks';
 import {ReplayDirective} from '../../../shared/ui/replay.directive';
@@ -34,13 +35,13 @@ import {SessionStore} from '../services/session.store';
                      [class]="'w-full bg-transparent text-center font-bricolage font-semibold text-stone-900 caret-coral outline-none placeholder:text-stone-300 ' + (long() ? 'text-lg @xl:text-[1.7rem]' : 'text-3xl @xl:text-[2.6rem]')"/>
             </span>
           </label>
-          <app-card-back-picker class="w-full max-w-xl" [current]="store.cardBack()" (changed)="choose($event)"/>
+          <app-card-back-picker data-follows class="w-full max-w-xl" [current]="store.cardBack()" (changed)="choose($event)"/>
         </div>
       </div>
       <p role="alert" class="h-5 shrink-0 text-center text-sm text-stone-500 dark:text-stone-400">
         @if (store.joinFailed()) { No connection. Try again. }
       </p>
-      <div class="flex shrink-0 gap-3 pt-3 pb-5 @xl:pb-8">
+      <div data-follows class="flex shrink-0 gap-3 pt-3 pb-5 @xl:pb-8">
         <button type="button" (click)="join('OBSERVER')" [attr.aria-disabled]="store.joining()" [class]="secondary + ' flex-1'">Just watch</button>
         <button type="submit" [attr.aria-disabled]="store.joining()" [class]="primary + ' flex-1'">Take a seat</button>
       </div>
@@ -59,7 +60,9 @@ export class JoinComponent {
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
 
   constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     afterNextRender(() => {
+      arriveAtJoin(host);
       const field = this.field().nativeElement;
       field.focus({preventScroll: true});
       field.setSelectionRange(field.value.length, field.value.length);

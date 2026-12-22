@@ -31,6 +31,7 @@ import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.lobby.api.event.UsernameSetEvent;
 import app.dodb.guessimate.session.api.deck.DeckTO;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -116,7 +117,7 @@ public class LobbyState {
 
     void apply(EstimateSetEvent event) {
         var user = findUserBy(new UserId(event.userId()));
-        user.setEstimate(event.estimate());
+        user.setEstimate(event.estimate(), event.votedAt());
     }
 
     void apply(EstimationStartedEvent event) {
@@ -303,6 +304,28 @@ public class LobbyState {
         }
         return estimators.stream()
             .allMatch(user -> user.estimate().isPresent());
+    }
+
+    /**
+     * The time between the first and the last vote. Empty when someone hasn't voted.
+     */
+    public Optional<Duration> votingTime() {
+        if (!allEstimatorsHaveVoted()) {
+            return Optional.empty();
+        }
+        var votedAt = users.stream()
+            .filter(User::isEstimator)
+            .map(User::votedAt)
+            .toList();
+        // Votes from before the time was saved have none
+        if (!votedAt.stream().allMatch(Optional::isPresent)) {
+            return Optional.empty();
+        }
+        var sorted = votedAt.stream()
+            .flatMap(Optional::stream)
+            .sorted()
+            .toList();
+        return Optional.of(Duration.between(sorted.getFirst(), sorted.getLast()));
     }
 
     public boolean isTimerExpired() {
