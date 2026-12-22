@@ -22,7 +22,7 @@ class ClearEstimateCommandHandlerTest extends CommandHandlerTestBase {
     void clearsEstimate() {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE)
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP)
         );
 
         send(new ClearEstimateCommand());

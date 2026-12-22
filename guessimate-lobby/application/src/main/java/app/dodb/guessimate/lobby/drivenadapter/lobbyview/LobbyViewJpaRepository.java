@@ -96,6 +96,7 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
                     new UserId(user.getUserId()),
                     user.getUsername(),
                     user.getEstimate().orElse(null),
+                    user.getVotedAt().orElse(null),
                     user.getReaction().orElse(null),
                     user.getRole().orElse(null),
                     user.getCardBack().orElse(null)

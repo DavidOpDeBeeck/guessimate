@@ -3,8 +3,9 @@ import {CardBackDirective, cardBackLook} from '../../../shared/ui/card-back.dire
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {Trick} from '../../session/models/session.model';
 import {fitSeats, SEAT, Size} from '../fit';
-import {airFrames, flightOf, RUSH, touchdown} from '../motion/flight';
+import {airFrames, flightOf, Pose, RUSH, touchdown} from '../motion/flight';
 import {land} from '../motion/landing';
+import {Leave, leaveOf} from '../motion/leave';
 import {trail} from '../motion/trail';
 import {Player, TableStore} from '../table.store';
 import {PilesComponent} from './piles.component';
@@ -28,6 +29,9 @@ const LOOK = 900;
     .face-up .card { transform: rotateY(180deg); }
     .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: calc(var(--card) * .14); }
     .front { transform: rotateY(180deg); }
+    /* The card that lay here has left, and the next is on its way */
+    .vacant [data-card] { visibility: hidden; }
+    .vacant::before { content: ''; position: absolute; inset: 0; border: 2px dashed var(--on-table-line); border-radius: calc(var(--card) * .14); }
     .deal { animation: deal .45s cubic-bezier(.2,1.4,.4,1); }
     @keyframes deal { from { transform: translateY(-18px) rotate(-8deg) scale(.8); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) {
@@ -93,6 +97,8 @@ export class FieldComponent {
   private gathering = 0;
   /** How to get each card that's in the air down soon. */
   private readonly rushes = new Set<() => void>();
+  /** Someone else's card that has yet to make way for the one in the air. */
+  private readonly waiting = new Map<string, { element: HTMLElement; leaves: number }>();
 
   protected readonly size = signal<Size>({width: 0, height: 0});
   protected readonly fit = computed(() => {
@@ -119,7 +125,7 @@ export class FieldComponent {
       const users = this.table.lobby().users;
       untracked(() => {
         for (const {userId, self, role, estimate, trick} of users) {
-          if (!self && role === 'ESTIMATOR' && estimate && before.has(userId) && before.get(userId) !== estimate) this.flyIn(userId, trick ?? 'GLIDE');
+          if (!self && role === 'ESTIMATOR' && estimate && before.has(userId) && before.get(userId) !== estimate) this.flyIn(userId, trick ?? 'GLIDE', !!before.get(userId));
         }
         before = new Map(users.map(user => [user.userId, user.estimate]));
       });
@@ -212,7 +218,7 @@ export class FieldComponent {
   }
 
   /** Someone else's card comes from below, face down, does its trick and lands on their seat. */
-  private flyIn(userId: string, thrown: Trick) {
+  private flyIn(userId: string, thrown: Trick, again: boolean) {
     if (prefersReducedMotion() || document.hidden) return;
     const arrives = this.table.arriving();
     afterNextRender(() => {
@@ -221,6 +227,7 @@ export class FieldComponent {
       const table = this.host.closest<HTMLElement>('app-table');
       const felt = this.host.closest<HTMLElement>('[data-felt]');
       if (!seat || !card || !table || !felt) return arrives(0);
+      const caught = again ? this.catchUp(seat) : null;
       // It flies in, so it doesn't also drop in; thrown again before it lay still, it starts afresh
       [card, seat].forEach(element => element.getAnimations().forEach(animation => animation.cancel()));
       const box = seat.getBoundingClientRect();
@@ -243,11 +250,30 @@ export class FieldComponent {
         walls: around,
       });
       const {duration, twin} = flight;
+      const cardBack = this.table.players().find(player => player.userId === userId)?.cardBack ?? null;
       // The flight and the landing are both laid out now, so nothing has to catch up at the moment of contact
       const endTrail = trail(seat, table.querySelector<HTMLElement>('[data-air]')!, duration, trick);
-      const inAir = seat.animate(airFrames(duration, flight.at, at), {duration});
-      const endTwin = twin && this.showTwin(seat, felt, this.table.players().find(player => player.userId === userId)?.cardBack ?? null);
+      const inAir = seat.animate(airFrames(duration, flight.at, at), {duration, id: 'flight'});
+      const endTwin = twin && this.showTwin(seat, felt, cardBack);
       const landing = land(seat, trick, touchdown(flight), duration, false);
+      const leaves: Animation[] = [];
+      if (again) {
+        const out = {x: 2 * (around.left + around.width / 2) - from.x, y: from.y + 20, rotation: 0, scale: 1};
+        const send = (pose: Pose, contact: number) => {
+          const leave = leaveOf({from: pose, to: out, thrownFrom: from, height});
+          return this.flyOut(felt, leave, out, Math.max(0, contact - leave.before), {width, height}, cardBack);
+        };
+        const waits = this.waiting.get(userId);
+        const lies = waits?.element.isConnected && performance.now() < waits.leaves;
+        // Thrown again before the last one landed: that one turns back, and the one on the table keeps waiting
+        if (caught) send(caught, 0);
+        if (lies) waits.element.remove();
+        if (!caught || lies) {
+          const {element, animation, wait} = send({...at, rotation: tiltOf(userId), scale: 1}, duration);
+          this.waiting.set(userId, {element, leaves: performance.now() + wait});
+          leaves.push(animation);
+        }
+      }
       arrives(duration);
 
       const rush = () => {
@@ -255,7 +281,7 @@ export class FieldComponent {
         if (left <= RUSH) return;
         endTrail();
         inAir.updatePlaybackRate(left / RUSH);
-        landing.forEach(animation => animation.currentTime = Number(animation.currentTime ?? 0) + left - RUSH);
+        [...landing, ...leaves].forEach(animation => animation.currentTime = Number(animation.currentTime ?? 0) + left - RUSH);
         arrives(RUSH);
       };
       this.rushes.add(rush);
@@ -266,6 +292,31 @@ export class FieldComponent {
       };
       inAir.finished.then(landed, landed);
     }, {injector: this.injector});
+  }
+
+  /** Where the card is that's still flying to this seat, if there is one. */
+  private catchUp(seat: HTMLElement): Pose | null {
+    const flying = seat.getAnimations().some(animation => animation.id === 'flight' && animation.playState === 'running');
+    if (!flying) return null;
+    const box = seat.getBoundingClientRect();
+    const {a, b} = new DOMMatrix(getComputedStyle(seat).transform);
+    return {x: box.left + box.width / 2, y: box.top + box.height / 2, rotation: (Math.atan2(b, a) * 180) / Math.PI, scale: 1};
+  }
+
+  /** The card that lay there, face down, goes back to whoever threw it: out at the bottom. Until then it lies still. */
+  private flyOut(felt: HTMLElement, {at, duration}: Leave, to: Pose, wait: number, {width, height}: Size, cardBack: string | null) {
+    const around = felt.getBoundingClientRect();
+    const element = document.createElement('div');
+    Object.assign(element.style, {...cardBackLook(cardBack), position: 'absolute', left: '0', top: '0', zIndex: '18', width: `${width}px`, height: `${height}px`, pointerEvents: 'none'});
+    felt.appendChild(element);
+    const animation = element.animate(
+      // Its shadow stays the same: two that change at once make Safari drop frames
+      airFrames(duration, t => at(t, to), {x: around.left + width / 2, y: around.top + height / 2}).map(({transform, easing}) => ({transform, easing}) as Keyframe),
+      {duration, delay: wait, fill: 'both'}
+    );
+    const remove = () => element.remove();
+    animation.finished.then(remove, remove);
+    return {element, animation, wait};
   }
 
   /** What sticks out on one side of the table already shows on the other: a second card that goes by where the seat really is in every frame, also while people make room. Call what it returns once the card lands. */

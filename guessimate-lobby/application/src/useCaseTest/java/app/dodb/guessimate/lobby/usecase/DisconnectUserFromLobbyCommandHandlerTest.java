@@ -36,7 +36,7 @@ class DisconnectUserFromLobbyCommandHandlerTest extends CommandHandlerTestBase {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE)
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP)
         );
 
         smd.send(new DisconnectUserFromLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE));

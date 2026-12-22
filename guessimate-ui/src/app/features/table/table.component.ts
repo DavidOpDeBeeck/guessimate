@@ -7,6 +7,7 @@ import {DockComponent} from './components/dock.component';
 import {FieldComponent} from './components/field.component';
 import {WatchersComponent} from './components/watchers.component';
 import {namesOf, resultHeadline, votingHeadline} from './headline';
+import {StickerDrag} from './stickers/drag';
 import {StickerSheetComponent} from './stickers/sheet.component';
 import {StickersStore} from './stickers/stickers.store';
 import {TableStore} from './table.store';
@@ -15,7 +16,7 @@ import {TableStore} from './table.store';
 @Component({
   selector: 'app-table',
   imports: [CornerComponent, DockComponent, FieldComponent, LogoComponent, StickerSheetComponent, TabletopComponent, WatchersComponent],
-  providers: [TableStore, StickersStore, TabletopStore],
+  providers: [TableStore, StickersStore, StickerDrag, TabletopStore],
   host: {
     class: 'relative isolate flex min-h-0 flex-1 flex-col text-stone-900 dark:text-stone-100',
     '[class.aside]': 'aside()',
