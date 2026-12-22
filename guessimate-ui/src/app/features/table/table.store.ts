@@ -165,7 +165,7 @@ export class TableStore {
     const revealsAt = this.revealsAt();
     if (revealsAt !== null) return Math.min(PAUSE / 1000, Math.max(1, Math.ceil((revealsAt - this.now()) / 1000)));
     const at = this.expiresAt();
-    return at === null ? null : Math.min(this.timerSeconds(), Math.max(0, Math.ceil((at - this.now()) / 1000)));
+    return at === null ? null : Math.min(this.timerSeconds(), Math.max(1, Math.ceil((at - this.now()) / 1000)));
   });
 
   /** Your vote or taking it back didn't count: the round ended first, or the card isn't in the deck any more. */
