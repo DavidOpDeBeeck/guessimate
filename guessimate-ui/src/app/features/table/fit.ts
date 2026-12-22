@@ -42,6 +42,9 @@ export function pileSize(pile: PileShape, card: number, field: Size) {
   return {width, fanned, column: Math.max(fanned, pileRoom(field).narrowest)};
 }
 
+/** How far a card in a pile is turned, in degrees. */
+export const fanTurn = (index: number, count: number) => (index - (count - 1) / 2) * 3;
+
 /** Piles side by side, wrapping when that allows larger cards. */
 export function fitPiles(piles: PileShape[], field: Size): number {
   for (let card = largest(field, 0.46, 130, 240); card > PILE.min; card -= 2) {
