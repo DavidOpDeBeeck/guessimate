@@ -1,11 +1,11 @@
-import {Component, computed, inject, input} from '@angular/core';
+import {Component, computed, ElementRef, inject, input} from '@angular/core';
 import {topInsights} from '../../../shared/estimation/insights';
+import {InsightsComponent} from '../../../shared/estimation/insights.component';
 import {fanTurn, fitPiles, PILE, pileRoom, pileSize, Size} from '../fit';
 import {namesOf} from '../headline';
 import {CardStickersComponent} from '../stickers/card-stickers.component';
 import {PlacedStickers} from '../stickers/placed-stickers';
 import {Pile, TableStore} from '../table.store';
-import {InsightsComponent} from './insights.component';
 
 const CONFETTI = Array.from({length: 18}, (_, i) => {
   const angle = (i / 18) * Math.PI * 2;
@@ -61,7 +61,8 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
             }
             @if (p === 0) {
               <!-- Beside your tab, when it's on this pile -->
-              <app-insights [insights]="insights()" [pile]="pile" [style.left]="isMine(pile) ? 'max(100% - 4.5rem, 100% - var(--card) * .9 + 2.6rem)' : 'calc(100% - 4.5rem)'"/>
+              <app-insights class="absolute -top-3 z-10 items-start gap-1" pops [insights]="insights()" [tilts]="INSIGHT_TILTS" [within]="host" [on]="pile"
+                            [style.left]="isMine(pile) ? 'max(100% - 4.5rem, 100% - var(--card) * .9 + 2.6rem)' : 'calc(100% - 4.5rem)'"/>
               @if (celebrate()) {
                 @for (piece of CONFETTI; track $index) {
                   <span [class]="'confetti ' + piece.color" [style]="piece.style"></span>
@@ -82,9 +83,11 @@ export class PilesComponent {
   field = input.required<Size>();
 
   private readonly table = inject(TableStore);
+  protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly PILE = PILE;
   protected readonly CONFETTI = CONFETTI;
+  protected readonly INSIGHT_TILTS = ['-rotate-3', 'rotate-2'];
 
   protected readonly room = computed(() => pileRoom(this.field()));
   protected readonly piles = computed(() => {

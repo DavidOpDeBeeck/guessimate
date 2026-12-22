@@ -4,16 +4,17 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {SessionStore} from '../../session/services/session.store';
 import {CardBackDirective} from '../../../shared/ui/card-back.directive';
 import {topInsights} from '../../../shared/estimation/insights';
+import {InsightsComponent} from '../../../shared/estimation/insights.component';
 import {outcome} from '../../../shared/estimation/outcome';
-import {STICKER} from '../../../shared/ui/looks';
 
 const CARD_TILTS = [-2.5, 1.5, -1, 2, -1.5, 1, -2, 2.5];
 const STICKER_TILTS = ['-rotate-6', 'rotate-3', '-rotate-2'];
+const stickerTilt = (i: number) => STICKER_TILTS[i % STICKER_TILTS.length]!;
 
 /** Past rounds: each as its result card and a small hand with counts. */
 @Component({
   selector: 'app-history-page',
-  imports: [CardBackDirective],
+  imports: [CardBackDirective, InsightsComponent],
   host: {class: 'my-auto block motion-safe:animate-page'},
   template: `
     @if (rounds().length) {
@@ -39,9 +40,7 @@ const STICKER_TILTS = ['-rotate-6', 'rotate-3', '-rotate-2'];
             <!-- The time sits in the same corner of every row; insights stack under it -->
             <div class="flex min-w-16 shrink-0 flex-col items-end gap-2 @xl:w-40">
               <time [attr.datetime]="round.timestamp" class="text-xs leading-7 whitespace-nowrap text-stone-500 tabular-nums dark:text-stone-400">{{ ago(round.timestamp) }}</time>
-              @for (insight of round.insights; track insight.label; let k = $index) {
-                <span [class]="sticker + ' ' + stickerTilt(i + k)" [title]="insight.hint">{{ insight.label }}</span>
-              }
+              <app-insights class="items-end gap-2" [insights]="round.insights" [tilts]="round.tilts"/>
             </div>
           </li>
         }
@@ -65,13 +64,13 @@ export class HistoryPageComponent {
   private readonly store = inject(SessionStore);
   private readonly now = signal(Date.now());
 
-  protected readonly sticker = STICKER;
   protected readonly cardBack = this.store.cardBack;
   protected readonly rounds = computed(() =>
-    this.store.estimations().map(estimation => ({
+    this.store.estimations().map((estimation, i) => ({
       id: estimation.estimationId,
       timestamp: estimation.timestamp,
       insights: topInsights(estimation.insights),
+      tilts: [stickerTilt(i), stickerTilt(i + 1)],
       ...outcome(estimation)
     }))
   );
@@ -82,10 +81,6 @@ export class HistoryPageComponent {
 
   protected cardTilt(i: number): number {
     return CARD_TILTS[i % CARD_TILTS.length]!;
-  }
-
-  protected stickerTilt(i: number): string {
-    return STICKER_TILTS[i % STICKER_TILTS.length]!;
   }
 
   protected ago(timestamp: string): string {
