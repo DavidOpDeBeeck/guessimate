@@ -3,7 +3,6 @@ package app.dodb.guessimate.lobby.drivingadapter.ws;
 import app.dodb.guessimate.lobby.api.command.ConnectUserToLobbyCommand;
 import app.dodb.guessimate.lobby.api.command.DisconnectUserFromLobbyCommand;
 import app.dodb.guessimate.lobby.api.command.UserActionCommand;
-import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
 import app.dodb.smd.api.command.CommandGateway;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
@@ -26,11 +25,7 @@ public class LobbyWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
         var context = contextManager.addSession(session);
-        LobbyInfoSetEvent lobbyInfo = commandGateway.send(
-            new ConnectUserToLobbyCommand(context.sessionId(), context.userId(), context.userName())
-        );
-        context.send(lobbyInfo);
-        contextManager.subscribe(context.sessionId(), context.userId());
+        commandGateway.send(new ConnectUserToLobbyCommand(context.sessionId(), context.userId(), context.userName()));
     }
 
     @Override

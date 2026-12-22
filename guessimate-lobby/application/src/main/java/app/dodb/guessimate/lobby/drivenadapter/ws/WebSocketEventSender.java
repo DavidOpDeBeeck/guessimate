@@ -1,5 +1,7 @@
 package app.dodb.guessimate.lobby.drivenadapter.ws;
 
+import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
+import app.dodb.guessimate.lobby.api.event.UserInfo;
 import app.dodb.guessimate.lobby.api.event.WebSocketEvent;
 import app.dodb.guessimate.lobby.drivingadapter.ws.WebSocketContext;
 import app.dodb.guessimate.lobby.drivingadapter.ws.WebSocketContextManager;
@@ -11,6 +13,7 @@ import org.springframework.beans.factory.DisposableBean;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 
 import static java.util.concurrent.Executors.newSingleThreadExecutor;
@@ -43,7 +46,27 @@ public class WebSocketEventSender implements DisposableBean {
     }
 
     private void send(WebSocketEvent event) {
+        if (event instanceof LobbyInfoSetEvent snapshot) {
+            sendAndSubscribe(snapshot);
+            return;
+        }
         contextManager.getContextsBySessionId(event.sessionId()).forEach(context -> send(context, event));
+    }
+
+    /**
+     * A snapshot is for the one who connected. Subscribing them here, in line with the events, gives them everything
+     * that happens after the snapshot, and nothing that's already in it.
+     */
+    private void sendAndSubscribe(LobbyInfoSetEvent snapshot) {
+        snapshot.users().stream()
+            .filter(UserInfo::self)
+            .map(UserInfo::userId)
+            .map(contextManager::getContextByUserId)
+            .flatMap(Optional::stream)
+            .forEach(context -> {
+                send(context, snapshot);
+                contextManager.subscribe(snapshot.sessionId(), context.userId());
+            });
     }
 
     private void send(WebSocketContext context, WebSocketEvent event) {

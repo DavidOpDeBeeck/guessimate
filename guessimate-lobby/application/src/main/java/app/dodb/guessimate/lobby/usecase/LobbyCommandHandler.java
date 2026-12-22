@@ -69,14 +69,15 @@ public class LobbyCommandHandler {
     }
 
     @CommandHandler
-    public LobbyInfoSetEvent handle(ConnectUserToLobbyCommand command) {
+    public void handle(ConnectUserToLobbyCommand command) {
         var userId = new UserId(command.userId());
         var sessionId = new SessionId(command.sessionId());
-        return doWithLobby(
+        LobbyInfoSetEvent snapshot = doWithLobby(
             sessionId,
             lobby -> lobby.connect(userId, determineUsername(command)),
             lobby -> lobby.snapshotFor(userId)
         );
+        eventPublisher.publish(snapshot);
     }
 
     @CommandHandler

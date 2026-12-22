@@ -7,10 +7,12 @@ import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserInfo;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.lobby.usecase.stubs.UsernameGeneratorStub;
+import app.dodb.smd.api.event.Event;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
@@ -36,13 +38,13 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
     void withUsername() {
         given();
 
-        LobbyInfoSetEvent snapshot = smd.send(
+        smd.send(
             new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of(ANOTHER_USERNAME_VALUE))
         );
 
-        assertThat(smd.getEvents())
+        assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, ANOTHER_USERNAME_VALUE));
-        assertThat(snapshot.users())
+        assertThat(snapshot().users())
             .containsExactly(new UserInfo(USER_ID_VALUE, ANOTHER_USERNAME_VALUE, null, null, null, true));
     }
 
@@ -50,11 +52,11 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
     void withoutUsername() {
         given();
 
-        LobbyInfoSetEvent snapshot = smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty()));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty()));
 
-        assertThat(smd.getEvents())
+        assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
-        assertThat(snapshot.users())
+        assertThat(snapshot().users())
             .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, null, null, null, true));
     }
 
@@ -64,13 +66,13 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
             new AutoJoinUpdatedEvent(SESSION_ID_VALUE, ESTIMATOR)
         );
 
-        LobbyInfoSetEvent snapshot = smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty()));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty()));
 
-        assertThat(smd.getEvents())
+        assertThat(changes())
             .containsExactly(
                 new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
                 new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR));
-        assertThat(snapshot.users())
+        assertThat(snapshot().users())
             .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, null, null, ESTIMATOR, true));
     }
 
@@ -80,13 +82,13 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
             new AutoJoinUpdatedEvent(SESSION_ID_VALUE, OBSERVER)
         );
 
-        LobbyInfoSetEvent snapshot = smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty()));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty()));
 
-        assertThat(smd.getEvents())
+        assertThat(changes())
             .containsExactly(
                 new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
                 new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, OBSERVER));
-        assertThat(snapshot.users())
+        assertThat(snapshot().users())
             .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, null, null, OBSERVER, true));
     }
 
@@ -96,7 +98,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
 
         smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("abcdefghijklmnop")));
 
-        assertThat(smd.getEvents())
+        assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmnop"));
     }
 
@@ -106,7 +108,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
 
         smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("abcdefghijklmnopqrs")));
 
-        assertThat(smd.getEvents())
+        assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmnop"));
     }
 
@@ -116,7 +118,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
 
         smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("abcdefghijklmno🦊")));
 
-        assertThat(smd.getEvents())
+        assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmno"));
     }
 
@@ -126,7 +128,15 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
 
         smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("  ")));
 
-        assertThat(smd.getEvents())
+        assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
+    }
+
+    private List<Event> changes() {
+        return smd.getEvents().subList(0, smd.getEvents().size() - 1);
+    }
+
+    private LobbyInfoSetEvent snapshot() {
+        return (LobbyInfoSetEvent) smd.getEvents().getLast();
     }
 }
