@@ -26,7 +26,8 @@ const DOUBLE_TAP = 500;
     @keyframes ready { 0%, 100% { transform: none; } 10% { transform: translateY(-5px) rotate(-2deg); } 20% { transform: none; } 28% { transform: translateY(-2px) rotate(1deg); } 36% { transform: none; } }
     /* What's left of the time: the top goes first. Safari only redraws what's inside this box, so all cards have to fit in it, also fanned out. */
     .left { animation: left var(--ms) linear both; }
-    @keyframes left { from { clip-path: inset(calc(var(--from) * (100% - 20px)) 0 0); } to { clip-path: inset(calc(100% - 20px) 0 0); } }
+    /* From the top corners of the pile to its bottom ones, so the cards run out during all of the time */
+    @keyframes left { from { clip-path: inset(calc(var(--top) + var(--from) * (100% - 27px - var(--top))) 0 0); } to { clip-path: inset(calc(100% - 27px) 0 0); } }
     .pop { animation: pop .3s cubic-bezier(.3,1.6,.5,1); }
     @keyframes pop { from { scale: 1.3; } }
     .tag { animation: tag .35s cubic-bezier(.3,1.7,.5,1) both; }
@@ -61,7 +62,7 @@ const DOUBLE_TAP = 500;
               class="flex cursor-pointer flex-col items-center gap-1 disabled:cursor-default @4xl:gap-3">
         @let seconds = table.secondsLeft();
         <span [class]="'relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem] ' + (allIn() && seconds === null ? 'ready' : '')">
-          @if (seconds !== null || !stack().length) {
+          @if (!stack().length) {
             <span class="absolute inset-0 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700"></span>
           }
           @if (seconds !== null) {
@@ -73,7 +74,7 @@ const DOUBLE_TAP = 500;
             </span>
           }
           <!-- The pile is the round clock: it runs out from the top, on any table and any back -->
-          <span [appReplay]="clock()" [class]="'pointer-events-none absolute -inset-x-20 -top-5 -bottom-8 ' + (clock() ? 'left' : '')" [style]="clock()">
+          <span [appReplay]="clock()" [class]="'pointer-events-none absolute -inset-x-20 -top-5 -bottom-8 ' + (clock() ? 'left' : '')" [style]="clock()" [style.--top.px]="16 - rise()">
             <span class="absolute inset-x-20 top-5 bottom-8">
               @for (card of stack(); track card.id) {
                 <span [appCardBack]="card.back" class="card drop absolute inset-0" [style]="card.place"></span>
@@ -95,7 +96,7 @@ const DOUBLE_TAP = 500;
           @if (table.canReveal()) {
             @let left = table.votesRemaining();
             <!-- On the corner of the top card, clear of the number on it -->
-            <span [appReplay]="left" [style.top.px]="-(stack().length - 1) * step() - 13"
+            <span [appReplay]="left" [style.top.px]="-rise() - 13"
                   [class]="'tag absolute -right-3 z-10 rounded-md px-1.5 py-0.5 font-bricolage text-[11px] font-semibold whitespace-nowrap tabular-nums shadow-[0_2px_6px_-2px_rgba(0,0,0,.3)] @4xl:-right-7 ' +
                            (left ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-sunny text-stone-900')">{{ left ? left + ' left' : 'All in' }}</span>
           }
@@ -122,7 +123,9 @@ export class DeckComponent {
 
   private readonly size = computed(() => Math.min(MOST, this.table.votes()));
   /** How far each card lies above the one below; closer together in a tall stack, so it never reaches the seats. */
-  protected readonly step = computed(() => Math.min(3, 12 / Math.max(1, this.size() - 1)));
+  private readonly step = computed(() => Math.min(3, 12 / Math.max(1, this.size() - 1)));
+  /** How far the top card lies above the bottom one. */
+  protected readonly rise = computed(() => Math.max(0, this.size() - 1) * this.step());
   protected readonly stack = computed(() => this.table.thrown().slice(-MOST).map(({userId, cardBack}, i) => ({
     id: userId,
     back: cardBack,
