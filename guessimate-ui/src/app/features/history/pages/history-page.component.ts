@@ -1,42 +1,105 @@
-import {Component, inject} from '@angular/core';
-import {EstimationHistoryCardComponent} from '../components/estimation-history-card.component';
+import {Component, computed, inject, signal} from '@angular/core';
+import {interval} from 'rxjs';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {SessionStore} from '../../session/services/session.store';
+import {CardBackDirective} from '../../../shared/ui/card-back.directive';
+import {topInsights} from '../../../shared/estimation/insights';
+import {outcome} from '../../../shared/estimation/outcome';
+import {STICKER} from '../../../shared/ui/looks';
 
+const CARD_TILTS = [-2.5, 1.5, -1, 2, -1.5, 1, -2, 2.5];
+const STICKER_TILTS = ['-rotate-6', 'rotate-3', '-rotate-2'];
+
+/** Past rounds: each as its result card and a small hand with counts. */
 @Component({
   selector: 'app-history-page',
-  imports: [EstimationHistoryCardComponent],
-  standalone: true,
+  imports: [CardBackDirective],
+  host: {class: 'my-auto block motion-safe:animate-page'},
   template: `
-    <div class="grid grid-cols-1 gap-4">
-      <div class="flex flex-col bg-surface-100/60 border border-surface-200 dark:bg-gray-900/40 dark:border-gray-800/60 rounded-md shadow-sm divide-y divide-surface-300 dark:divide-gray-800">
-        <div class="flex flex-col gap-1 py-3 px-4">
-          <div class="flex gap-2 items-center">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 text-gray-900 dark:text-white">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
-            </svg>
-            <h2 class="text-2xl font-semibold leading-none text-gray-900 dark:text-white">History</h2>
-          </div>
-          <span class="text-sm font-normal text-gray-600 dark:text-gray-400">View the latest estimations for this session.</span>
-        </div>
-
-        <div>
-          @if (store.estimations().length > 0) {
-            <div class="flex flex-col">
-              @for (estimation of store.estimations(); track estimation.estimationId) {
-                <app-estimation-history-card [estimation]="estimation"/>
+    @if (rounds().length) {
+      <ol class="flex flex-col">
+        @for (round of rounds(); track round.id; let i = $index) {
+          <li class="flex items-start gap-4 border-b border-dashed border-stone-300 py-5 first:pt-1 last:border-0 last:pb-0 @xl:gap-6 dark:border-stone-700">
+            <div [class]="'grid h-[4.2rem] w-12 shrink-0 place-items-center rounded-xl bg-white font-bricolage font-semibold shadow-[0_4px_10px_-6px_rgba(0,0,0,.45)] @xl:h-[5.6rem] @xl:w-16 dark:bg-paper-dark dark:text-stone-900 ' +
+                   (round.label.length > 3 ? 'text-base @xl:text-lg ' : 'text-2xl @xl:text-3xl ') + (round.top ? 'border-2 border-coral' : 'border border-stone-200 dark:border-stone-300')"
+                 [style.rotate.deg]="cardTilt(i)">{{ round.label }}</div>
+            <div class="min-w-0 flex-1">
+              <span class="block truncate font-bricolage text-lg leading-7 font-semibold">{{ round.title }}</span>
+              <div class="mt-3.5 flex flex-wrap items-end gap-x-3 gap-y-4">
+                @for (card of round.ranked; track card.card; let j = $index) {
+                  <div class="relative" [style.rotate.deg]="cardTilt(i + j)">
+                    <div [class]="'grid h-10 w-7 place-items-center rounded-md bg-white font-bricolage text-[13px] font-semibold shadow-[0_2px_4px_-2px_rgba(0,0,0,.3)] dark:bg-paper-dark dark:text-stone-900 ' +
+                           (card.votes === round.top ? 'border-[1.5px] border-coral' : 'border border-stone-200 dark:border-stone-300')">{{ card.card }}</div>
+                    <span [class]="'absolute -top-2 -right-2 grid size-4 place-items-center rounded-full text-[9px] font-bold tabular-nums ' +
+                            (card.votes === round.top ? 'bg-coral text-white' : 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900')">{{ card.votes }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+            <!-- The time sits in the same corner of every row; insights stack under it -->
+            <div class="flex min-w-16 shrink-0 flex-col items-end gap-2 @xl:w-40">
+              <time [attr.datetime]="round.timestamp" class="text-xs leading-7 whitespace-nowrap text-stone-500 tabular-nums dark:text-stone-400">{{ ago(round.timestamp) }}</time>
+              @for (insight of round.insights; track insight.label; let k = $index) {
+                <span [class]="sticker + ' ' + stickerTilt(i + k)" [title]="insight.hint">{{ insight.label }}</span>
               }
             </div>
-          } @else {
-            <div class="flex flex-col gap-2 items-center p-4">
-              <span class="text-lg text-gray-600 dark:text-gray-400">No estimations yet</span>
-              <span class="text-sm text-gray-500 dark:text-gray-500">Complete your first estimation to see it here</span>
-            </div>
-          }
+          </li>
+        }
+      </ol>
+    } @else {
+      <div class="flex flex-col items-center gap-4 py-10 text-center">
+        <div class="relative h-24 w-16">
+          <div class="absolute inset-0 -rotate-6 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700"></div>
+          <div class="absolute inset-0 rotate-6" appCardBack></div>
+        </div>
+        <div>
+          <p class="font-bricolage text-xl font-semibold">No rounds yet</p>
+          <p class="mt-1 text-sm text-stone-500 dark:text-stone-400">Revealed rounds land here.</p>
         </div>
       </div>
-    </div>
+    }
   `
 })
 export class HistoryPageComponent {
-  readonly store = inject(SessionStore);
+
+  private readonly store = inject(SessionStore);
+  private readonly now = signal(Date.now());
+
+  protected readonly sticker = STICKER;
+  protected readonly rounds = computed(() =>
+    this.store.estimations().map(estimation => ({
+      id: estimation.estimationId,
+      timestamp: estimation.timestamp,
+      insights: topInsights(estimation.insights),
+      ...outcome(estimation)
+    }))
+  );
+
+  constructor() {
+    interval(15_000).pipe(takeUntilDestroyed()).subscribe(() => this.now.set(Date.now()));
+  }
+
+  protected cardTilt(i: number): number {
+    return CARD_TILTS[i % CARD_TILTS.length]!;
+  }
+
+  protected stickerTilt(i: number): string {
+    return STICKER_TILTS[i % STICKER_TILTS.length]!;
+  }
+
+  protected ago(timestamp: string): string {
+    const minutes = Math.round((this.now() - new Date(timestamp).getTime()) / 60_000);
+    if (minutes < 1) {
+      return 'just now';
+    }
+    if (minutes < 60) {
+      return `${minutes} min ago`;
+    }
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) {
+      return hours === 1 ? '1 hour ago' : `${hours} hours ago`;
+    }
+    const days = Math.round(hours / 24);
+    return days === 1 ? '1 day ago' : `${days} days ago`;
+  }
 }
