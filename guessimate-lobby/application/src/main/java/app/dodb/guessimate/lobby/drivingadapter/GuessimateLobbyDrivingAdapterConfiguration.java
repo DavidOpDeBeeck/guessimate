@@ -36,6 +36,7 @@ public class GuessimateLobbyDrivingAdapterConfiguration {
     @JsonTypeInfo(use = JsonTypeInfo.Id.SIMPLE_NAME, include = JsonTypeInfo.As.PROPERTY, property = "type")
     @JsonSubTypes({
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetUsernameCommand.class, name = "SetUsernameCommand"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetCardBackCommand.class, name = "SetCardBackCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetEstimateCommand.class, name = "SetEstimateCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.ClearEstimateCommand.class, name = "ClearEstimateCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.StartEstimationCommand.class, name = "StartEstimationCommand"),
@@ -62,6 +63,7 @@ public class GuessimateLobbyDrivingAdapterConfiguration {
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.UserConnectedEvent.class, name = "UserConnectedEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent.class, name = "UserDisconnectedEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.UsernameSetEvent.class, name = "UsernameSetEvent"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.CardBackSetEvent.class, name = "CardBackSetEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.UserRoleSetEvent.class, name = "UserRoleSetEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.DeckSetEvent.class, name = "DeckSetEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent.class, name = "AutoRevealEnabledEvent"),

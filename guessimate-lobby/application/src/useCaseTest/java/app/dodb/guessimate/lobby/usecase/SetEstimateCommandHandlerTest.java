@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
@@ -36,7 +37,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void setsEstimate() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetEstimateCommand(ESTIMATE_VALUE));
@@ -48,7 +49,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void withAutoRevealEnabled() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new AutoRevealEnabledEvent(SESSION_ID_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR)
         );
@@ -64,7 +65,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void whenEstimateNotInDeck() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetEstimateCommand(ESTIMATE_NOT_IN_DECK_VALUE));
@@ -75,7 +76,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void asObserver() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, OBSERVER)
         );
 
@@ -88,7 +89,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void whenSameEstimate() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE)
         );
 
@@ -100,7 +101,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void afterClearingEstimate() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE),
             new EstimateClearedEvent(SESSION_ID_VALUE, USER_ID_VALUE)
         );
@@ -114,7 +115,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void afterCompletingEstimation() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
             new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE),
             new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE))

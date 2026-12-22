@@ -7,6 +7,7 @@ import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import org.junit.jupiter.api.Test;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.TimerDuration.DISABLED;
@@ -21,7 +22,7 @@ class SetTimerDurationCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void setsTimerDuration() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetTimerDurationCommand(FIVE_SECONDS));
@@ -35,7 +36,7 @@ class SetTimerDurationCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void whenSameDuration() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new TimerDurationSetEvent(SESSION_ID_VALUE, FIVE_SECONDS)
         );
 
@@ -47,7 +48,7 @@ class SetTimerDurationCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void toDisabled() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new TimerDurationSetEvent(SESSION_ID_VALUE, FIVE_SECONDS)
         );
 

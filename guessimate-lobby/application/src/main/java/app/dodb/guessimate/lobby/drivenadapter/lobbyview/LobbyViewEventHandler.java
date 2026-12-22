@@ -3,6 +3,7 @@ package app.dodb.guessimate.lobby.drivenadapter.lobbyview;
 import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.CardBackSetEvent;
 import app.dodb.guessimate.lobby.api.event.DeckSetEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
@@ -121,6 +122,11 @@ public class LobbyViewEventHandler {
 
     @EventHandler
     public void on(UsernameSetEvent event) {
+        updateView(event.sessionId(), view -> view.apply(event));
+    }
+
+    @EventHandler
+    public void on(CardBackSetEvent event) {
         updateView(event.sessionId(), view -> view.apply(event));
     }
 

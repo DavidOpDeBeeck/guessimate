@@ -3,6 +3,7 @@ package app.dodb.guessimate.lobby.drivenadapter.lobbyview;
 import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.CardBackSetEvent;
 import app.dodb.guessimate.lobby.api.event.DeckSetEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
@@ -89,7 +90,7 @@ public record LobbyData(
 
     LobbyData apply(UserConnectedEvent event) {
         var updated = new ArrayList<>(users);
-        updated.add(new UserData(event.userId(), event.username()));
+        updated.add(new UserData(event.userId(), event.username(), event.cardBack()));
         return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, previousEstimationId, timerExpiresAt, status, updated);
     }
@@ -112,6 +113,14 @@ public record LobbyData(
     LobbyData apply(UsernameSetEvent event) {
         var updated = users.stream()
             .map(u -> u.userId().equals(event.userId()) ? u.withUsername(event.username()) : u)
+            .toList();
+        return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
+            reactionsEnabled, previousEstimationId, timerExpiresAt, status, updated);
+    }
+
+    LobbyData apply(CardBackSetEvent event) {
+        var updated = users.stream()
+            .map(u -> u.userId().equals(event.userId()) ? u.withCardBack(event.cardBack()) : u)
             .toList();
         return new LobbyData(deck, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, previousEstimationId, timerExpiresAt, status, updated);

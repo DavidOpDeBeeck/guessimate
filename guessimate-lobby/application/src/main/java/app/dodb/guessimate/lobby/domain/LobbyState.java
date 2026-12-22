@@ -3,6 +3,7 @@ package app.dodb.guessimate.lobby.domain;
 import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.CardBackSetEvent;
 import app.dodb.guessimate.lobby.api.event.DeckSetEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
@@ -71,7 +72,7 @@ public class LobbyState {
     }
 
     void apply(UserConnectedEvent event) {
-        users.add(new User(new UserId(event.userId()), event.username()));
+        users.add(new User(new UserId(event.userId()), event.username(), event.cardBack()));
     }
 
     void apply(UserDisconnectedEvent event) {
@@ -92,6 +93,11 @@ public class LobbyState {
     void apply(UsernameSetEvent event) {
         var user = findUserBy(new UserId(event.userId()));
         user.setUsername(event.username());
+    }
+
+    void apply(CardBackSetEvent event) {
+        var user = findUserBy(new UserId(event.userId()));
+        user.setCardBack(event.cardBack());
     }
 
     void apply(EstimateSetEvent event) {
@@ -162,6 +168,7 @@ public class LobbyState {
             case UserRoleSetEvent e -> apply(e);
             case EstimateClearedEvent e -> apply(e);
             case UsernameSetEvent e -> apply(e);
+            case CardBackSetEvent e -> apply(e);
             case EstimateSetEvent e -> apply(e);
             case EstimationStartedEvent e -> apply(e);
             case EstimationCompletedEvent e -> apply(e);

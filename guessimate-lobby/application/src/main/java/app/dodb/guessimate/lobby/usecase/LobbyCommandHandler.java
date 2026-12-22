@@ -8,6 +8,7 @@ import app.dodb.guessimate.lobby.api.command.ConnectUserToLobbyCommand;
 import app.dodb.guessimate.lobby.api.command.DisconnectUserFromLobbyCommand;
 import app.dodb.guessimate.lobby.api.command.SetAutoJoinCommand;
 import app.dodb.guessimate.lobby.api.command.SetAutoRevealCommand;
+import app.dodb.guessimate.lobby.api.command.SetCardBackCommand;
 import app.dodb.guessimate.lobby.api.command.SetDeckCommand;
 import app.dodb.guessimate.lobby.api.command.SetEstimateCommand;
 import app.dodb.guessimate.lobby.api.command.SetReactionCommand;
@@ -21,6 +22,7 @@ import app.dodb.guessimate.lobby.api.command.UserActionCommand;
 import app.dodb.guessimate.lobby.domain.Lobby;
 import app.dodb.guessimate.lobby.domain.SessionId;
 import app.dodb.guessimate.lobby.domain.UserId;
+import app.dodb.guessimate.lobby.port.CardBackRepository;
 import app.dodb.guessimate.lobby.port.LobbyRepository;
 import app.dodb.guessimate.lobby.port.UserConnectivityChecker;
 import app.dodb.guessimate.lobby.port.UsernameGenerator;
@@ -49,6 +51,7 @@ public class LobbyCommandHandler {
     private final EventPublisher eventPublisher;
     private final LobbyRepository lobbyRepository;
     private final UsernameGenerator usernameGenerator;
+    private final CardBackRepository cardBackRepository;
     private final TimeProvider timeProvider;
     private final UserConnectivityChecker userConnectivityChecker;
 
@@ -57,6 +60,7 @@ public class LobbyCommandHandler {
                                EventPublisher eventPublisher,
                                LobbyRepository lobbyRepository,
                                UsernameGenerator usernameGenerator,
+                               CardBackRepository cardBackRepository,
                                TimeProvider timeProvider,
                                UserConnectivityChecker userConnectivityChecker) {
         this.queryGateway = queryGateway;
@@ -64,6 +68,7 @@ public class LobbyCommandHandler {
         this.eventPublisher = eventPublisher;
         this.lobbyRepository = lobbyRepository;
         this.usernameGenerator = usernameGenerator;
+        this.cardBackRepository = cardBackRepository;
         this.timeProvider = timeProvider;
         this.userConnectivityChecker = userConnectivityChecker;
     }
@@ -74,7 +79,7 @@ public class LobbyCommandHandler {
         var sessionId = new SessionId(command.sessionId());
         LobbyInfoSetEvent snapshot = doWithLobby(
             sessionId,
-            lobby -> lobby.connect(userId, determineUsername(command)),
+            lobby -> lobby.connect(userId, determineUsername(command), determineCardBack(command)),
             lobby -> lobby.snapshotFor(userId)
         );
         eventPublisher.publish(snapshot);
@@ -96,6 +101,7 @@ public class LobbyCommandHandler {
             switch (command.command()) {
                 case SetUserRoleCommand(var role) -> lobby.setUserRole(userId, role);
                 case SetUsernameCommand(var username) -> limitUsername(username).ifPresent(name -> lobby.setUserName(userId, name));
+                case SetCardBackCommand(var cardBack) -> cardBackRepository.findById(cardBack).ifPresent(found -> lobby.setCardBack(userId, found.id()));
                 case SetEstimateCommand(var estimate) -> lobby.setEstimate(userId, estimate);
                 case ClearEstimateCommand() -> lobby.clearEstimate(userId);
                 case SetDeckCommand(var name) -> queryGateway.send(new FindDeckByNameQuery(name)).ifPresent(lobby::setDeck);
@@ -139,6 +145,13 @@ public class LobbyCommandHandler {
         return command.username()
             .flatMap(LobbyCommandHandler::limitUsername)
             .orElseGet(usernameGenerator::generate);
+    }
+
+    private String determineCardBack(ConnectUserToLobbyCommand command) {
+        return command.cardBack()
+            .flatMap(cardBackRepository::findById)
+            .orElseGet(cardBackRepository::getDefault)
+            .id();
     }
 
     private static Optional<String> limitUsername(String username) {

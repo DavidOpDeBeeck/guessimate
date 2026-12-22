@@ -7,6 +7,7 @@ import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import org.junit.jupiter.api.Test;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.TimerDuration.THIRTY_SECONDS;
@@ -19,7 +20,7 @@ class StartEstimationCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void startsEstimation() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new StartEstimationCommand());
@@ -33,7 +34,7 @@ class StartEstimationCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void afterEstimationAlreadyStarted() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new EstimationStartedEvent(SESSION_ID_VALUE, null)
         );
 
@@ -46,7 +47,7 @@ class StartEstimationCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void afterTimerStoppedWithoutEstimates_startsTimerAgain() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new TimerDurationSetEvent(SESSION_ID_VALUE, THIRTY_SECONDS),
             new EstimationStartedEvent(SESSION_ID_VALUE, null)
         );

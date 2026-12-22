@@ -56,6 +56,7 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
                         user.getEstimate().orElse(null),
                         user.getReaction().orElse(null),
                         user.getRole().orElse(null),
+                        user.getCardBack().orElse(null),
                         user.getUserId().equals(query.userId())
                     ))
                     .toList(),
@@ -89,7 +90,8 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
                     user.getUsername(),
                     user.getEstimate().orElse(null),
                     user.getReaction().orElse(null),
-                    user.getRole().orElse(null)
+                    user.getRole().orElse(null),
+                    user.getCardBack().orElse(null)
                 ))
                 .collect(toList())
         ));

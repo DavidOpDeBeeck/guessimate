@@ -67,7 +67,7 @@ class ManyPeopleAtOnceIntegrationTest {
         try (var people = Executors.newVirtualThreadPerTaskExecutor()) {
             var connected = sessionIds.stream()
                 .flatMap(sessionId -> IntStream.range(0, peoplePerLobby)
-                    .mapToObj(index -> new ConnectUserToLobbyCommand(sessionId, sessionId + "-user-" + index, Optional.of("name"))))
+                    .mapToObj(index -> new ConnectUserToLobbyCommand(sessionId, sessionId + "-user-" + index, Optional.of("name"), Optional.empty())))
                 .map(command -> CompletableFuture.runAsync(() -> {
                     await(start);
                     commandGateway.send(command);

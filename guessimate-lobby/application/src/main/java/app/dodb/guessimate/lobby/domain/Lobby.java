@@ -4,6 +4,7 @@ package app.dodb.guessimate.lobby.domain;
 import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.CardBackSetEvent;
 import app.dodb.guessimate.lobby.api.event.DeckSetEvent;
 import app.dodb.guessimate.lobby.api.event.Emoji;
 import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
@@ -70,8 +71,8 @@ public class Lobby {
         record(new LobbyCreatedEvent(sessionId.value()));
     }
 
-    public void connect(UserId userId, String username) {
-        record(new UserConnectedEvent(sessionId(), userId.value(), username));
+    public void connect(UserId userId, String username, String cardBack) {
+        record(new UserConnectedEvent(sessionId(), userId.value(), username, cardBack));
         state.getAutoJoinRole().ifPresent(userRole -> setUserRole(userId, userRole));
     }
 
@@ -105,6 +106,14 @@ public class Lobby {
             return;
         }
         record(new UsernameSetEvent(sessionId(), userId.value(), username));
+    }
+
+    public void setCardBack(UserId userId, String cardBack) {
+        var user = state.findUserBy(userId);
+        if (user.hasCardBack(cardBack)) {
+            return;
+        }
+        record(new CardBackSetEvent(sessionId(), userId.value(), cardBack));
     }
 
     public void setEstimate(UserId userId, String estimate) {
@@ -290,6 +299,7 @@ public class Lobby {
                     user.estimate().orElse(null),
                     user.reaction().orElse(null),
                     user.role().orElse(null),
+                    user.cardBack().orElse(null),
                     user.userId().equals(currentUserId)
                 ))
                 .toList(),

@@ -4,5 +4,6 @@ import java.util.Optional;
 
 public record ConnectUserToLobbyCommand(String sessionId,
                                         String userId,
-                                        Optional<String> username) implements LobbyCommand<Void> {
+                                        Optional<String> username,
+                                        Optional<String> cardBack) implements LobbyCommand<Void> {
 }

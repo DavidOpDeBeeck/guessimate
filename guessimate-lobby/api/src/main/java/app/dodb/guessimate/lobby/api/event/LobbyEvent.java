@@ -6,6 +6,7 @@ public sealed interface LobbyEvent extends Event
     permits AutoJoinUpdatedEvent,
     AutoRevealDisabledEvent,
     AutoRevealEnabledEvent,
+    CardBackSetEvent,
     DeckSetEvent,
     EstimateClearedEvent,
     EstimateSetEvent,

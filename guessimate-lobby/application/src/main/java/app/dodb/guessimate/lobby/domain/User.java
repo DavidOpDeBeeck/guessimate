@@ -18,14 +18,16 @@ public class User {
     private String estimate;
     private Emoji reaction;
     private UserRole role;
+    private String cardBack;
 
-    public User(UserId userId, String username) {
+    public User(UserId userId, String username, String cardBack) {
         this.userId = requireNonNull(userId);
         this.username = requireNonNull(username);
+        this.cardBack = cardBack;
     }
 
-    public User(UserId userId, String username, String estimate, Emoji reaction, UserRole role) {
-        this(userId, username);
+    public User(UserId userId, String username, String estimate, Emoji reaction, UserRole role, String cardBack) {
+        this(userId, username, cardBack);
         this.estimate = estimate;
         this.reaction = reaction;
         this.role = role;
@@ -49,6 +51,17 @@ public class User {
 
     public Optional<UserRole> role() {
         return ofNullable(role);
+    }
+
+    /**
+     * Empty for someone who connected before there were card backs to choose.
+     */
+    public Optional<String> cardBack() {
+        return ofNullable(cardBack);
+    }
+
+    public void setCardBack(String cardBack) {
+        this.cardBack = requireNonNull(cardBack);
     }
 
     public void setUsername(String username) {
@@ -81,6 +94,10 @@ public class User {
 
     public boolean hasUsername(String username) {
         return this.username.equals(username);
+    }
+
+    public boolean hasCardBack(String cardBack) {
+        return Objects.equals(this.cardBack, cardBack);
     }
 
     public boolean hasEstimate(String estimate) {

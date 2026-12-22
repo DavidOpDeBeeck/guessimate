@@ -19,6 +19,7 @@ import java.util.List;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USER_ID_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.Emoji.THUMBS_UP;
@@ -53,8 +54,8 @@ class FindLobbyInfoForUserQueryIntegrationTest {
             .timerExpiresAt(timerExpiresAt)
             .status(LobbyStatus.ESTIMATING)
             .users(List.of(
-                new UserData(USER_ID_VALUE, USERNAME_VALUE, ESTIMATE_VALUE, THUMBS_UP, ESTIMATOR),
-                new UserData(ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE)
+                new UserData(USER_ID_VALUE, USERNAME_VALUE, ESTIMATE_VALUE, THUMBS_UP, ESTIMATOR, CARD_BACK_VALUE),
+                new UserData(ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE)
             ))
             .build());
         entityManager.persist(lobbyView);
@@ -67,8 +68,8 @@ class FindLobbyInfoForUserQueryIntegrationTest {
             ESTIMATION_ID_VALUE,
             ESTIMATING,
             List.of(
-                new UserInfo(USER_ID_VALUE, USERNAME_VALUE, ESTIMATE_VALUE, THUMBS_UP, ESTIMATOR, true),
-                new UserInfo(ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, null, null, null, false)
+                new UserInfo(USER_ID_VALUE, USERNAME_VALUE, ESTIMATE_VALUE, THUMBS_UP, ESTIMATOR, CARD_BACK_VALUE, true),
+                new UserInfo(ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, null, null, null, CARD_BACK_VALUE, false)
             ),
             timerExpiresAt.toString()
         ));

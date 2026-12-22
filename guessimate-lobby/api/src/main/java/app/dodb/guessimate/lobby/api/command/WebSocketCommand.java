@@ -2,6 +2,7 @@ package app.dodb.guessimate.lobby.api.command;
 
 public sealed interface WebSocketCommand
     permits SetUsernameCommand,
+    SetCardBackCommand,
     SetEstimateCommand,
     ClearEstimateCommand,
     StartEstimationCommand,

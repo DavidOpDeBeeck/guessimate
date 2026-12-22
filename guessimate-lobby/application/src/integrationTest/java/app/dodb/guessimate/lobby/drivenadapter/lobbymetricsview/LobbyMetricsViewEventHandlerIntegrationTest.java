@@ -23,6 +23,7 @@ import java.util.List;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USER_ID_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATING;
@@ -61,7 +62,7 @@ class LobbyMetricsViewEventHandlerIntegrationTest {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
         var lastActivityBefore = repository.findById(SESSION_ID_VALUE).orElseThrow().getLastActivity();
 
-        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 
@@ -73,8 +74,8 @@ class LobbyMetricsViewEventHandlerIntegrationTest {
     @Test
     void onMultipleUserConnectedEvents_incrementsConnectedUserCount() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
-        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 
@@ -85,8 +86,8 @@ class LobbyMetricsViewEventHandlerIntegrationTest {
     @Test
     void onUserDisconnectedEvent_decrementsConnectedUserCount() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
-        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE));
 
         eventBus.publish(new UserDisconnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE));
 
