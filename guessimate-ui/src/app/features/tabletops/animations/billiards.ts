@@ -1,5 +1,6 @@
+import {brightLamp} from './lamp';
 import {FRAMES, NUMBERED, Room, rolling} from './rolling';
-import {move, Point, Stage, times} from './stage';
+import {move, Point, Stage, TableAnimation, times} from './stage';
 
 /** The middle of each ball, and its edge in the shade. */
 const COLOURS = [['#ff5a3c', '#b32c14'], ['#ffc02e', '#b97a06'], ['#2c7a6b', '#123f37'], ['#2b2d33', '#0a0a0c'], ['#3f6fc9', '#1b3a78'], ['#f08a7a', '#ad4334'], ['#8a5bb8', '#4a2a6e']] as const;
@@ -15,11 +16,11 @@ type Direction = [number, number, number];
 /** Which way the number on it goes, from left to right and from top to bottom. */
 type Face = [right: Direction, down: Direction];
 
-/** Balls come in from both sides, knock each other and the cards about, and all of them stop with the card everyone picked on top. Not when the cards leave no room for them. */
-export function breakShot(stage: Stage): boolean {
+/** Balls come in from both sides, knock each other and the cards about, and all of them stop with the card everyone picked on top. When the cards leave no room for them, the lamp above the table gets brighter. */
+export const billiards: TableAnimation = stage => {
   const pile = stage.find('[data-pile-card]');
   const room = pile && roomOn(stage, pile.parentElement!);
-  if (!room) return false;
+  if (!room) return brightLamp(stage);
   const value = pile.querySelector('span:not(.you)')?.textContent?.trim() ?? '';
   const paths = rolling(room);
   const middle = (room.block.left + room.block.right) / 2;
@@ -35,8 +36,7 @@ export function breakShot(stage: Stage): boolean {
     const colours = white ? WHITE : COLOURS[(Math.floor(i / 2) + i % 2 * 3) % COLOURS.length]!;
     draw(stage, points, facesOf(points, still, room.radius), {radius: room.radius, colours, striped, value: white ? null : value});
   });
-  return true;
-}
+};
 
 /** None when there's too little of it. */
 function roomOn(stage: Stage, pile: Element): Room | null {

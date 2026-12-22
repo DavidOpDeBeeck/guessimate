@@ -1,0 +1,9 @@
+{
+  "name": "Felt",
+  "placematText": null,
+  "animations": {
+    "ambient": ["lamp"],
+    "cardLanded": null,
+    "consensus": "billiards"
+  }
+}

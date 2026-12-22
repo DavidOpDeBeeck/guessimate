@@ -3,21 +3,33 @@ import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 
 const LOBBY = new URL('../guessimate-lobby/application/src/main/', import.meta.url);
+const code = name => readFile(new URL(`java/app/dodb/guessimate/lobby/drivenadapter/${name}.java`, LOBBY), 'utf8');
+const resource = name => readFile(new URL(`resources/${name}`, LOBBY), 'utf8');
+
 const LISTS = {
-  '/api/card-backs': 'java/app/dodb/guessimate/lobby/drivenadapter/cardback/ClasspathCardBackRepository.java',
-  '/api/tabletops': 'java/app/dodb/guessimate/lobby/drivenadapter/tabletop/ClasspathTabletopRepository.java',
+  '/api/card-backs': async () => [...(await code('cardback/ClasspathCardBackRepository')).matchAll(/new \w+TO\("([^"]+)", "([^"]+)"/g)].map(([, id, name]) => ({id, name})),
+  '/api/tabletops': async () => {
+    const [, ids] = (await code('tabletop/ClasspathTabletopRepository')).match(/IDS = List\.of\(([^)]*)\)/);
+    return Promise.all(ids.match(/[\w-]+/g).map(tabletop));
+  },
 };
 
-const answer = async url => {
-  if (LISTS[url]) {
-    const code = await readFile(new URL(LISTS[url], LOBBY), 'utf8');
-    const list = [...code.matchAll(/new \w+TO\("([^"]+)", "([^"]+)"(?:, (true|false))?/g)].map(([, id, name, alwaysDark]) => ({id, name, alwaysDark: alwaysDark === 'true'}));
-    return ['application/json', JSON.stringify(list)];
-  }
-  // /api/tabletops/oak/dark.svg is tabletops/oak-dark.svg
-  const [folder, ...name] = url.replace('/api/', '').split('/');
-  return ['image/svg+xml', await readFile(new URL(`resources/${folder}/${name.join('-')}`, LOBBY))];
-};
+/** The same as ClasspathTabletopRepository makes of its folder. */
+async function tabletop(id) {
+  const {name, placematText, animations} = JSON.parse(await resource(`tabletops/${id}/tabletop.json`));
+  const address = drawing => resource(`tabletops/${id}/${drawing}.svg`).then(() => `/tabletops/${id}/${drawing}.svg`, () => null);
+  const drawing = async part => {
+    const [light, dark] = await Promise.all([address(`${part}-light`), address(`${part}-dark`)]);
+    return dark && {light, dark};
+  };
+  const [surface, placemat, overlay] = await Promise.all(['surface', 'placemat', 'overlay'].map(drawing));
+  const outline = placemat && (await resource(`tabletops/${id}/placemat-dark.svg`)).match(/<path id="outline" d="([^"]+)"/)[1];
+  return {id, name, surface, placemat: placemat && {...placemat, outline, text: placematText ?? null}, overlay, animations};
+}
+
+const answer = async url => LISTS[url]
+  ? ['application/json', JSON.stringify(await LISTS[url]())]
+  : ['image/svg+xml', await resource(url.replace('/api/', ''))];
 
 const drawings = createServer((request, response) => answer(request.url.split('?')[0]).then(
   ([type, body]) => response.writeHead(200, {'Content-Type': type, 'Cache-Control': 'max-age=60'}).end(body),

@@ -1,4 +1,4 @@
-import {between, Life, Stage, svg, times} from './stage';
+import {between, Stage, svg, TableAnimation, times} from './stage';
 
 /** Drawn three times, each a bit thinner: a soft edge without a blur, which would hold up the page. */
 const soft = (body: string, colour: string) => [9, 5, 1].map(edge => `<g opacity=".42" fill="${colour}" stroke="${colour}" stroke-width="${edge}" stroke-linejoin="round" stroke-linecap="round">${body}</g>`).join('');
@@ -30,12 +30,12 @@ function shine(stage: Stage, {x, y, size, strength, duration}: { x: number; y: n
   stage.play(light, [{opacity: 0}, {opacity: lit, offset: 0.2}, {opacity: lit, offset: 0.78}, {opacity: 0}], {duration});
 }
 
-export const life: Life = {
-  /** Light falls in through a window for a while. */
-  now: stage => shine(stage, {x: between(0.12, 0.55) * stage.width, y: -40, size: stage.phone ? 0.56 : 1, strength: 1, duration: 11000}),
-  /** It breaks through across the whole table. */
-  same: stage => {
-    const size = Math.max(stage.height / 700, stage.width / 1200);
-    times(Math.ceil(stage.width / (630 * size)) + 1, i => shine(stage, {x: i * 630 * size, y: -30, size, strength: 1.15, duration: 7000}));
-  },
+/** It falls in for a while. */
+export const windowLight: TableAnimation = stage =>
+  shine(stage, {x: between(0.12, 0.55) * stage.width, y: -40, size: stage.phone ? 0.56 : 1, strength: 1, duration: 11000});
+
+/** It breaks through across the whole table. */
+export const windowLightWide: TableAnimation = stage => {
+  const size = Math.max(stage.height / 700, stage.width / 1200);
+  times(Math.ceil(stage.width / (630 * size)) + 1, i => shine(stage, {x: i * 630 * size, y: -30, size, strength: 1.15, duration: 7000}));
 };

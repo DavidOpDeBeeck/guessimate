@@ -2,11 +2,10 @@ import {afterNextRender, Component, computed, DestroyRef, effect, ElementRef, in
 import {CardBackDirective, cardBackLook} from '../../../shared/ui/card-back.directive';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {Trick} from '../../session/models/session.model';
-import {PlaceComponent} from '../../tabletops/components/place.component';
-import {placeLookOf} from '../../tabletops/place-looks';
-import {TabletopLife} from '../../tabletops/services/tabletop-life';
+import {PlacematComponent} from '../../tabletops/components/placemat.component';
+import {TabletopAnimations} from '../../tabletops/services/tabletop-animations';
 import {TabletopStore} from '../../tabletops/services/tabletop.store';
-import {BARE, fitSeats, SEAT, Size, WITH_PLACES} from '../fit';
+import {BARE, fitSeats, SEAT, Size, WITH_PLACEMATS} from '../fit';
 import {airFrames, flightOf, RUSH, touchdown} from '../motion/flight';
 import {land} from '../motion/landing';
 import {trail} from '../motion/trail';
@@ -24,11 +23,11 @@ const LOOK = 900;
 /** The middle of the table: a seat per estimator, and after the reveal the cards gathered into piles. Its size decides the cards'. */
 @Component({
   selector: 'app-field',
-  imports: [CardBackDirective, PilesComponent, PlaceComponent, ThinkingComponent],
+  imports: [CardBackDirective, PilesComponent, PlacematComponent, ThinkingComponent],
   host: {class: 'relative block min-h-0 min-w-0 flex-1', role: 'region', 'aria-label': 'Table'},
   styles: `
     .seat { perspective: 800px; }
-    .on-deep { --on-table-turn: #ffc2b2; --on-table-runner: var(--color-stone-100); }
+    .light-text { --on-table-turn: #ffc2b2; --on-table-runner: var(--color-stone-100); }
     .card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3,1.3,.5,1); }
     .face-up .card { transform: rotateY(180deg); }
     .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: calc(var(--card) * .14); }
@@ -49,10 +48,10 @@ const LOOK = 900;
           @let faceUp = !!player.card && (player.self || phase() === 'flipping');
           <li [attr.data-seat]="player.userId" class="relative flex w-[calc(var(--card)+var(--pad))] flex-col items-center gap-[calc(var(--around)+4px)]">
             <!-- Stays where it is when the card on it moves -->
-            <app-place [gone]="phase() === 'flipping'" [style.transform]="'rotate(' + tilt(player) + 'deg)'"/>
+            <app-placemat [gone]="phase() === 'flipping'" [style.transform]="'rotate(' + tilt(player) + 'deg)'"/>
             <div [class]="'seat relative h-[calc(var(--card)*1.4)] w-(--card) ' + (player.self && player.card && table.canPlay() ? 'cursor-pointer' : '')"
                  [class.face-up]="faceUp"
-                 [class.on-deep]="place()?.deep && !table.revealed()"
+                 [class.light-text]="placemat()?.lightText && !table.revealed()"
                  [attr.data-my-slot]="player.self ? '' : null"
                  [attr.title]="player.self && player.card && table.canPlay() ? 'Take it back' : null"
                  (click)="player.self && takenBack.emit()"
@@ -71,7 +70,7 @@ const LOOK = 900;
               } @else if (!table.revealed() && !player.self) {
                 <app-thinking/>
               } @else {
-                <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (place() && !table.revealed() ? 'border-transparent' : player.self ? 'border-on-table-turn/60 bg-coral/5' : 'border-on-table-line')">
+                <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (placemat() && !table.revealed() ? 'border-transparent' : player.self ? 'border-on-table-turn/60 bg-coral/5' : 'border-on-table-line')">
                   @if (table.revealed()) {
                     <span class="text-lg text-on-table-faint">–</span>
                   } @else {
@@ -94,7 +93,7 @@ export class FieldComponent {
   takenBack = output<void>();
 
   protected readonly table = inject(TableStore);
-  private readonly life = inject(TabletopLife);
+  private readonly tabletopAnimations = inject(TabletopAnimations);
   private readonly tabletop = inject(TabletopStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
@@ -104,11 +103,10 @@ export class FieldComponent {
   /** How to get each card that's in the air down soon. */
   private readonly rushes = new Set<() => void>();
 
-  /** What a place looks like, on a table that has them. */
-  protected readonly place = computed(() => placeLookOf(this.tabletop.look()?.id));
+  protected readonly placemat = computed(() => this.tabletop.look()?.placemat);
   protected readonly size = signal<Size>({width: 0, height: 0});
   protected readonly fit = computed(() => {
-    const spacing = this.place() ? WITH_PLACES : BARE;
+    const spacing = this.placemat() ? WITH_PLACEMATS : BARE;
     const {card, columns} = fitSeats(Math.max(1, this.table.players().length), this.size(), spacing);
     const above = card * spacing.above;
     const gap = spacing.gapX + card * spacing.beside;
@@ -281,7 +279,7 @@ export class FieldComponent {
       };
       inAir.finished.then(() => {
         landed();
-        this.life.land(seat);
+        this.tabletopAnimations.cardLanded(seat);
       }, landed);
     }, {injector: this.injector});
   }

@@ -2,16 +2,16 @@ import {inject, Injectable, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {catchError, Observable, of, tap} from 'rxjs';
 import {ThemeService} from '../../../core/services/theme.service';
-import {Tabletop} from '../../session/models/session.model';
+import {Drawing, Tabletop, TabletopAnimationNames} from '../../session/models/session.model';
 
 /** How a table looks for you, by day or by night. */
 export type TabletopLook = {
   id: string;
-  drawing: string;
-  /** The address of what belongs to that drawing. */
-  part: (name: string) => string;
-  /** The drawing of the place for a card, if it has one. */
-  place: string | null;
+  /** The addresses of its drawings. */
+  surface: string;
+  placemat: { drawing: string; outline: string; lightText: boolean } | null;
+  overlay: string | null;
+  animations: TabletopAnimationNames;
   /** It's a dark table, whatever your page is. */
   dark: boolean;
   /** What lies straight on it, such as names, has colours of its own there (see `styles.css`). None on the plain one. */
@@ -42,17 +42,17 @@ export class TabletopService {
     return this.tabletops().find(tabletop => tabletop.id === id) ?? this.tabletops()[0];
   }
 
-  lookOf({id, alwaysDark, places}: Tabletop): TabletopLook {
-    const dark = alwaysDark || this.theme.dark();
-    const drawing = `/api/tabletops/${encodeURIComponent(id)}/${dark ? 'dark' : 'light'}`;
-    const part = (name: string) => `${drawing}-${name}.svg`;
+  lookOf({id, surface, placemat, overlay, animations}: Tabletop): TabletopLook {
+    const dark = !surface.light || this.theme.dark();
+    const address = (drawing: Drawing) => `/api${(!dark && drawing.light) || drawing.dark}`;
     return {
       id,
-      drawing: `${drawing}.svg`,
-      part,
-      place: places ? part('mat') : null,
+      surface: address(surface),
+      placemat: placemat && {drawing: address(placemat), outline: placemat.outline, lightText: placemat.text === 'light'},
+      overlay: overlay && address(overlay),
+      animations,
       dark,
-      ink: id === this.tabletops()[0]?.id ? null : alwaysDark ? 'deep' : dark ? null : 'day',
+      ink: id === this.tabletops()[0]?.id ? null : !surface.light ? 'deep' : dark ? null : 'day',
     };
   }
 }

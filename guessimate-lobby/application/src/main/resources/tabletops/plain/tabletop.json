@@ -1,0 +1,8 @@
+{
+  "name": "Plain",
+  "animations": {
+    "ambient": [],
+    "cardLanded": null,
+    "consensus": null
+  }
+}

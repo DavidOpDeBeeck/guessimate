@@ -3,7 +3,7 @@ import {topInsights} from '../../../shared/estimation/insights';
 import {STICKER} from '../../../shared/ui/looks';
 import {fanTurn, fitPiles, PILE, pileRoom, pileSize, Size} from '../fit';
 import {namesOf} from '../headline';
-import {TabletopLife} from '../../tabletops/services/tabletop-life';
+import {TabletopAnimations} from '../../tabletops/services/tabletop-animations';
 import {CardStickersComponent} from '../stickers/card-stickers.component';
 import {PlacedStickers} from '../stickers/placed-stickers';
 import {Pile, TableStore} from '../table.store';
@@ -128,12 +128,12 @@ export class PilesComponent {
   }));
 
   constructor() {
-    const life = inject(TabletopLife);
+    const animations = inject(TabletopAnimations);
     const injector = inject(Injector);
-    inject(DestroyRef).onDestroy(() => life.apart());
+    inject(DestroyRef).onDestroy(() => animations.apart());
     effect(() => {
       // Once the cards are there, as the table moves around them
-      if (this.celebrate() && this.table.sawReveal()) untracked(() => afterNextRender(() => life.same(), {injector}));
+      if (this.celebrate() && this.table.sawReveal()) untracked(() => afterNextRender(() => animations.consensus(), {injector}));
     });
     // A long insight on a pile as wide as a phone moves in until it can be read
     afterRenderEffect(() => {

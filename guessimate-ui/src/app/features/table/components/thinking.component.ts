@@ -1,8 +1,7 @@
 import {afterRenderEffect, Component, computed, ElementRef, inject, viewChild} from '@angular/core';
-import {placeLookOf} from '../../tabletops/place-looks';
 import {TabletopStore} from '../../tabletops/services/tabletop.store';
 
-/** The seat of someone still choosing: a line runs along its edge, or along the place it lies on, in step for everyone. */
+/** The seat of someone still choosing: a line runs along its edge, or along the placemat, in step for everyone. */
 @Component({
   selector: 'app-thinking',
   host: {class: 'relative block size-full', role: 'img', 'aria-label': 'Still choosing'},
@@ -13,9 +12,9 @@ import {TabletopStore} from '../../tabletops/services/tabletop.store';
     @media (prefers-reduced-motion: reduce) { .runner { animation: none; } }
   `,
   template: `
-    @if (place(); as place) {
+    @if (placemat(); as placemat) {
       <svg fill="none" aria-hidden="true" viewBox="0 0 100 140" class="absolute inset-0 size-full overflow-visible">
-        <path #runner [attr.d]="place.line" stroke-width="1.8" stroke-linecap="round" pathLength="1" class="runner stroke-on-table-runner"/>
+        <path #runner [attr.d]="placemat.outline" stroke-width="1.8" stroke-linecap="round" pathLength="1" class="runner stroke-on-table-runner"/>
       </svg>
     } @else {
       <svg fill="none" aria-hidden="true" class="absolute inset-0 size-full overflow-visible">
@@ -27,7 +26,7 @@ import {TabletopStore} from '../../tabletops/services/tabletop.store';
 })
 export class ThinkingComponent {
   private readonly tabletop = inject(TabletopStore);
-  protected readonly place = computed(() => placeLookOf(this.tabletop.look()?.id));
+  protected readonly placemat = computed(() => this.tabletop.look()?.placemat);
   private readonly runner = viewChild.required<ElementRef<SVGElement>>('runner');
 
   constructor() {

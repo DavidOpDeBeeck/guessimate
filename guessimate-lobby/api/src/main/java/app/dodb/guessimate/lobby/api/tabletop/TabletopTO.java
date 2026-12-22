@@ -1,8 +1,10 @@
 package app.dodb.guessimate.lobby.api.tabletop;
 
 /**
- * @param alwaysDark it has no light drawing: everyone sees the dark one, with light text on it.
- * @param places     the place for a card looks different from the rest of the table.
+ * @param surface    the table itself.
+ * @param placemat   what a card goes on, or null when there's nothing under it.
+ * @param overlay    lies over anything that moves on the table, or null.
+ * @param animations what moves on it.
  */
-public record TabletopTO(String id, String name, boolean alwaysDark, boolean places) {
+public record TabletopTO(String id, String name, DrawingTO surface, PlacematTO placemat, DrawingTO overlay, AnimationsTO animations) {
 }

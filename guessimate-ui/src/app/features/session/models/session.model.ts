@@ -14,14 +14,22 @@ export type CardBack = {
   name: string;
 }
 
+/** The addresses of a drawing. Without a light one everyone sees the dark one. */
+export type Drawing = { light: string | null; dark: string };
+
 export type Tabletop = {
   id: string;
   name: string;
-  /** Everyone sees the dark one, with light text on it. */
-  alwaysDark: boolean;
-  /** The place for a card looks different from the rest of the table. */
-  places: boolean;
+  surface: Drawing;
+  /** What a card goes on. `outline`: its edge, around a card of 100 by 140. `text`: what's on it is light, whatever the rest of the table has. */
+  placemat: (Drawing & { outline: string; text: 'light' | null }) | null;
+  /** Lies over anything that moves on the table. */
+  overlay: Drawing | null;
+  animations: TabletopAnimationNames;
 }
+
+/** `ambient`: now and then one of these. */
+export type TabletopAnimationNames = { ambient: string[]; cardLanded: string | null; consensus: string | null };
 
 export type TimerDuration = 'DISABLED' | 'FIVE_SECONDS' | 'TEN_SECONDS' | 'THIRTY_SECONDS';
 

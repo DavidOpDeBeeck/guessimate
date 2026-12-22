@@ -3,7 +3,7 @@ import {TabletopStore} from '../services/tabletop.store';
 
 /** Where a card goes, as it looks on this table: let into it, stitched on it, or nothing at all. It sticks out 14% of the card's width all around. */
 @Component({
-  selector: 'app-place',
+  selector: 'app-placemat',
   host: {class: 'pointer-events-none absolute top-[calc(var(--card)*-.14)] left-[calc(50%-var(--card)*.64)] block h-[calc(var(--card)*1.68)] w-[calc(var(--card)*1.28)]', 'aria-hidden': 'true'},
   styles: `
     /* Fades along with the table itself */
@@ -14,13 +14,13 @@ import {TabletopStore} from '../services/tabletop.store';
   `,
   template: `
     @for (layer of tabletop.layers(); track layer.id) {
-      @if (layer.look.place; as place) {
-        <div [class.gone]="gone() || !$last" [style.background-image]="'url(' + place + ')'"></div>
+      @if (layer.look.placemat; as placemat) {
+        <div [class.gone]="gone() || !$last" [style.background-image]="'url(' + placemat.drawing + ')'"></div>
       }
     }
   `
 })
-export class PlaceComponent {
+export class PlacematComponent {
   /** The cards are leaving. */
   readonly gone = input(false);
 

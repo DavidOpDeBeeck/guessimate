@@ -2,26 +2,18 @@ import {DestroyRef, effect, inject, Injectable, signal, untracked} from '@angula
 import {fromEvent} from 'rxjs';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TableStore} from '../../table/table.store';
-import type {Life, Stage} from '../life/stage';
-import {TabletopLook} from './tabletop.service';
-import {drawn, TabletopStore} from './tabletop.store';
-
-/** What moves on each table, fetched only when it's on. One that isn't here keeps still. */
-const LIVES: Record<string, () => Promise<{ life: Life }>> = {
-  'linen': () => import('../life/linen'),
-  'oak': () => import('../life/oak'),
-  'pond': () => import('../life/pond'),
-  'felt': () => import('../life/felt'),
-};
+import type {Animations} from '../animations/library';
+import type {Stage, TableAnimation} from '../animations/stage';
+import {TabletopStore} from './tabletop.store';
 
 /** Until something moves for the first time, from one time to the next, and when it isn't a good moment. In milliseconds. */
 const FIRST = [20_000, 60_000] as const;
 const NEXT = [60_000, 180_000] as const;
 const LATER = [5_000, 10_000] as const;
 
-/** Something moves on the table now and then, for each person at their own moment. Between two of those nothing runs. */
+/** Plays the animations of the table: now and then, for each person at their own moment, when a card lands and when everyone agrees. Between those nothing runs. */
 @Injectable()
-export class TabletopLife {
+export class TabletopAnimations {
   private readonly table = inject(TableStore);
   private readonly tabletop = inject(TabletopStore);
 
@@ -30,7 +22,7 @@ export class TabletopLife {
   private readonly watched = signal(this.isWatched());
 
   private host?: HTMLElement;
-  private current?: { life: Life; newStage: () => Stage };
+  private current?: Animations;
   private readonly stages = new Set<Stage>();
   /** Where it moves because everyone picked the same. */
   private together?: Stage;
@@ -44,18 +36,15 @@ export class TabletopLife {
 
     effect(onCleanup => {
       const look = this.tabletop.look();
-      const load = look && LIVES[look.id];
-      if (!load || !this.watched()) return;
+      if (!look || !this.watched()) return;
       let gone = false;
       onCleanup(() => {
         gone = true;
         untracked(() => this.stop());
       });
-      Promise.all([load(), import('../life/stage')]).then(async ([{life}, {Stage}]) => {
-        // Without them the rest still moves
-        await Promise.allSettled((life.parts ?? []).map(part => drawn(look.part(part))));
+      import('../animations/library').then(({animationsOf}) => animationsOf(look)).then(animations => {
         if (gone) return;
-        this.current = {life, newStage: () => new Stage(this.host!, look)};
+        this.current = animations;
         this.wait(FIRST);
       }).catch(() => {
         // Then it keeps still
@@ -69,18 +58,14 @@ export class TabletopLife {
   }
 
   /** A card has just landed on this seat. */
-  land(seat: HTMLElement) {
-    const land = this.current?.life.land;
-    if (land) this.show((_, stage) => land(stage, stage.middleOf(seat), seat));
+  cardLanded(seat: HTMLElement) {
+    this.play(this.current?.cardLanded, seat);
   }
 
   /** Everyone picked the same card. */
-  same() {
-    const shown = this.show((life, stage) => {
-      life.same(stage);
-      this.together = stage;
-    });
-    if (shown) this.wait(NEXT);
+  consensus() {
+    this.together = this.play(this.current?.consensus);
+    if (this.together) this.wait(NEXT);
   }
 
   /** Their cards leave the table, and what still moves around them goes too. */
@@ -91,21 +76,23 @@ export class TabletopLife {
 
   private wait([low, high]: readonly [number, number]) {
     clearTimeout(this.timer);
+    const ambient = this.current?.ambient;
+    if (!ambient) return;
     this.timer = window.setTimeout(() => {
       // Not while a card flies or the table counts down
       const busy = this.table.moving() || this.table.secondsLeft() !== null || this.stages.size;
-      this.wait(busy || !this.show((life, stage) => life.now(stage)) ? LATER : NEXT);
+      this.wait(busy || !this.play(ambient()) ? LATER : NEXT);
     }, low + Math.random() * (high - low));
   }
 
-  private show(moment: (life: Life, stage: Stage) => void) {
+  private play(animation: TableAnimation | undefined, seat?: HTMLElement) {
     // Not under another screen
-    if (!this.current || !this.host || this.host.closest('[inert]')) return false;
-    const stage = this.current.newStage();
-    moment(this.current.life, stage);
+    if (!animation || !this.current || !this.host || this.host.closest('[inert]')) return undefined;
+    const stage = this.current.newStage(this.host, seat);
+    animation(stage);
     this.stages.add(stage);
     stage.over().then(() => this.stages.delete(stage));
-    return true;
+    return stage;
   }
 
   private stop() {

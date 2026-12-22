@@ -9,7 +9,7 @@ export const SEAT = {gapY: 8, pad: 10, name: 25, min: 40};
 /** Room between seats. What's around a card sticks out, and further as it's turned: `above` and `beside` are shares of the card's width, the last for both neighbours. */
 export type Spacing = { gapX: number; above: number; beside: number };
 export const BARE: Spacing = {gapX: 10, above: 0.08, beside: 0.08};
-export const WITH_PLACES: Spacing = {gapX: 4, above: 0.13, beside: 0.26};
+export const WITH_PLACEMATS: Spacing = {gapX: 4, above: 0.13, beside: 0.26};
 export const PILE = {small: 0.7, step: 0.14, min: 40};
 
 /** Room around a pile: under it for its votes and names, above it for the insight sticker. Tighter on a phone. */

@@ -1,16 +1,7 @@
 import {TabletopLook} from '../services/tabletop.service';
 
-/** What moves on a table. Each of these lays out the whole moment at once, and it's gone when its last movement ends. */
-export type Life = {
-  /** Now and then. */
-  now(stage: Stage): void;
-  /** A card has just landed on this seat, with its middle here. */
-  land?(stage: Stage, at: Point, seat: HTMLElement): void;
-  /** Everyone picked the same card. */
-  same(stage: Stage): void;
-  /** Drawings it needs from the server, besides the table's own. */
-  parts?: string[];
-};
+/** Something that moves on a table. It lays out the whole moment at once, and it's gone when its last movement ends. */
+export type TableAnimation = (stage: Stage) => void;
 export type Point = { x: number; y: number };
 type Box = Point & { width: number; height: number };
 /** Somewhere along a path, and the way it's heading in degrees. */
@@ -28,12 +19,16 @@ export class Stage {
   /** How large things are drawn. */
   readonly scale: number;
   readonly dark: boolean;
+  /** The edge of the placemats, around a card of 100 by 140. */
+  readonly outline?: string;
   private readonly root = document.createElement('div');
   private readonly animations: Animation[] = [];
   /** Where there's something to read straight on the table. */
   private readonly texts: Box[];
 
-  constructor(private readonly host: HTMLElement, private readonly look: TabletopLook) {
+  /** `seat`: where it's about, such as the one a card has just landed on. */
+  constructor(private readonly host: HTMLElement, look: TabletopLook, readonly seat?: HTMLElement) {
+    this.outline = look.placemat?.outline;
     this.width = host.clientWidth;
     this.height = host.clientHeight;
     this.phone = this.width <= PHONE;
@@ -72,11 +67,6 @@ export class Stage {
     this.animations.push(element.animate(frames, {fill: 'both', ...options}));
   }
 
-  /** A drawing of the table itself that comes from the server, as large as the table. */
-  part(name: string, css = '', parent?: HTMLElement) {
-    return this.add(`width:${this.width}px;height:${this.height}px;${css}`, `url("${this.look.part(name)}")`, parent);
-  }
-
   /** Something that lies on the table. */
   find(selector: string) {
     return this.host.closest('app-table')!.querySelector(selector);
@@ -95,7 +85,6 @@ export class Stage {
     }
     return best;
   }
-
 
   /** When everything on it has come to an end, or was taken away. */
   async over() {

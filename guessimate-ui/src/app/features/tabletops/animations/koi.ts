@@ -1,5 +1,4 @@
-import {LILY_PAD} from '../place-looks';
-import {across, between, either, follow, Life, move, oneOf, Point, Stage, svg, times} from './stage';
+import {across, between, either, follow, move, oneOf, Point, Stage, svg, TableAnimation, times} from './stage';
 
 /** Body and patches. The first two are the most common. */
 const BY_DAY: [string, string][] = [['#fbf4ea', '#f38a70'], ['#fbf4ea', '#f38a70'], ['#f7c95f', '#fbf0d2'], ['#fffaf2', '#f7b59f']];
@@ -48,57 +47,27 @@ function swim(stage: Stage, {path, speed, size, delay = 0}: Swim) {
     stage.play(part, times(9, i => ({transform: `rotate(${(bend * Math.sin(i / 8 * Math.PI * 2 - late)).toFixed(2)}deg)`})), {duration: BEAT, delay, iterations: Math.ceil(duration / BEAT)}));
 }
 
-/** They swim under the leaves. */
-const cover = (stage: Stage) => stage.part('pads', 'z-index:1');
+/** They swim by: mostly one, sometimes two or three together. */
+export const koi: TableAnimation = stage => {
+  const way = stage.clearest(() => across(stage, 140 * stage.scale), path => follow(path).steps, 24 * stage.scale);
+  const count = oneOf([1, 1, 1, 1, 1, 2, 2, 3]);
+  const speed = between(105, 140);
+  times(count, i => swim(stage, {
+    path: way.map(({x, y}) => ({x, y: y + (i - (count - 1) / 2) * 95 * stage.scale + between(-15, 15) * Math.sign(count - 1)})) as Swim['path'],
+    speed,
+    size: between(0.82, 1.05),
+    delay: i * 650,
+  }));
+};
 
-/** The lily pad gives way under the card, and soft rings in its shape spread from its edge. */
-function ripple(stage: Stage, {x, y}: Point, seat: HTMLElement) {
-  [seat, seat.parentElement!.querySelector('app-place')!].forEach(element =>
-    element.animate([{scale: 1}, {scale: 0.955, offset: 0.22}, {scale: 1.012, offset: 0.6}, {scale: 1}], {duration: 1100, easing: 'ease-in-out'}));
-
-  const card = seat.offsetWidth;
-  const [light, shade] = stage.dark ? ['#7fb3b4', '#000'] : ['#fff', '#2f7f80'];
-  // A few lines on top of each other, as a blur is slow
-  const line = (width: number, colour: string, opacity: number, size: number) =>
-    `<path transform="translate(50 70) scale(${size}) translate(-50 -70)" d="${LILY_PAD}" fill="none" stroke="${colour}" stroke-opacity="${opacity}" stroke-width="${width}" stroke-linejoin="round"/>`;
-  const water = svg('-24 -24 148 188', line(11, shade, 0.05, 1.05) + line(6, shade, 0.07, 1.05) + line(12, light, 0.2, 0.97) + line(7, light, 0.28, 0.97) + line(3, light, 0.4, 0.97));
-  times(2, i => {
-    const ring = stage.add(`width:${card * 1.48}px;height:${card * 1.88}px;left:${x - card * 0.74}px;top:${y - card * 0.94}px`, water);
-    const at = (size: number) => `${seat.style.transform} scale(${size})`;
-    stage.play(ring, [
-      {transform: at(0.9), opacity: 0},
-      {transform: at(1.04), opacity: (i ? 0.55 : 0.9) * (stage.dark ? 0.5 : 1), offset: 0.25},
-      {transform: at(i ? 1.3 : 1.45), opacity: 0},
-    ], {duration: 2800, delay: i * 620, easing: 'cubic-bezier(.25,.6,.5,1)'});
+/** A whole school. */
+export const koiSchool: TableAnimation = stage => {
+  const {width, height} = stage;
+  const count = stage.phone ? 6 : 10;
+  const [from, to] = either() ? [-140, width + 140] : [width + 140, -140];
+  times(count, i => {
+    const y = height * (0.24 + 0.66 * i / (count - 1));
+    const at = (part: number, off: number) => ({x: from + (to - from) * part, y: y + between(-off, off)});
+    swim(stage, {path: [at(0, 20), at(1 / 3, 70), at(2 / 3, 70), at(1, 50)], speed: between(190, 240), size: between(0.7, 1), delay: between(0, 2200)});
   });
-}
-
-export const life: Life = {
-  parts: ['pads'],
-  /** Koi swim by: mostly one, sometimes two or three together. */
-  now: stage => {
-    cover(stage);
-    const way = stage.clearest(() => across(stage, 140 * stage.scale), path => follow(path).steps, 24 * stage.scale);
-    const count = oneOf([1, 1, 1, 1, 1, 2, 2, 3]);
-    const speed = between(105, 140);
-    times(count, i => swim(stage, {
-      path: way.map(({x, y}) => ({x, y: y + (i - (count - 1) / 2) * 95 * stage.scale + between(-15, 15) * Math.sign(count - 1)})) as Swim['path'],
-      speed,
-      size: between(0.82, 1.05),
-      delay: i * 650,
-    }));
-  },
-  land: ripple,
-  /** A whole school. */
-  same: stage => {
-    cover(stage);
-    const {width, height} = stage;
-    const count = stage.phone ? 6 : 10;
-    const [from, to] = either() ? [-140, width + 140] : [width + 140, -140];
-    times(count, i => {
-      const y = height * (0.24 + 0.66 * i / (count - 1));
-      const at = (part: number, off: number) => ({x: from + (to - from) * part, y: y + between(-off, off)});
-      swim(stage, {path: [at(0, 20), at(1 / 3, 70), at(2 / 3, 70), at(1, 50)], speed: between(190, 240), size: between(0.7, 1), delay: between(0, 2200)});
-    });
-  },
 };

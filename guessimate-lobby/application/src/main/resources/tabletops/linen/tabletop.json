@@ -1,0 +1,9 @@
+{
+  "name": "Linen",
+  "placematText": null,
+  "animations": {
+    "ambient": ["ladybird"],
+    "cardLanded": null,
+    "consensus": "ladybirds"
+  }
+}

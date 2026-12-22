@@ -1,7 +1,7 @@
 import {Component, computed, inject} from '@angular/core';
 import {LogoComponent} from '../../shared/ui/logo.component';
 import {TabletopComponent} from '../tabletops/components/tabletop.component';
-import {TabletopLife} from '../tabletops/services/tabletop-life';
+import {TabletopAnimations} from '../tabletops/services/tabletop-animations';
 import {TabletopStore} from '../tabletops/services/tabletop.store';
 import {CornerComponent} from './components/corner.component';
 import {DockComponent} from './components/dock.component';
@@ -16,7 +16,7 @@ import {TableStore} from './table.store';
 @Component({
   selector: 'app-table',
   imports: [CornerComponent, DockComponent, FieldComponent, LogoComponent, StickerSheetComponent, TabletopComponent, WatchersComponent],
-  providers: [TableStore, StickersStore, TabletopStore, TabletopLife],
+  providers: [TableStore, StickersStore, TabletopStore, TabletopAnimations],
   host: {
     class: 'relative isolate flex min-h-0 flex-1 flex-col text-stone-900 dark:text-stone-100',
     '[class.dark]': 'tabletop.look()?.dark',
