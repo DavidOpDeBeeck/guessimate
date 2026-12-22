@@ -220,7 +220,7 @@ export class TableStore {
 
   landed(card: string) {
     this.throwing.update(now => now && now.cards > 1 ? {seat: card, cards: now.cards - 1} : null);
-    this.stillIn(BEAT);
+    window.setTimeout(() => this.moving.update(count => count - 1), BEAT);
   }
 
   turnedBack() {
@@ -232,9 +232,15 @@ export class TableStore {
   arriving(): (duration: number) => void {
     this.moving.update(count => count + 1);
     let landing = 0;
+    let landed = false;
     return duration => {
+      // On a slow page a card can still be in the air when its time is up. It only counts once.
+      if (landed) return;
       clearTimeout(landing);
-      landing = this.stillIn(duration + BEAT);
+      landing = window.setTimeout(() => {
+        landed = true;
+        this.moving.update(count => count - 1);
+      }, duration + BEAT);
     };
   }
 
@@ -254,10 +260,6 @@ export class TableStore {
     clearTimeout(this.patience);
     this.asked.set({card, late: false});
     this.patience = window.setTimeout(() => this.asked.update(asked => asked && {...asked, late: true}), PATIENCE);
-  }
-
-  private stillIn(ms: number) {
-    return window.setTimeout(() => this.moving.update(count => count - 1), ms);
   }
 
   private revealedCardOfMine() {
