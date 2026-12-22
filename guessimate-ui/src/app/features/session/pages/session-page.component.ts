@@ -1,7 +1,8 @@
-import {AnimationCallbackEvent, Component, ElementRef, inject, signal} from '@angular/core';
+import {AnimationCallbackEvent, Component, effect, ElementRef, inject, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, RouterOutlet} from '@angular/router';
 import {distinctUntilChanged, map} from 'rxjs';
+import {isTryOut} from '../../table/prototype/swap';
 import {TableComponent} from '../../table/table.component';
 import {flyToTable} from '../components/join-flight';
 import {JoinComponent} from '../components/join.component';
@@ -38,6 +39,11 @@ export class SessionPageComponent {
   protected readonly screenOpen = signal(false);
 
   constructor() {
+    // PROTOTYPE: at a table made for trying it out you sit down at once
+    effect(() => {
+      if (this.store.ready() && !this.store.joined() && !this.store.joining() && isTryOut(this.route.snapshot.params['id'])) this.store.join(localStorage.getItem('username') || 'You', 'ESTIMATOR');
+    });
+
     this.route.paramMap.pipe(
       map(params => params.get('id')!),
       distinctUntilChanged(),

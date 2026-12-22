@@ -1,6 +1,7 @@
 import {inject} from '@angular/core';
 import {CanActivateFn, createUrlTreeFromSnapshot, Routes} from '@angular/router';
 import {HomePageComponent} from './features/home/pages/home-page.component';
+import {SwapStartComponent} from './features/table/prototype/swap-start.component';
 import {SessionPageComponent} from './features/session/pages/session-page.component';
 import {SettingsPageComponent} from './features/settings/pages/settings-page.component';
 import {PreferencesPageComponent} from './features/settings/pages/preferences-page.component';
@@ -24,6 +25,10 @@ export const routes: Routes = [
   {
     path: 'metrics',
     component: MetricsPageComponent
+  },
+  {
+    path: 'swap',
+    component: SwapStartComponent
   },
   {
     path: ':id',
