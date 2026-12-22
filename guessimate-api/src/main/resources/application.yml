@@ -37,7 +37,7 @@ otel:
 
 smd:
   event-store:
-    enabled: true
+    enabled: false
 
 management:
   server:

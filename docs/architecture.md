@@ -57,8 +57,9 @@ The [SMD skill](../.claude/skills/smd/SKILL.md) says how to work with it. It des
 | Who acted is the `Principal` | It's the user ID in the command, which the server makes up per connection. |
 | Sending to others goes through durable delivery | `web_socket_sender` sends after the commit, in order. Whoever misses something gets the whole lobby on reconnecting. |
 
-Every event is stored but `KeepAliveEvent` and `LobbyInfoSetEvent`, under the name `EventStoreConfiguration` gives it.
-Nothing reads them yet. An event that's stored keeps its fields: one with other fields gets a new version there.
+The event store is off, because nothing reads from it. `smd.event-store.enabled` turns it on. It then stores every event
+but `KeepAliveEvent` and `LobbyInfoSetEvent`, under the name `EventStoreConfiguration` gives it. From then on an event keeps
+its fields: one with other fields gets a new version there.
 
 ### The state of a lobby
 

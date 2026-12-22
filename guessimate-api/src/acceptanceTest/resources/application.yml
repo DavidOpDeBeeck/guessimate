@@ -12,7 +12,7 @@ spring:
 
 smd:
   event-store:
-    enabled: true
+    enabled: false
 
 otel:
   trace:

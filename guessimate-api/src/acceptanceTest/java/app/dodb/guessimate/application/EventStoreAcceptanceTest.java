@@ -28,7 +28,8 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
 
 @SpringBootTest(
     classes = GuessimateApplication.class,
-    webEnvironment = RANDOM_PORT
+    webEnvironment = RANDOM_PORT,
+    properties = "smd.event-store.enabled=true"
 )
 class EventStoreAcceptanceTest {
 
