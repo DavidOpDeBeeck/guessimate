@@ -3,6 +3,9 @@ import {CardBackDirective} from '../../../shared/ui/card-back.directive';
 import {ChosenComponent} from '../../../shared/ui/chosen.component';
 import {TabletopService} from '../services/tabletop.service';
 
+/** Up this close, the vines take over the picture. */
+const WITHOUT_SCENERY = ['oak'];
+
 /** Every table there is, with two cards on it. */
 @Component({
   selector: 'app-tabletop-picker',
@@ -21,7 +24,7 @@ import {TabletopService} from '../services/tabletop.service';
           <!-- A corner of it, half as large as on the table: the drawing itself fills any size -->
           <svg viewBox="0 0 400 250" preserveAspectRatio="xMinYMid slice" aria-hidden="true" class="absolute inset-0 size-full">
             <image [attr.href]="look.surface" y="-370" width="1000" height="700" preserveAspectRatio="none"/>
-            @if (look.overlay) {
+            @if (look.overlay && !WITHOUT_SCENERY.includes(tabletop.id)) {
               <image [attr.href]="look.overlay" class="max-[56rem]:hidden" y="-370" width="1000" height="700" preserveAspectRatio="none"/>
             }
           </svg>
@@ -38,6 +41,7 @@ export class TabletopPickerComponent {
   readonly current = input.required<string | null>();
   readonly changed = output<string>();
 
+  protected readonly WITHOUT_SCENERY = WITHOUT_SCENERY;
   protected readonly service = inject(TabletopService);
   protected readonly tabletops = this.service.tabletops;
   protected readonly shown = computed(() => this.service.find(this.current())?.id);
