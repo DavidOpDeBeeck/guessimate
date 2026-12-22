@@ -1,7 +1,7 @@
 import {Injectable, signal, Signal} from '@angular/core';
 
 export type DebugLogEntry = {
-  id: string;
+  id: number;
   timestamp: Date;
   sessionId: string;
   userId: string | null;
@@ -19,6 +19,7 @@ export class DebugService {
   debugMode = signal<boolean>(false);
 
   private readonly MAX_ENTRIES = 500;
+  private lastId = 0;
   private entries = signal<DebugLogEntry[]>([]);
 
   readonly debugLog: Signal<readonly DebugLogEntry[]> = this.entries.asReadonly();
@@ -35,7 +36,7 @@ export class DebugService {
 
   logSent(sessionId: string, message: any) {
     const entry: DebugLogEntry = {
-      id: crypto.randomUUID(),
+      id: ++this.lastId,
       timestamp: new Date(),
       sessionId,
       userId: null,
@@ -49,7 +50,7 @@ export class DebugService {
 
   logReceived(sessionId: string, message: any) {
     const entry: DebugLogEntry = {
-      id: crypto.randomUUID(),
+      id: ++this.lastId,
       timestamp: new Date(),
       sessionId,
       userId: this.extractUserId(message),
