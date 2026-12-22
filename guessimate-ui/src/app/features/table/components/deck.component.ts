@@ -24,9 +24,9 @@ const DOUBLE_TAP = 500;
     @keyframes drop { from { translate: 0 -40px; opacity: 0; scale: 1.15; } to { translate: 0 0; opacity: 1; scale: 1; } }
     .ready { animation: ready 1.8s ease-in-out infinite; }
     @keyframes ready { 0%, 100% { transform: none; } 10% { transform: translateY(-5px) rotate(-2deg); } 20% { transform: none; } 28% { transform: translateY(-2px) rotate(1deg); } 36% { transform: none; } }
-    /* What's left of the time: the top goes first. At the other sides there's room for the cards to stick out and fan. */
+    /* What's left of the time: the top goes first. Safari only redraws what's inside this box, so all cards have to fit in it, also fanned out. */
     .left { animation: left var(--ms) linear both; }
-    @keyframes left { from { clip-path: inset(calc(var(--from) * (100% + 32px) - 20px) -8rem -2rem); } to { clip-path: inset(calc(100% + 12px) -8rem -2rem); } }
+    @keyframes left { from { clip-path: inset(calc(var(--from) * (100% - 20px)) 0 0); } to { clip-path: inset(calc(100% - 20px) 0 0); } }
     .pop { animation: pop .3s cubic-bezier(.3,1.6,.5,1); }
     @keyframes pop { from { scale: 1.3; } }
     .tag { animation: tag .35s cubic-bezier(.3,1.7,.5,1) both; }
@@ -60,7 +60,7 @@ const DOUBLE_TAP = 500;
       <button type="button" (click)="press()" [disabled]="!table.canReveal()" [attr.aria-label]="'Reveal, ' + table.votesRemaining() + ' left'"
               class="flex cursor-pointer flex-col items-center gap-1 disabled:cursor-default @4xl:gap-3">
         @let seconds = table.secondsLeft();
-        <span [class]="'relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem] ' + (allIn() ? 'ready' : '')">
+        <span [class]="'relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem] ' + (allIn() && seconds === null ? 'ready' : '')">
           @if (seconds !== null || !stack().length) {
             <span class="absolute inset-0 rounded-xl border-2 border-dashed border-on-table-line"></span>
           }
@@ -73,14 +73,16 @@ const DOUBLE_TAP = 500;
             </span>
           }
           <!-- The pile is the round clock: it runs out from the top, on any table and any back -->
-          <span [appReplay]="clock()" [class]="'absolute inset-0 ' + (clock() ? 'left' : '')" [style]="clock()">
-            @for (card of stack(); track card.id) {
-              <span [appCardBack]="card.back" class="card drop absolute inset-0" [style]="card.place"></span>
-            } @empty {
-              @if (seconds !== null) {
-                <span class="absolute inset-0 rounded-xl bg-on-table-faint"></span>
+          <span [appReplay]="clock()" [class]="'pointer-events-none absolute -inset-x-20 -top-5 -bottom-8 ' + (clock() ? 'left' : '')" [style]="clock()">
+            <span class="absolute inset-x-20 top-5 bottom-8">
+              @for (card of stack(); track card.id) {
+                <span [appCardBack]="card.back" class="card drop absolute inset-0" [style]="card.place"></span>
+              } @empty {
+                @if (seconds !== null) {
+                  <span class="absolute inset-0 rounded-xl bg-on-table-faint"></span>
+                }
               }
-            }
+            </span>
           </span>
           @if (seconds !== null) {
             <span class="absolute inset-0 grid -translate-y-1 place-items-center @4xl:-translate-y-1.5">
