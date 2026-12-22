@@ -62,6 +62,6 @@ class SetTimerDurationCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     private void send(SetTimerDurationCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
     }
 }

@@ -209,6 +209,6 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     private void send(SetEstimateCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
     }
 }

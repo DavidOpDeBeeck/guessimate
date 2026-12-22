@@ -45,7 +45,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
         given();
 
         smd.send(
-            new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of(ANOTHER_USERNAME_VALUE), Optional.empty())
+            new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.of(ANOTHER_USERNAME_VALUE), Optional.empty())
         );
 
         assertThat(changes())
@@ -58,7 +58,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
     void withoutUsername() {
         given();
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty(), Optional.empty()));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.empty(), Optional.empty()));
 
         assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
@@ -70,7 +70,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
     void withCardBack() {
         given();
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty(), Optional.of(ANOTHER_CARD_BACK_VALUE)));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.empty(), Optional.of(ANOTHER_CARD_BACK_VALUE)));
 
         assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, ANOTHER_CARD_BACK_VALUE));
@@ -80,7 +80,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
     void withCardBackThatIsNotOffered_getsTheDefault() {
         given();
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty(), Optional.of("unknown")));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.empty(), Optional.of("unknown")));
 
         assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
@@ -92,7 +92,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
             new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.ESTIMATOR)
         );
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty(), Optional.empty()));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.empty(), Optional.empty()));
 
         assertThat(changes())
             .containsExactly(
@@ -108,7 +108,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
             new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.OBSERVER)
         );
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty(), Optional.empty()));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.empty(), Optional.empty()));
 
         assertThat(changes())
             .containsExactly(
@@ -122,7 +122,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
     void withUsernameOfMaximumLength() {
         given();
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("abcdefghijklmnop"), Optional.empty()));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.of("abcdefghijklmnop"), Optional.empty()));
 
         assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmnop", CARD_BACK_VALUE));
@@ -132,7 +132,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
     void withTooLongUsername_keepsFirstCharacters() {
         given();
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("abcdefghijklmnopqrs"), Optional.empty()));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.of("abcdefghijklmnopqrs"), Optional.empty()));
 
         assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmnop", CARD_BACK_VALUE));
@@ -142,7 +142,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
     void withTooLongUsername_doesNotCutEmojiInHalf() {
         given();
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("abcdefghijklmno🦊"), Optional.empty()));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.of("abcdefghijklmno🦊"), Optional.empty()));
 
         assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmno", CARD_BACK_VALUE));
@@ -152,7 +152,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
     void withBlankUsername_generatesUsername() {
         given();
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("  "), Optional.empty()));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.of("  "), Optional.empty()));
 
         assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));

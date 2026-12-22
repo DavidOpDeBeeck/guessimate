@@ -156,6 +156,12 @@ export type ReactionSetEvent = WebsocketMessage<'ReactionSetEvent', { userId: st
 export type ReactionClearedEvent = WebsocketMessage<'ReactionClearedEvent', { userId: string }>;
 export type LobbyInfoSetEvent = WebsocketMessage<'LobbyInfoSetEvent', LobbyInfo>;
 
+/** `SERVER`: nobody in particular, such as when a timer ends. */
+export type Actor = { type: 'PERSON'; userId: string } | { type: 'SERVER' };
+
+/** How the server sends every event. */
+export type SentEvent = { by: Actor; event: SessionWebSocketEvents };
+
 export type SessionWebSocketEvents = KeepAliveEvent
   | UserConnectedEvent
   | UserDisconnectedEvent

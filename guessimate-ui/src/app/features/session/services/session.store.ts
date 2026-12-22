@@ -13,9 +13,9 @@ import {
   Emoji,
   Estimation,
   LobbyInfo,
+  SentEvent,
   Session,
   SessionWebSocketCommands,
-  SessionWebSocketEvents,
   TimerDuration,
   Trick,
   UserRole
@@ -64,7 +64,7 @@ export class SessionStore {
   /** The tries to get the session, or to get back into the lobby. */
   readonly retry = new Retry(() => this.ready() ? this.connect() : this.load());
 
-  private readonly connection = new WebSocketConnection<SessionWebSocketCommands, SessionWebSocketEvents>({
+  private readonly connection = new WebSocketConnection<SessionWebSocketCommands, SentEvent>({
     event: event => this.receive(event),
     lost: silent => this.lost(silent)
   });
@@ -219,7 +219,7 @@ export class SessionStore {
     this.connection.open(`${environment.webSocketBaseUrl}/ws/lobby/${encodeURIComponent(this.sessionId)}?${query}`);
   }
 
-  private receive(event: SessionWebSocketEvents): void {
+  private receive({event}: SentEvent): void {
     this.debugService.logReceived(this.sessionId, event);
     if (event.type === 'LobbyInfoSetEvent') {
       this.enter(event);

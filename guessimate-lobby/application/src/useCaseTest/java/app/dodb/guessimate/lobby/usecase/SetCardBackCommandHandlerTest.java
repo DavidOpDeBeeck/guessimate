@@ -45,6 +45,6 @@ class SetCardBackCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     private void send(SetCardBackCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
     }
 }

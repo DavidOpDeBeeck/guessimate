@@ -46,6 +46,6 @@ class ClearEstimateCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     private void send(ClearEstimateCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
     }
 }

@@ -1,6 +1,7 @@
 package app.dodb.guessimate.lobby.drivingadapter;
 
 import app.dodb.guessimate.lobby.IntegrationTest;
+import app.dodb.guessimate.lobby.api.Actor;
 import app.dodb.guessimate.lobby.api.command.ConnectUserToLobbyCommand;
 import app.dodb.guessimate.lobby.api.event.Round;
 import app.dodb.guessimate.lobby.drivenadapter.lobbyview.LobbyData;
@@ -66,11 +67,11 @@ class ManyPeopleAtOnceIntegrationTest {
         try (var people = Executors.newVirtualThreadPerTaskExecutor()) {
             var connected = sessionIds.stream()
                 .flatMap(sessionId -> IntStream.range(0, peoplePerLobby)
-                    .mapToObj(index -> new ConnectUserToLobbyCommand(sessionId, sessionId + "-user-" + index, Optional.of("name"), Optional.empty())))
-                .map(command -> CompletableFuture.runAsync(() -> {
-                    await(start);
-                    commandGateway.send(command);
-                }, people))
+                    .mapToObj(index -> new Actor.Person(sessionId + "-user-" + index))
+                    .map(person -> CompletableFuture.runAsync(() -> {
+                        await(start);
+                        commandGateway.send(new ConnectUserToLobbyCommand(sessionId, Optional.of("name"), Optional.empty()), metadata -> metadata.withPrincipal(person));
+                    }, people)))
                 .toArray(CompletableFuture[]::new);
 
             start.countDown();

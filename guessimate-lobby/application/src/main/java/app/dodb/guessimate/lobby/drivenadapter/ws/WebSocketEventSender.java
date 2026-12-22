@@ -1,6 +1,8 @@
 package app.dodb.guessimate.lobby.drivenadapter.ws;
 
+import app.dodb.guessimate.lobby.api.Actor;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
+import app.dodb.guessimate.lobby.api.event.SentEvent;
 import app.dodb.guessimate.lobby.api.event.UserInfo;
 import app.dodb.guessimate.lobby.api.event.WebSocketEvent;
 import app.dodb.guessimate.lobby.drivingadapter.ws.WebSocketContext;
@@ -37,44 +39,45 @@ public class WebSocketEventSender implements DisposableBean {
      * Sends after the commit, as a browser may ask for what an event is about as soon as it arrives.
      */
     @EventHandler
-    public void on(WebSocketEvent event) {
+    public void on(WebSocketEvent event, Actor actor) {
+        var message = new SentEvent(actor, event);
         registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                executor.execute(() -> send(event));
+                executor.execute(() -> send(message));
             }
         });
     }
 
-    private void send(WebSocketEvent event) {
-        if (event instanceof LobbyInfoSetEvent snapshot) {
-            sendAndSubscribe(snapshot);
+    private void send(SentEvent message) {
+        if (message.event() instanceof LobbyInfoSetEvent snapshot) {
+            sendAndSubscribe(message, snapshot);
             return;
         }
-        contextManager.getContextsBySessionId(event.sessionId()).forEach(context -> send(context, event));
+        contextManager.getContextsBySessionId(message.event().sessionId()).forEach(context -> send(context, message));
     }
 
     /**
      * A snapshot is for the one who connected. Subscribing them here, in line with the events, gives them everything
      * that happens after the snapshot, and nothing that's already in it.
      */
-    private void sendAndSubscribe(LobbyInfoSetEvent snapshot) {
+    private void sendAndSubscribe(SentEvent message, LobbyInfoSetEvent snapshot) {
         snapshot.users().stream()
             .filter(UserInfo::self)
             .map(UserInfo::userId)
             .map(contextManager::getContextByUserId)
             .flatMap(Optional::stream)
             .forEach(context -> {
-                send(context, snapshot);
+                send(context, message);
                 contextManager.subscribe(snapshot.sessionId(), context.userId());
             });
     }
 
-    private void send(WebSocketContext context, WebSocketEvent event) {
+    private void send(WebSocketContext context, SentEvent message) {
         try {
-            context.send(event);
+            context.send(message);
         } catch (RuntimeException e) {
-            LOGGER.warn("Could not send {} to user {}", event.getClass().getSimpleName(), context.userId(), e);
+            LOGGER.warn("Could not send {} to user {}", message.event().getClass().getSimpleName(), context.userId(), e);
         }
     }
 

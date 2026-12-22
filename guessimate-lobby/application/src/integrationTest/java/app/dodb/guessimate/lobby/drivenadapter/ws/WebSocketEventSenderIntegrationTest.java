@@ -122,7 +122,7 @@ class WebSocketEventSenderIntegrationTest {
         var messages = ArgumentCaptor.forClass(TextMessage.class);
         verify(session, timeout(5000).times(2)).sendMessage(messages.capture());
         return messages.getAllValues().stream()
-            .map(message -> JsonPath.<String>read(message.getPayload(), "$.type"))
+            .map(message -> JsonPath.<String>read(message.getPayload(), "$.event.type"))
             .toList();
     }
 

@@ -12,7 +12,7 @@ const LAST_CHANCE = 3_000;
 const OPENING = 10_000;
 
 /** One connection at a time. A new one replaces the old one, which has no say from then on. */
-export class WebSocketConnection<Command extends WebsocketMessage<string, unknown>, Event extends WebsocketMessage<string, unknown>> {
+export class WebSocketConnection<Command extends WebsocketMessage<string, unknown>, Event> {
 
   private socket: WebSocket | undefined;
   private watch: number | undefined;

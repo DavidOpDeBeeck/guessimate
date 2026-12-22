@@ -54,7 +54,6 @@ The [SMD skill](../.claude/skills/smd/SKILL.md) says how to work with it. It des
 | `Get<Thing>Query` | `Find<Thing>Query` |
 | Flyway | [Liquibase](#database) |
 | `@Aggregate`, loaded from its events | `Lobby` and `Session` load from their view. Existing ones have no stored events, and a lobby has too many. |
-| Who acted is the `Principal` | It's the user ID in the command, which the server makes up per connection. |
 | Sending to others goes through durable delivery | `web_socket_sender` sends after the commit, in order. Whoever misses something gets the whole lobby on reconnecting. |
 
 The event store is off, because nothing reads from it. `smd.event-store.enabled` turns it on. It then stores every event
@@ -82,7 +81,12 @@ Commands for one lobby run one at a time on that lobby's own thread, so two peop
 
 A browser connects to `/ws/lobby/{sessionId}` once someone has chosen a seat or to watch. It first gets the whole lobby
 as `LobbyInfoSetEvent`, then every `WebSocketEvent` of that lobby. It sends a `WebSocketCommand`. Both carry their record's
-name in `type`. The server makes up the user's ID per connection, so nobody can act as someone else.
+name in `type`.
+
+Every event goes out as a `SentEvent`, which says who did it, such as
+`{"by": {"type": "PERSON", "userId": "…"}, "event": {"type": "DeckSetEvent", …}}`. `by` is the `Actor`, the principal of
+SMD: a person, or the server when a timer ends. A command doesn't say who sent it. The WebSocket handler does, with the
+ID the server made up for the connection, so nobody can act as someone else.
 
 Every 15 seconds the server removes who is no longer connected, and tells the rest that it's still there.
 

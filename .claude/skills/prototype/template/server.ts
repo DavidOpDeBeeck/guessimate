@@ -1,12 +1,13 @@
 // The server, invented and in the browser: it answers the app as the real one does, and a scene can make the others do things.
 import {HttpInterceptorFn, HttpResponse} from '@angular/common/http';
 import {delay, of} from 'rxjs';
-import {CardBack, Deck, Estimation, LobbyInfo, SessionWebSocketCommands, SessionWebSocketEvents, RoundTimer, Tabletop, Trick, UserInfo} from '../app/features/session/models/session.model';
+import {Actor, CardBack, Deck, Estimation, LobbyInfo, SentEvent, SessionWebSocketCommands, SessionWebSocketEvents, RoundTimer, Tabletop, Trick, UserInfo} from '../app/features/session/models/session.model';
 import {NO_REACTION, NOT_VOTED, voteOf} from '../app/features/session/models/votes';
 import {applyEvent} from '../app/features/session/services/lobby-events';
 import {Person, Scene} from './types';
 
 const YOU = 'you';
+const SERVER: Actor = {type: 'SERVER'};
 /** From everyone being in until the cards turn over. */
 const PAUSE = 3000;
 const SECONDS = {DISABLED: 0, FIVE_SECONDS: 5, TEN_SECONDS: 10, THIRTY_SECONDS: 30};
@@ -70,6 +71,7 @@ export class InventedServer {
   private stopped = false;
   private away = false;
   private timer = 0;
+  private actor: Actor = SERVER;
 
   constructor(readonly scene: Scene) {
     this.history = (scene.history ?? []).map(votes => this.estimation(votes));
@@ -94,25 +96,33 @@ export class InventedServer {
   }
 
   throws(name: string, card: string, trick: Trick = 'GLIDE') {
-    this.say({type: 'EstimateSetEvent', userId: idOf(name), estimate: card, trick});
-    this.count(true);
+    this.as(idOf(name), () => {
+      this.say({type: 'EstimateSetEvent', userId: idOf(name), estimate: card, trick});
+      this.count(true);
+    });
   }
 
   takesBack(name: string) {
-    this.clear(idOf(name));
-    this.count();
+    this.as(idOf(name), () => {
+      this.clear(idOf(name));
+      this.count();
+    });
   }
 
   comes(person: Person) {
     const {userId, username, cardBack} = user(person);
-    this.say({type: 'UserConnectedEvent', userId, username, cardBack});
-    this.say({type: 'UserRoleSetEvent', userId, role: person.watches ? 'OBSERVER' : 'ESTIMATOR'});
-    this.count();
+    this.as(userId, () => {
+      this.say({type: 'UserConnectedEvent', userId, username, cardBack});
+      this.say({type: 'UserRoleSetEvent', userId, role: person.watches ? 'OBSERVER' : 'ESTIMATOR'});
+      this.count();
+    });
   }
 
   leaves(name: string) {
-    this.say({type: 'UserDisconnectedEvent', userId: idOf(name)});
-    this.count();
+    this.as(idOf(name), () => {
+      this.say({type: 'UserDisconnectedEvent', userId: idOf(name)});
+      this.count();
+    });
   }
 
   reveal() {
@@ -146,7 +156,15 @@ export class InventedServer {
   say(event: SessionWebSocketEvents) {
     if (this.stopped) return;
     this.lobby = applyEvent(this.lobby, event);
-    this.socket?.onmessage?.({data: JSON.stringify(event)});
+    const message: SentEvent = {by: this.actor, event};
+    this.socket?.onmessage?.({data: JSON.stringify(message)});
+  }
+
+  /** What's said meanwhile is this person's doing. */
+  private as(userId: string, act: () => void) {
+    this.actor = {type: 'PERSON', userId};
+    act();
+    this.actor = SERVER;
   }
 
   // What the app asks
@@ -161,11 +179,15 @@ export class InventedServer {
       this.socket = socket;
       socket.readyState = 1;
       if (!this.lobby.users.some(user => user.self)) this.lobby.users.push({...user({name: username}, true), seat: {type: 'UNDECIDED'}});
-      this.say({type: 'LobbyInfoSetEvent', ...this.lobby});
+      this.as(YOU, () => this.say({type: 'LobbyInfoSetEvent', ...this.lobby}));
     });
   }
 
   receive(command: SessionWebSocketCommands) {
+    this.as(YOU, () => this.handle(command));
+  }
+
+  private handle(command: SessionWebSocketCommands) {
     const {configuration, users} = this.lobby;
     switch (command.type) {
       case 'SetEstimateCommand':

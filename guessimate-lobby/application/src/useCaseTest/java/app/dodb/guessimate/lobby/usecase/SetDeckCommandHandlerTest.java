@@ -88,6 +88,6 @@ class SetDeckCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     private void send(SetDeckCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
     }
 }

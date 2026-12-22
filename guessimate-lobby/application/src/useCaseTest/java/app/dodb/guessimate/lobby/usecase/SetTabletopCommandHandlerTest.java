@@ -60,6 +60,6 @@ class SetTabletopCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     private void send(SetTabletopCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
     }
 }

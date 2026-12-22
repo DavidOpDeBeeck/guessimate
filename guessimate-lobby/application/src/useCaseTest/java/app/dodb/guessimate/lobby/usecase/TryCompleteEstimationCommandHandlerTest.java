@@ -1,5 +1,6 @@
 package app.dodb.guessimate.lobby.usecase;
 
+import app.dodb.guessimate.lobby.api.Actor;
 import app.dodb.guessimate.lobby.api.command.ClearEstimateCommand;
 import app.dodb.guessimate.lobby.api.command.CompleteEstimationCommand;
 import app.dodb.guessimate.lobby.api.command.SetAutoRevealCommand;
@@ -125,7 +126,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
         );
         smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
 
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, new SetEstimateCommand(ESTIMATE_VALUE, GLIDE)));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, new SetEstimateCommand(ESTIMATE_VALUE, GLIDE)));
 
         assertThat(smd.getEvents())
             .containsExactly(
@@ -189,7 +190,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
             new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(2))
         );
 
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, new ClearEstimateCommand()));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, new ClearEstimateCommand()));
 
         assertThat(smd.getEvents())
             .containsExactly(new EstimateClearedEvent(SESSION_ID_VALUE, USER_ID_VALUE), new RevealCancelledEvent(SESSION_ID_VALUE));
@@ -206,7 +207,8 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
             new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(2))
         );
 
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, new SetUserRoleCommand(ESTIMATOR)));
+        smd.stubPrincipal(new Actor.Person(ANOTHER_USER_ID_VALUE));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, new SetUserRoleCommand(ESTIMATOR)));
 
         assertThat(smd.getEvents())
             .containsExactly(new UserRoleSetEvent(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, ESTIMATOR), new RevealCancelledEvent(SESSION_ID_VALUE));
@@ -222,7 +224,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
             new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(2))
         );
 
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, new SetAutoRevealCommand(false)));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, new SetAutoRevealCommand(false)));
 
         assertThat(smd.getEvents())
             .containsExactly(new AutoRevealDisabledEvent(SESSION_ID_VALUE), new RevealCancelledEvent(SESSION_ID_VALUE));
@@ -239,7 +241,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
             new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(2))
         );
 
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, new CompleteEstimationCommand()));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, new CompleteEstimationCommand()));
 
         assertThat(smd.getEvents())
             .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE)));

@@ -1,5 +1,6 @@
 package app.dodb.guessimate.lobby.usecase;
 
+import app.dodb.guessimate.lobby.api.Actor;
 import app.dodb.guessimate.lobby.api.command.SetTrickThrowsCommand;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
 import app.dodb.guessimate.lobby.api.command.CheckLobbyActivityCommand;
@@ -84,8 +85,8 @@ public class LobbyCommandHandler {
     }
 
     @CommandHandler
-    public void handle(ConnectUserToLobbyCommand command) {
-        var userId = new UserId(command.userId());
+    public void handle(ConnectUserToLobbyCommand command, Actor.Person person) {
+        var userId = new UserId(person.userId());
         var sessionId = new SessionId(command.sessionId());
         LobbyInfoSetEvent snapshot = doWithLobby(
             sessionId,
@@ -96,15 +97,15 @@ public class LobbyCommandHandler {
     }
 
     @CommandHandler
-    public void handle(DisconnectUserFromLobbyCommand command) {
-        var userId = new UserId(command.userId());
+    public void handle(DisconnectUserFromLobbyCommand command, Actor.Person person) {
+        var userId = new UserId(person.userId());
         var sessionId = new SessionId(command.sessionId());
         doWithLobby(sessionId, lobby -> lobby.disconnect(userId));
     }
 
     @CommandHandler
-    public void handle(UserActionCommand<?> command) {
-        var userId = new UserId(command.userId());
+    public void handle(UserActionCommand<?> command, Actor.Person person) {
+        var userId = new UserId(person.userId());
         var sessionId = new SessionId(command.sessionId());
         doWithLobby(sessionId, lobby -> {
             Instant now = timeProvider.now();

@@ -100,6 +100,6 @@ class SetReactionCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     private void send(SetReactionCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
     }
 }

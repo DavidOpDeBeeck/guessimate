@@ -1,5 +1,6 @@
 package app.dodb.guessimate.lobby.usecase;
 
+import app.dodb.guessimate.lobby.api.Actor;
 import app.dodb.guessimate.lobby.api.event.AutoJoin;
 import app.dodb.guessimate.lobby.api.event.LobbyConfiguration;
 import app.dodb.guessimate.lobby.api.event.LobbyEvent;
@@ -16,6 +17,7 @@ import java.time.Instant;
 import java.util.List;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.TABLETOP_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.TimerDuration.DISABLED;
 import static app.dodb.guessimate.lobby.usecase.LobbyTestConstants.SESSION_ID;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.aDeckTO;
@@ -33,6 +35,7 @@ public abstract class CommandHandlerTestBase {
     @BeforeEach
     void setUpBase() {
         smd.stubTimestamp(TIMESTAMP);
+        smd.stubPrincipal(new Actor.Person(USER_ID_VALUE));
     }
 
     protected void given(LobbyEvent... events) {
