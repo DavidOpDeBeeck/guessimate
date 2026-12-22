@@ -3,13 +3,19 @@ import {oneOf, Stage, TableAnimation} from './stage';
 
 /** By the names the server gives them (see `tabletop.json`), fetched only when a table has them. */
 const ANIMATIONS: Record<string, () => Promise<TableAnimation>> = {
+  'autumn-leaf': () => import('./autumn-leaf').then(({autumnLeaf}) => autumnLeaf),
+  'balls-collide': () => import('./lone-ball').then(({ballsCollide}) => ballsCollide),
   'billiards': () => import('./billiards').then(({billiards}) => billiards),
+  'cloth-ripple': () => import('./ripples').then(({clothRipple}) => clothRipple),
+  'dragonfly': () => import('./dragonfly').then(({dragonfly}) => dragonfly),
+  'dust': () => import('./dust').then(({dust}) => dust),
   'koi': () => import('./koi').then(({koi}) => koi),
   'koi-school': () => import('./koi').then(({koiSchool}) => koiSchool),
   'ladybird': () => import('./ladybird').then(({ladybird}) => ladybird),
   'ladybirds': () => import('./ladybird').then(({ladybirds}) => ladybirds),
-  'lamp': () => import('./lamp').then(({lamp}) => lamp),
-  'ripple': () => import('./ripple').then(({ripple}) => ripple),
+  'lone-ball': () => import('./lone-ball').then(({loneBall}) => loneBall),
+  'rain': () => import('./rain').then(({rain}) => rain),
+  'water-ripple': () => import('./ripples').then(({waterRipple}) => waterRipple),
   'window-light': () => import('./window-light').then(({windowLight}) => windowLight),
   'window-light-wide': () => import('./window-light').then(({windowLightWide}) => windowLightWide),
 };
@@ -26,7 +32,7 @@ const load = async (name: string | null) => {
 export type Animations = {
   /** Now and then the next one of these. */
   ambient?: () => TableAnimation;
-  /** On a stage with the seat it landed on. */
+  /** Yours, on a stage with your seat. */
   cardLanded?: TableAnimation;
   /** Everyone picked the same card. */
   consensus?: TableAnimation;

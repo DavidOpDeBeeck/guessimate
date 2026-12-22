@@ -3,9 +3,8 @@ import {CardBackDirective, cardBackLook} from '../../../shared/ui/card-back.dire
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {Trick} from '../../session/models/session.model';
 import {PlacematComponent} from '../../tabletops/components/placemat.component';
-import {TabletopAnimations} from '../../tabletops/services/tabletop-animations';
 import {TabletopStore} from '../../tabletops/services/tabletop.store';
-import {BARE, fitSeats, SEAT, Size, WITH_PLACEMATS} from '../fit';
+import {BARE, fitSeats, pilesWidth, SEAT, Size, WITH_PLACEMATS} from '../fit';
 import {airFrames, flightOf, Pose, RUSH, touchdown} from '../motion/flight';
 import {land} from '../motion/landing';
 import {Leave, leaveOf} from '../motion/leave';
@@ -97,7 +96,6 @@ export class FieldComponent {
   takenBack = output<void>();
 
   protected readonly table = inject(TableStore);
-  private readonly tabletopAnimations = inject(TabletopAnimations);
   private readonly tabletop = inject(TabletopStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
@@ -111,14 +109,20 @@ export class FieldComponent {
 
   protected readonly placemat = computed(() => this.tabletop.look()?.placemat);
   protected readonly size = signal<Size>({width: 0, height: 0});
-  protected readonly fit = computed(() => {
+  private readonly seats = computed(() => {
     const spacing = this.placemat() ? WITH_PLACEMATS : BARE;
     const {card, columns} = fitSeats(Math.max(1, this.table.players().length), this.size(), spacing);
     const above = card * spacing.above;
     const gap = spacing.gapX + card * spacing.beside;
     const width = columns * (card + SEAT.pad) + (columns - 1) * gap;
+    return {card, above, gap, width, withPlacemats: width + card * spacing.beside};
+  });
+  protected readonly fit = computed(() => {
+    const {card, above, gap, width} = this.seats();
     return `--card:${card}px;--pad:${SEAT.pad}px;--around:${above}px;max-width:${width + 1}px;column-gap:${gap}px;row-gap:${SEAT.gapY + above}px`;
   });
+  /** How much of the table's width the cards take, in its middle. */
+  readonly taken = computed(() => this.phase() === 'piles' ? pilesWidth(this.table.piles().map(pile => pile.cards.length), this.size()) : this.seats().withPlacemats);
 
   constructor() {
     const measure = () => this.size.set({width: this.host.clientWidth, height: this.host.clientHeight});
@@ -303,10 +307,7 @@ export class FieldComponent {
         endTwin?.();
         this.rushes.delete(rush);
       };
-      inAir.finished.then(() => {
-        landed();
-        this.tabletopAnimations.cardLanded(seat);
-      }, landed);
+      inAir.finished.then(landed, landed);
     }, {injector: this.injector});
   }
 

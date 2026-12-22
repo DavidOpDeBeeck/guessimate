@@ -11,7 +11,7 @@ const FIRST = [20_000, 60_000] as const;
 const NEXT = [60_000, 180_000] as const;
 const LATER = [5_000, 10_000] as const;
 
-/** Plays the animations of the table: now and then, for each person at their own moment, when a card lands and when everyone agrees. Between those nothing runs. */
+/** Plays the animations of the table: now and then, for each person at their own moment, when your own card lands and when everyone agrees. Between those nothing runs. */
 @Injectable()
 export class TabletopAnimations {
   private readonly table = inject(TableStore);
@@ -57,7 +57,7 @@ export class TabletopAnimations {
     this.host = host;
   }
 
-  /** A card has just landed on this seat. */
+  /** Your own card has just landed on your seat. */
   cardLanded(seat: HTMLElement) {
     this.play(this.current?.cardLanded, seat);
   }

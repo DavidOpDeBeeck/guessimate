@@ -3,7 +3,7 @@
   "placematText": null,
   "animations": {
     "ambient": ["ladybird"],
-    "cardLanded": null,
+    "cardLanded": "cloth-ripple",
     "consensus": "ladybirds"
   }
 }

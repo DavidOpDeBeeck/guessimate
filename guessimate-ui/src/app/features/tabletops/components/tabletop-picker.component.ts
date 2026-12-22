@@ -22,7 +22,7 @@ import {TabletopService} from '../services/tabletop.service';
           <svg viewBox="0 0 400 250" preserveAspectRatio="xMinYMid slice" aria-hidden="true" class="absolute inset-0 size-full">
             <image [attr.href]="look.surface" y="-370" width="1000" height="700" preserveAspectRatio="none"/>
             @if (look.overlay) {
-              <image [attr.href]="look.overlay" y="-370" width="1000" height="700" preserveAspectRatio="none"/>
+              <image [attr.href]="look.overlay" class="max-[56rem]:hidden" y="-370" width="1000" height="700" preserveAspectRatio="none"/>
             }
           </svg>
           <span appCardBack class="absolute top-1/2 left-1/2 aspect-[1/1.4] w-[17%] -translate-x-[95%] -translate-y-1/2 -rotate-6"></span>

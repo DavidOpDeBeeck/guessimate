@@ -23,7 +23,7 @@ export type Tabletop = {
   surface: Drawing;
   /** What a card goes on. `outline`: its edge, around a card of 100 by 140. `text`: what's on it is light, whatever the rest of the table has. */
   placemat: (Drawing & { outline: string; text: 'light' | null }) | null;
-  /** Lies over anything that moves on the table. */
+  /** Lies at the edge, over anything that moves, when the cards leave room for it. */
   overlay: Drawing | null;
   animations: TabletopAnimationNames;
 }

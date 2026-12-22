@@ -2,8 +2,8 @@
   "name": "Oak",
   "placematText": "light",
   "animations": {
-    "ambient": ["window-light"],
-    "cardLanded": null,
+    "ambient": ["window-light", "autumn-leaf"],
+    "cardLanded": "dust",
     "consensus": "window-light-wide"
   }
 }

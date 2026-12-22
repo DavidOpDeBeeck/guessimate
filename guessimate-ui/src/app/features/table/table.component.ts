@@ -25,7 +25,7 @@ import {TableStore} from './table.store';
     '[attr.data-ink]': 'tabletop.look()?.ink',
   },
   template: `
-    <app-tabletop/>
+    <app-tabletop [taken]="field.taken()"/>
     <main class="min-h-0 flex-1 overflow-y-auto">
       <!-- As wide as the window, so what flies is cut off at its real edge. What's on it is at most 100rem wide. -->
       <div data-felt class="relative flex h-full min-h-[29rem] flex-col overflow-clip px-[max(0px,calc(50%-50rem))]">

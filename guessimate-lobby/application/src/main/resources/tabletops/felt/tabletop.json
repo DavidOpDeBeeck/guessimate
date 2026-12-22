@@ -2,7 +2,7 @@
   "name": "Felt",
   "placematText": null,
   "animations": {
-    "ambient": ["lamp"],
+    "ambient": ["lone-ball", "balls-collide"],
     "cardLanded": null,
     "consensus": "billiards"
   }

@@ -71,7 +71,7 @@ class ClasspathTabletopRepositoryTest {
 
         assertThat(pond.placemat().text()).isEqualTo("light");
         assertThat(pond.overlay()).isNotNull();
-        assertThat(pond.animations()).isEqualTo(new AnimationsTO(List.of("koi"), "ripple", "koi-school"));
+        assertThat(pond.animations()).isEqualTo(new AnimationsTO(List.of("koi", "dragonfly", "rain"), "water-ripple", "koi-school"));
     }
 
     @Test

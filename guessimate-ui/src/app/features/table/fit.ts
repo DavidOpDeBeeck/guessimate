@@ -57,6 +57,14 @@ export function fitPiles(piles: PileShape[], field: Size): number {
   return PILE.min;
 }
 
+/** How wide the piles are together, by how many cards each has. The whole field when they wrap. */
+export function pilesWidth(counts: number[], field: Size): number {
+  const shapes = counts.map(cards => ({cards, big: cards === counts[0]}));
+  const card = fitPiles(shapes, field);
+  const row = shapes.reduce((width, pile) => width + pileSize(pile, card, field).column, 0) + (counts.length - 1) * pileRoom(field).gapX;
+  return Math.min(row, field.width);
+}
+
 function pilesHeight(piles: PileShape[], card: number, field: Size) {
   const room = pileRoom(field);
   const available = field.width;

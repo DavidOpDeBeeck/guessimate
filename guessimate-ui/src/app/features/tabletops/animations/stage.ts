@@ -23,6 +23,7 @@ export class Stage {
   readonly outline?: string;
   private readonly root = document.createElement('div');
   private readonly animations: Animation[] = [];
+  private readonly onMats: Element[] = [];
   /** Where there's something to read straight on the table. */
   private readonly texts: Box[];
 
@@ -63,13 +64,47 @@ export class Stage {
     return this.add(`width:1px;height:1px;transform-origin:0 0;${css}`, undefined, parent);
   }
 
-  play(element: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
+  play(element: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
     this.animations.push(element.animate(frames, {fill: 'both', ...options}));
+  }
+
+  /** Drawn on the placemat of this seat and under its card, which is 100 by 140 there. */
+  onMat(body: string): SVGSVGElement {
+    const mat = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    mat.setAttribute('viewBox', '-14 -14 128 168');
+    mat.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible';
+    mat.innerHTML = body;
+    this.placemat!.append(mat);
+    this.onMats.push(mat);
+    return mat;
+  }
+
+  private get placemat() {
+    return this.seat?.parentElement?.querySelector('app-placemat');
   }
 
   /** Something that lies on the table. */
   find(selector: string) {
     return this.host.closest('app-table')!.querySelector(selector);
+  }
+
+  private get taken(): Box[] {
+    return [...this.host.closest('app-table')!.querySelectorAll('app-placemat, [data-seat], [data-pile-card], h1, app-corner, app-watchers, app-dock')].map(element => this.boxOf(element)).filter(box => box.width);
+  }
+
+  /** An open spot to lie still on, this far from the cards and the text, or as far as there's room. `x`: only on this part of the width. */
+  free(room: number, x: readonly [number, number] = [0.05, 0.95]): Point {
+    const taken = this.taken;
+    const far = (at: Point) => Math.min(at.y - 8, this.height - at.y - 8, ...taken.map(box => Math.hypot(Math.max(box.x - at.x, 0, at.x - box.x - box.width), Math.max(box.y - at.y, 0, at.y - box.y - box.height))));
+    let best = {x: this.width / 2, y: this.height / 2};
+    let most = -1;
+    for (let i = 0; i < 260; i++) {
+      const at = {x: between(...x) * this.width, y: between(0.04, 0.96) * this.height};
+      const clear = Math.min(room, far(at));
+      if (clear > most) [best, most] = [at, clear];
+      if (most >= room) break;
+    }
+    return best;
   }
 
   /** The one that gets in the way of what's to read the least. */
@@ -90,6 +125,7 @@ export class Stage {
   async over() {
     await Promise.allSettled(this.animations.map(animation => animation.finished));
     this.root.remove();
+    this.onMats.forEach(mat => mat.remove());
   }
 
   /** Takes everything away. */
