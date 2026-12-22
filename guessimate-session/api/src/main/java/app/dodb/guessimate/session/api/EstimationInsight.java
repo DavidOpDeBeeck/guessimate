@@ -15,5 +15,6 @@ public enum EstimationInsight {
     NEIGHBOURS,
     GOOD_START,
     ON_FIRE,
-    TALKED_IT_OUT;
+    TALKED_IT_OUT,
+    QUICK_DRAW;
 }

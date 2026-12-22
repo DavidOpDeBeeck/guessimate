@@ -9,11 +9,15 @@ import app.dodb.smd.test.SMDTestExtension;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import static app.dodb.guessimate.session.api.EstimationInsight.CONSENSUS;
+import static app.dodb.guessimate.session.api.EstimationInsight.GOOD_START;
+import static app.dodb.guessimate.session.api.EstimationInsight.QUICK_DRAW;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ANOTHER_ESTIMATE_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
@@ -21,6 +25,7 @@ import static app.dodb.guessimate.session.api.SessionApiTestConstants.aDeckTO;
 import static app.dodb.guessimate.session.domain.SessionTestConstants.SESSION_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
 @UseCaseTest
 class AddEstimationCommandHandlerTest {
@@ -34,7 +39,7 @@ class AddEstimationCommandHandlerTest {
 
     @Test
     void givenNoSessionExists_whenAddEstimation_thenThrowException() {
-        assertThatThrownBy(() -> smd.send(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE))))
+        assertThatThrownBy(() -> smd.send(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), null)))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("No session found with id: session-id");
     }
@@ -44,9 +49,21 @@ class AddEstimationCommandHandlerTest {
         sessionRepository.stubSession(SESSION_ID, new Session(new SessionState(SESSION_ID, new HashSet<>())));
         smd.stubTimestamp(TIMESTAMP);
 
-        String estimationId = smd.send(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE, ANOTHER_ESTIMATE_VALUE)));
+        String estimationId = smd.send(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE, ANOTHER_ESTIMATE_VALUE), null));
 
         assertThat(smd.getEvents())
             .containsExactly(new EstimationAddedEvent(SESSION_ID_VALUE, estimationId, TIMESTAMP, aDeckTO(), List.of(ESTIMATE_VALUE, ANOTHER_ESTIMATE_VALUE), Set.of()));
+    }
+
+    @Test
+    void givenEveryoneVotedWithinThreeSeconds_whenAddEstimation_thenItIsAQuickDraw() {
+        sessionRepository.stubSession(SESSION_ID, new Session(new SessionState(SESSION_ID, new HashSet<>())));
+        smd.stubTimestamp(TIMESTAMP);
+
+        smd.send(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE, ESTIMATE_VALUE, ESTIMATE_VALUE), Duration.ofSeconds(2)));
+
+        assertThat(smd.getEvents())
+            .singleElement(type(EstimationAddedEvent.class))
+            .satisfies(event -> assertThat(event.insights()).contains(CONSENSUS, GOOD_START, QUICK_DRAW));
     }
 }

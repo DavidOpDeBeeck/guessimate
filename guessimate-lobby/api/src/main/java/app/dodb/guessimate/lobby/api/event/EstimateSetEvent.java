@@ -1,4 +1,6 @@
 package app.dodb.guessimate.lobby.api.event;
 
-public record EstimateSetEvent(String sessionId, String userId, String estimate, Trick trick) implements WebSocketEvent, LobbyEvent {
+import java.time.Instant;
+
+public record EstimateSetEvent(String sessionId, String userId, String estimate, Trick trick, Instant votedAt) implements WebSocketEvent, LobbyEvent {
 }

@@ -19,6 +19,7 @@ const INSIGHTS: { [insight in EstimationInsights]: InsightText } = {
   CONSENSUS_HOT_STREAK: {label: 'Hot streak', hint: 'At least three rounds of consensus in a row'},
   TALKED_IT_OUT: {label: 'Talked it out', hint: 'Everyone agreed, right after a round that was far apart'},
   FREQUENT_REVOTE: {label: 'Déjà vu', hint: 'The same votes as the round before'},
+  QUICK_DRAW: {label: 'Quick draw', hint: 'Everyone voted within three seconds of each other'},
 };
 
 /** About the votes themselves, the most telling first: the server sends insights without an order. */
@@ -28,7 +29,7 @@ const ABOUT_VOTES: EstimationInsights[] = [
 
 /** About the round among the others, the most telling first. A good start comes first, or a streak from days ago would hide it. */
 const ABOUT_SESSION: EstimationInsights[] = [
-  'GOOD_START', 'ON_FIRE', 'CONSENSUS_HOT_STREAK', 'TALKED_IT_OUT', 'FREQUENT_REVOTE',
+  'GOOD_START', 'ON_FIRE', 'CONSENSUS_HOT_STREAK', 'TALKED_IT_OUT', 'FREQUENT_REVOTE', 'QUICK_DRAW',
 ];
 
 /** One person can't agree with anyone, and without a most picked card nothing is far from it. The others already say that everyone agreed. */

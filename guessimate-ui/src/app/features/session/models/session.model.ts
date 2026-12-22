@@ -38,7 +38,7 @@ export type Estimation = {
 }
 
 export type EstimationInsights = "CONSENSUS" | "CONSENSUS_HOT_STREAK" | "SOLO_VOTE" | "HIGH_DISAGREEMENT" | "SPLIT_DECISION" | "OUTLIER_PRESENT" | "NEAR_CONSENSUS" | "FREQUENT_REVOTE" | "ALL_UNIQUE"
-  | "BIG_ONE" | "FREEBIE" | "NEIGHBOURS" | "GOOD_START" | "ON_FIRE" | "TALKED_IT_OUT";
+  | "BIG_ONE" | "FREEBIE" | "NEIGHBOURS" | "GOOD_START" | "ON_FIRE" | "TALKED_IT_OUT" | "QUICK_DRAW";
 
 export type LobbyConfiguration = {
   deck: Deck;
