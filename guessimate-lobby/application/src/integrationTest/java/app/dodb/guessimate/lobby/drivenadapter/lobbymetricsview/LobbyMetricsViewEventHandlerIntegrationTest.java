@@ -29,6 +29,7 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATING;
 import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATION_COMPLETED;
 import static app.dodb.guessimate.lobby.api.event.TimerDuration.THIRTY_SECONDS;
+import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
 import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
@@ -157,7 +158,7 @@ class LobbyMetricsViewEventHandlerIntegrationTest {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
         var lastActivityBefore = repository.findById(SESSION_ID_VALUE).orElseThrow().getLastActivity();
 
-        eventBus.publish(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE));
+        eventBus.publish(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 

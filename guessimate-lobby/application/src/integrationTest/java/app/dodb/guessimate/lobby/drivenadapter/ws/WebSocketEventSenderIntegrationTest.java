@@ -107,7 +107,7 @@ class WebSocketEventSenderIntegrationTest {
         var user = new UserInfo("new-user", USERNAME_VALUE, null, null, null, CARD_BACK_VALUE, true);
 
         eventPublisher.publish(new UserConnectedEvent(SESSION_ID_VALUE, user.userId(), user.username(), CARD_BACK_VALUE));
-        eventPublisher.publish(new LobbyInfoSetEvent(SESSION_ID_VALUE, null, null, ESTIMATING, List.of(user), null));
+        eventPublisher.publish(new LobbyInfoSetEvent(SESSION_ID_VALUE, null, null, ESTIMATING, List.of(user), null, null));
         eventPublisher.publish(new KeepAliveEvent(SESSION_ID_VALUE));
 
         assertThat(messageTypes(newSession)).containsExactly("LobbyInfoSetEvent", "KeepAliveEvent");

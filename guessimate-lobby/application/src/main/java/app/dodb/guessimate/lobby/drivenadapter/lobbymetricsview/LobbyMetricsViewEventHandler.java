@@ -12,6 +12,8 @@ import app.dodb.guessimate.lobby.api.event.LobbyCreatedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
@@ -88,6 +90,16 @@ public class LobbyMetricsViewEventHandler {
 
     @EventHandler
     public void on(TimerDurationSetEvent event) {
+        updateLastActivity(event.sessionId());
+    }
+
+    @EventHandler
+    public void on(TrickThrowsEnabledEvent event) {
+        updateLastActivity(event.sessionId());
+    }
+
+    @EventHandler
+    public void on(TrickThrowsDisabledEvent event) {
         updateLastActivity(event.sessionId());
     }
 

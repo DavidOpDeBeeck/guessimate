@@ -44,14 +44,17 @@ class FindLobbyInfoForUserQueryIntegrationTest {
     @Test
     void whenLobbyExists_thenReturnLobbyInfo() {
         Instant timerExpiresAt = Instant.now();
+        Instant revealAt = timerExpiresAt.plusSeconds(3);
         var lobbyView = new LobbyView(SESSION_ID_VALUE, new LobbyData.Builder()
             .deck(aDeckTO())
             .autoReveal(true)
             .autoJoinRole(ESTIMATOR)
             .timerDuration(FIVE_SECONDS)
             .reactionsEnabled(true)
+            .trickThrows(false)
             .previousEstimationId(ESTIMATION_ID_VALUE)
             .timerExpiresAt(timerExpiresAt)
+            .revealAt(revealAt)
             .status(LobbyStatus.ESTIMATING)
             .users(List.of(
                 new UserData(USER_ID_VALUE, USERNAME_VALUE, ESTIMATE_VALUE, THUMBS_UP, ESTIMATOR, CARD_BACK_VALUE),
@@ -64,14 +67,15 @@ class FindLobbyInfoForUserQueryIntegrationTest {
 
         assertThat(actual).contains(new LobbyInfo(
             SESSION_ID_VALUE,
-            new LobbyConfiguration(aDeckTO(), true, ESTIMATOR, FIVE_SECONDS, true),
+            new LobbyConfiguration(aDeckTO(), true, ESTIMATOR, FIVE_SECONDS, true, false),
             ESTIMATION_ID_VALUE,
             ESTIMATING,
             List.of(
                 new UserInfo(USER_ID_VALUE, USERNAME_VALUE, ESTIMATE_VALUE, THUMBS_UP, ESTIMATOR, CARD_BACK_VALUE, true),
                 new UserInfo(ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, null, null, null, CARD_BACK_VALUE, false)
             ),
-            timerExpiresAt.toString()
+            timerExpiresAt.toString(),
+            revealAt.toString()
         ));
     }
 

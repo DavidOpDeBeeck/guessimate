@@ -22,6 +22,10 @@ public sealed interface WebSocketEvent extends Event
     ReactionsEnabledEvent,
     ReactionSetEvent,
     ReactionClearedEvent,
+    TrickThrowsEnabledEvent,
+    TrickThrowsDisabledEvent,
+    RevealScheduledEvent,
+    RevealCancelledEvent,
     AutoJoinUpdatedEvent {
 
     String sessionId();

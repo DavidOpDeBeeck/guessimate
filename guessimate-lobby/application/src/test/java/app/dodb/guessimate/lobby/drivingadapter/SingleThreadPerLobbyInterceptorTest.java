@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
+import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,7 +32,7 @@ class SingleThreadPerLobbyInterceptorTest {
 
     @Test
     void handlesTimerOnSameThreadAsVotes() {
-        var voteThread = threadHandling(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, new SetEstimateCommand(ESTIMATE_VALUE)));
+        var voteThread = threadHandling(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, new SetEstimateCommand(ESTIMATE_VALUE, GLIDE)));
         var timerThread = threadHandling(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
 
         assertThat(voteThread).isNotSameAs(Thread.currentThread());

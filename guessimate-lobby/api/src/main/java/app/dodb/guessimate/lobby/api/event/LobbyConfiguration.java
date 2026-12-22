@@ -6,5 +6,6 @@ public record LobbyConfiguration(DeckTO deck,
                                  boolean autoReveal,
                                  UserRole autoJoinRole,
                                  TimerDuration timerDuration,
-                                 boolean reactionsEnabled) {
+                                 boolean reactionsEnabled,
+                                 boolean trickThrows) {
 }

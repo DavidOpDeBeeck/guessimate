@@ -4,6 +4,7 @@ import app.dodb.guessimate.lobby.IntegrationTest;
 import app.dodb.guessimate.lobby.api.event.LobbyStatus;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.domain.SessionId;
+import app.dodb.guessimate.lobby.domain.UserId;
 import app.dodb.guessimate.session.api.SessionApiTestConstants;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -43,6 +44,29 @@ class LobbyViewJpaRepositoryIntegrationTest {
         var actual = repository.findBySessionId(sessionId);
 
         assertThat(actual).isPresent();
+    }
+
+    @Test
+    void findBySessionId_whenSavedBeforeTrickThrows_hasThemEnabled() {
+        var sessionId = new SessionId(UUID.randomUUID().toString());
+        entityManager.persist(new LobbyView(sessionId.value(), new LobbyData.Builder()
+            .deck(SessionApiTestConstants.aDeckTO())
+            .autoReveal(false)
+            .timerDuration(TimerDuration.DISABLED)
+            .reactionsEnabled(false)
+            .status(LobbyStatus.ESTIMATING)
+            .users(new ArrayList<>())
+            .build()));
+        entityManager.flush();
+        entityManager.createNativeQuery("update lobby_view set data = cast(cast(data as jsonb) - 'trickThrows' as json) where session_id = :id")
+            .setParameter("id", sessionId.value())
+            .executeUpdate();
+        entityManager.clear();
+
+        var actual = repository.findBySessionId(sessionId);
+
+        assertThat(actual).isPresent();
+        assertThat(actual.get().snapshotFor(new UserId("anyone")).configuration().trickThrows()).isTrue();
     }
 
     @Test

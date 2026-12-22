@@ -45,7 +45,8 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
                     view.isAutoReveal(),
                     view.getAutoJoinRole().orElse(null),
                     view.getTimerDuration(),
-                    view.isReactionsEnabled()
+                    view.isReactionsEnabled(),
+                    view.isTrickThrows()
                 ),
                 view.getPreviousEstimationId().orElse(null),
                 view.getStatus(),
@@ -60,7 +61,8 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
                         user.getUserId().equals(query.userId())
                     ))
                     .toList(),
-                view.getTimerExpiresAt().map(Instant::toString).orElse(null)
+                view.getTimerExpiresAt().map(Instant::toString).orElse(null),
+                view.getRevealAt().map(Instant::toString).orElse(null)
             ));
     }
 
@@ -78,10 +80,13 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
             view.getAutoJoinRole().orElse(null),
             view.getTimerDuration(),
             view.isReactionsEnabled(),
+            view.isTrickThrows(),
             view.getPreviousEstimationId()
                 .map(EstimationId::new)
                 .orElse(null),
             view.getTimerExpiresAt()
+                .orElse(null),
+            view.getRevealAt()
                 .orElse(null),
             view.getStatus(),
             view.getUsers().stream()

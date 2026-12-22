@@ -1,5 +1,6 @@
 package app.dodb.guessimate.lobby.usecase;
 
+import app.dodb.guessimate.lobby.api.command.SetTrickThrowsCommand;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
 import app.dodb.guessimate.lobby.api.command.CheckLobbyActivityCommand;
 import app.dodb.guessimate.lobby.api.command.ClearEstimateCommand;
@@ -102,13 +103,14 @@ public class LobbyCommandHandler {
                 case SetUserRoleCommand(var role) -> lobby.setUserRole(userId, role);
                 case SetUsernameCommand(var username) -> limitUsername(username).ifPresent(name -> lobby.setUserName(userId, name));
                 case SetCardBackCommand(var cardBack) -> cardBackRepository.findById(cardBack).ifPresent(found -> lobby.setCardBack(userId, found.id()));
-                case SetEstimateCommand(var estimate) -> lobby.setEstimate(userId, estimate);
+                case SetEstimateCommand(var estimate, var trick) -> lobby.setEstimate(userId, estimate, trick, now);
                 case ClearEstimateCommand() -> lobby.clearEstimate(userId);
                 case SetDeckCommand(var name) -> queryGateway.send(new FindDeckByNameQuery(name)).ifPresent(lobby::setDeck);
                 case SetAutoRevealCommand(var enabled) -> lobby.setAutoReveal(enabled);
                 case SetAutoJoinCommand(var role) -> lobby.setAutoJoin(role);
                 case SetTimerDurationCommand(var timerDuration) -> lobby.setTimerDuration(timerDuration, now);
                 case SetReactionsEnabledCommand(var enabled) -> lobby.setReactionsEnabled(enabled);
+                case SetTrickThrowsCommand(var enabled) -> lobby.setTrickThrows(enabled);
                 case SetReactionCommand(var reaction) -> lobby.setReaction(userId, reaction);
                 case StartEstimationCommand() -> lobby.startEstimation(now);
                 case CompleteEstimationCommand() -> lobby.completeEstimation(commandGateway);
@@ -119,7 +121,8 @@ public class LobbyCommandHandler {
     @CommandHandler
     public void handle(TryCompleteEstimationCommand command) {
         var sessionId = new SessionId(command.sessionId());
-        doWithLobby(sessionId, lobby -> lobby.tryAutoCompleteEstimation(commandGateway));
+        doWithLobby(sessionId, _ -> {
+        });
     }
 
     @CommandHandler
@@ -135,7 +138,7 @@ public class LobbyCommandHandler {
     private <T> T doWithLobby(SessionId sessionId, Consumer<Lobby> consumer, Function<Lobby, T> resultProvider) {
         var lobby = lobbyRepository.findBySessionId(sessionId).orElseThrow();
         consumer.accept(lobby);
-        lobby.tryAutoCompleteEstimation(commandGateway);
+        lobby.tryAutoCompleteEstimation(commandGateway, timeProvider.now());
         T result = resultProvider.apply(lobby);
         lobby.consumeEvents().forEach(eventPublisher::publish);
         return result;

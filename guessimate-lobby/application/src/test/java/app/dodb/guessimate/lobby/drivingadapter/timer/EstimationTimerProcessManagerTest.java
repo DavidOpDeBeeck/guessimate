@@ -2,6 +2,7 @@ package app.dodb.guessimate.lobby.drivingadapter.timer;
 
 import app.dodb.guessimate.lobby.api.command.TryCompleteEstimationCommand;
 import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
+import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.smd.api.command.CommandGateway;
 import app.dodb.smd.api.metadata.Metadata;
 import app.dodb.smd.api.metadata.principal.SimplePrincipal;
@@ -43,5 +44,23 @@ class EstimationTimerProcessManagerTest {
         );
 
         assertThat(sender.get(5, SECONDS)).isNotSameAs(Thread.currentThread());
+    }
+
+    @Test
+    void sendsCommandWhenRevealIsDue() throws Exception {
+        var sentAt = new CompletableFuture<Instant>();
+        when(commandGateway.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE))).thenAnswer(_ -> {
+            sentAt.complete(Instant.now());
+            return null;
+        });
+        var now = Instant.now();
+        var revealAt = now.plusMillis(200);
+
+        new EstimationTimerProcessManager(commandGateway).on(
+            new RevealScheduledEvent(SESSION_ID_VALUE, revealAt),
+            new Metadata(SimplePrincipal.create(), now, null)
+        );
+
+        assertThat(sentAt.get(5, SECONDS)).isAfterOrEqualTo(revealAt);
     }
 }

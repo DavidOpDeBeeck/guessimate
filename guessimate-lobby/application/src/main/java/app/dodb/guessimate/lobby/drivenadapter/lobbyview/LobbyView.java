@@ -15,8 +15,12 @@ import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
+import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRole;
@@ -82,6 +86,22 @@ public class LobbyView implements Serializable {
     }
 
     void apply(ReactionsDisabledEvent event) {
+        this.data = data.apply(event);
+    }
+
+    void apply(TrickThrowsEnabledEvent event) {
+        this.data = data.apply(event);
+    }
+
+    void apply(TrickThrowsDisabledEvent event) {
+        this.data = data.apply(event);
+    }
+
+    void apply(RevealScheduledEvent event) {
+        this.data = data.apply(event);
+    }
+
+    void apply(RevealCancelledEvent event) {
         this.data = data.apply(event);
     }
 
@@ -153,12 +173,20 @@ public class LobbyView implements Serializable {
         return data.reactionsEnabled();
     }
 
+    public boolean isTrickThrows() {
+        return data.trickThrows();
+    }
+
     public Optional<String> getPreviousEstimationId() {
         return data.getPreviousEstimationId();
     }
 
     public Optional<Instant> getTimerExpiresAt() {
         return data.getTimerExpiresAt();
+    }
+
+    public Optional<Instant> getRevealAt() {
+        return data.getRevealAt();
     }
 
     public LobbyStatus getStatus() {

@@ -32,7 +32,7 @@ public abstract class CommandHandlerTestBase {
     }
 
     protected void given(LobbyEvent... events) {
-        var lobbyState = new LobbyState(SESSION_ID, aDeckTO(), false, null, DISABLED, false, null, null, ESTIMATING, new ArrayList<>());
+        var lobbyState = new LobbyState(SESSION_ID, aDeckTO(), false, null, DISABLED, false, false, null, null, null, ESTIMATING, new ArrayList<>());
         stream(events).forEach(lobbyState::apply);
         lobbyRepository.stubLobby(SESSION_ID, new Lobby(lobbyState));
     }

@@ -46,6 +46,7 @@ public class GuessimateLobbyDrivingAdapterConfiguration {
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetAutoRevealCommand.class, name = "SetAutoRevealCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetTimerDurationCommand.class, name = "SetTimerDurationCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetReactionsEnabledCommand.class, name = "SetReactionsEnabledCommand"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetTrickThrowsCommand.class, name = "SetTrickThrowsCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetReactionCommand.class, name = "SetReactionCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetAutoJoinCommand.class, name = "SetAutoJoinCommand")
     })
@@ -73,6 +74,10 @@ public class GuessimateLobbyDrivingAdapterConfiguration {
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent.class, name = "ReactionsEnabledEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.ReactionSetEvent.class, name = "ReactionSetEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.ReactionClearedEvent.class, name = "ReactionClearedEvent"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.TrickThrowsEnabledEvent.class, name = "TrickThrowsEnabledEvent"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent.class, name = "TrickThrowsDisabledEvent"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.RevealScheduledEvent.class, name = "RevealScheduledEvent"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.RevealCancelledEvent.class, name = "RevealCancelledEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent.class, name = "AutoJoinUpdatedEvent")
     })
     private interface WebSocketEventMixin {

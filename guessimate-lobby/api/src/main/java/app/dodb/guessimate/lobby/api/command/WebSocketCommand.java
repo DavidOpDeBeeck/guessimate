@@ -12,6 +12,7 @@ public sealed interface WebSocketCommand
     SetAutoRevealCommand,
     SetTimerDurationCommand,
     SetReactionsEnabledCommand,
+    SetTrickThrowsCommand,
     SetReactionCommand,
     SetAutoJoinCommand {
 }

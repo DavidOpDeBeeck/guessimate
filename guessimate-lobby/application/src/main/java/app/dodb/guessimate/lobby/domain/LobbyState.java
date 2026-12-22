@@ -17,8 +17,12 @@ import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
+import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRole;
@@ -43,8 +47,10 @@ public class LobbyState {
     private boolean autoReveal;
     private UserRole autoJoinRole;
     private boolean reactionsEnabled;
+    private boolean trickThrows;
     private TimerDuration timerDuration;
     private Instant timerExpiresAt;
+    private Instant revealAt;
     private EstimationId previousEstimationId;
     private LobbyStatus status;
     private final List<User> users;
@@ -55,8 +61,10 @@ public class LobbyState {
                       UserRole autoJoinRole,
                       TimerDuration timerDuration,
                       boolean reactionsEnabled,
+                      boolean trickThrows,
                       EstimationId previousEstimationId,
                       Instant timerExpiresAt,
+                      Instant revealAt,
                       LobbyStatus status,
                       List<User> users) {
         this.sessionId = requireNonNull(sessionId);
@@ -65,8 +73,10 @@ public class LobbyState {
         this.autoJoinRole = autoJoinRole;
         this.timerDuration = requireNonNull(timerDuration);
         this.reactionsEnabled = reactionsEnabled;
+        this.trickThrows = trickThrows;
         this.previousEstimationId = previousEstimationId;
         this.timerExpiresAt = timerExpiresAt;
+        this.revealAt = revealAt;
         this.status = requireNonNull(status);
         this.users = requireNonNull(users);
     }
@@ -112,6 +122,7 @@ public class LobbyState {
 
     void apply(EstimationCompletedEvent event) {
         status = ESTIMATION_COMPLETED;
+        revealAt = null;
         previousEstimationId = new EstimationId(event.estimationId());
     }
 
@@ -141,6 +152,22 @@ public class LobbyState {
 
     void apply(ReactionsDisabledEvent event) {
         reactionsEnabled = false;
+    }
+
+    void apply(TrickThrowsEnabledEvent event) {
+        trickThrows = true;
+    }
+
+    void apply(TrickThrowsDisabledEvent event) {
+        trickThrows = false;
+    }
+
+    void apply(RevealScheduledEvent event) {
+        revealAt = event.revealAt();
+    }
+
+    void apply(RevealCancelledEvent event) {
+        revealAt = null;
     }
 
     void apply(ReactionSetEvent event) {
@@ -179,6 +206,10 @@ public class LobbyState {
             case TimerDurationSetEvent e -> apply(e);
             case ReactionsEnabledEvent e -> apply(e);
             case ReactionsDisabledEvent e -> apply(e);
+            case TrickThrowsEnabledEvent e -> apply(e);
+            case TrickThrowsDisabledEvent e -> apply(e);
+            case RevealScheduledEvent e -> apply(e);
+            case RevealCancelledEvent e -> apply(e);
             case ReactionSetEvent e -> apply(e);
             case ReactionClearedEvent e -> apply(e);
             case KeepAliveEvent e -> apply(e);
@@ -226,6 +257,14 @@ public class LobbyState {
 
     public boolean isReactionsEnabled() {
         return reactionsEnabled;
+    }
+
+    public boolean isTrickThrows() {
+        return trickThrows;
+    }
+
+    public Optional<Instant> getRevealAt() {
+        return ofNullable(revealAt);
     }
 
     public Optional<Instant> getTimerExpiresAt() {

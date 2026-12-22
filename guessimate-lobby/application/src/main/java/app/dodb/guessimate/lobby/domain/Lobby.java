@@ -20,8 +20,13 @@ import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
+import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
+import app.dodb.guessimate.lobby.api.event.Trick;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserInfo;
@@ -34,6 +39,7 @@ import app.dodb.guessimate.session.api.deck.DeckTO;
 import app.dodb.smd.api.command.CommandGateway;
 import app.dodb.smd.api.event.Event;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,12 +47,18 @@ import java.util.Optional;
 
 import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATING;
 import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATION_COMPLETED;
+import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
 import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
 import static app.dodb.guessimate.lobby.api.event.UserRole.OBSERVER;
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Predicate.not;
 
 public class Lobby {
+
+    /**
+     * Between everyone being in and the reveal: time to see the last card land, or to take yours back.
+     */
+    static final Duration REVEAL_PAUSE = Duration.ofSeconds(3);
 
     private final LobbyState state;
     private final List<Event> events = new ArrayList<>();
@@ -63,6 +75,8 @@ public class Lobby {
             null,
             TimerDuration.DISABLED,
             true,
+            true,
+            null,
             null,
             null,
             ESTIMATING,
@@ -116,7 +130,7 @@ public class Lobby {
         record(new CardBackSetEvent(sessionId(), userId.value(), cardBack));
     }
 
-    public void setEstimate(UserId userId, String estimate) {
+    public void setEstimate(UserId userId, String estimate, Trick trick, Instant now) {
         if (state.getStatus() != ESTIMATING) {
             return;
         }
@@ -128,7 +142,10 @@ public class Lobby {
         if (user.hasEstimate(estimate)) {
             return;
         }
-        record(new EstimateSetEvent(sessionId(), userId.value(), estimate));
+        record(new EstimateSetEvent(sessionId(), userId.value(), estimate, state.isTrickThrows() && trick != null ? trick : GLIDE));
+        if (user.isEstimator() && state.getRevealAt().isPresent()) {
+            scheduleReveal(now);
+        }
     }
 
     public void clearAllEstimates() {
@@ -149,17 +166,36 @@ public class Lobby {
         record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().calculateExpiryTime(now).orElse(null)));
     }
 
-    public void tryAutoCompleteEstimation(CommandGateway commandGateway) {
+    public void tryAutoCompleteEstimation(CommandGateway commandGateway, Instant now) {
         if (state.getStatus() != ESTIMATING) {
             return;
         }
+
         boolean everyoneVoted = state.isAutoReveal() && state.allEstimatorsHaveVoted();
-        if (everyoneVoted || state.isTimerExpired()) {
+        var revealAt = state.getRevealAt();
+        if (everyoneVoted && revealAt.isPresent()) {
+            // The timer no longer matters: it would only cut the countdown short
+            if (!now.isBefore(revealAt.get())) {
+                completeEstimation(commandGateway);
+            }
+            return;
+        }
+        if (revealAt.isPresent()) {
+            record(new RevealCancelledEvent(sessionId()));
+        }
+
+        if (state.isTimerExpired()) {
             completeEstimation(commandGateway);
+            if (state.getStatus() == ESTIMATING) {
+                stopTimer();
+            }
+        } else if (everyoneVoted) {
+            scheduleReveal(now);
         }
-        if (state.getStatus() == ESTIMATING && state.isTimerExpired()) {
-            stopTimer();
-        }
+    }
+
+    private void scheduleReveal(Instant now) {
+        record(new RevealScheduledEvent(sessionId(), now.plus(REVEAL_PAUSE)));
     }
 
     /**
@@ -231,6 +267,15 @@ public class Lobby {
             : new ReactionsDisabledEvent(sessionId()));
     }
 
+    public void setTrickThrows(boolean enabled) {
+        if (state.isTrickThrows() == enabled) {
+            return;
+        }
+        record(enabled
+            ? new TrickThrowsEnabledEvent(sessionId())
+            : new TrickThrowsDisabledEvent(sessionId()));
+    }
+
     public void clearAllReactions() {
         state.getUserIds().forEach(this::clearReaction);
     }
@@ -286,7 +331,8 @@ public class Lobby {
                 state.isAutoReveal(),
                 state.getAutoJoinRole().orElse(null),
                 state.getTimerDuration(),
-                state.isReactionsEnabled()
+                state.isReactionsEnabled(),
+                state.isTrickThrows()
             ),
             state.getPreviousEstimationId()
                 .map(EstimationId::value)
@@ -304,6 +350,9 @@ public class Lobby {
                 ))
                 .toList(),
             state.getTimerExpiresAt()
+                .map(Instant::toString)
+                .orElse(null),
+            state.getRevealAt()
                 .map(Instant::toString)
                 .orElse(null)
         );
