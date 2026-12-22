@@ -84,6 +84,9 @@ const write = ({round, ids, scene, speed, size, dark}: Shows) =>
     <ng-template #side let-side>
       <span class="grid size-[18px] shrink-0 place-items-center rounded-full bg-(--ink) text-[10px] font-bold text-(--on-ink)">{{ side ? 'R' : 'L' }}</span>
     </ng-template>
+    <ng-template #recommended>
+      <span class="flex shrink-0 items-center gap-1.5 rounded-full bg-(--ready-bg) px-2 text-[12.5px] font-medium text-(--ready)"><span class="size-1.5 rounded-full bg-current"></span>recommended</span>
+    </ng-template>
     <ng-template #pick let-label="label" let-chosen="chosen" let-choices="choices" let-choose="choose">
       <!-- The browser's list, under a button that says what it picks -->
       <span class="relative flex h-[34px] min-w-0 flex-1 items-center gap-2 rounded-lg bg-(--soft) pr-7 pl-3 text-[13.5px] font-medium hover:bg-(--strong) has-focus-visible:outline-2">
@@ -170,7 +173,7 @@ const write = ({round, ids, scene, speed, size, dark}: Shows) =>
               <span class="flex items-center gap-2">
                 <span class="font-semibold">{{ option.id }}</span>
                 @if (option.id === round().recommended) {
-                  <span class="flex items-center gap-1.5 rounded-full bg-(--ready-bg) px-2 text-[12.5px] font-medium text-(--ready)"><span class="size-1.5 rounded-full bg-current"></span>recommended</span>
+                  <ng-container [ngTemplateOutlet]="recommended"/>
                 }
                 @if (two() && sideOf(option.id) >= 0) {
                   <span class="ml-auto"><ng-container [ngTemplateOutlet]="side" [ngTemplateOutletContext]="{$implicit: sideOf(option.id)}"/></span>
@@ -202,6 +205,7 @@ const write = ({round, ids, scene, speed, size, dark}: Shows) =>
           <div class="hidden min-h-11 shrink-0 items-center gap-2.5 border-b border-(--line) px-5 py-1.5 text-[13px] sm:flex">
             <span class="font-semibold">{{ id || '–' }}</span>
             <span class="min-w-0 flex-1 text-(--muted)">{{ noteOf(id) }}</span>
+            @if (id === round().recommended && !onlyOne()) { <ng-container [ngTemplateOutlet]="recommended"/> }
             @if (round().options.length > shows().ids.length) {
               <span class="flex shrink-0 text-lg leading-none">
                 <button type="button" class="icon" [attr.aria-label]="'Earlier option' + (two() ? side ? ' on the right' : ' on the left' : '')" (click)="step(side, -1)">‹</button>
