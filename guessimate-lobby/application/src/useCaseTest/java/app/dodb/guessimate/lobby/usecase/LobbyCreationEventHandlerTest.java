@@ -8,6 +8,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.aLobbyConfiguration;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.aDeckTO;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,6 +29,6 @@ class LobbyCreationEventHandlerTest {
         smd.send(new SessionCreatedEvent(SESSION_ID_VALUE));
 
         assertThat(smd.getEvents())
-            .containsExactly(new LobbyCreatedEvent(SESSION_ID_VALUE));
+            .containsExactly(new LobbyCreatedEvent(SESSION_ID_VALUE, aLobbyConfiguration()));
     }
 }

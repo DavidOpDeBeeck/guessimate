@@ -49,7 +49,7 @@ export class DockComponent {
     if (this.handAway()) return this.stickers.hint();
     if (this.table.iWatch()) return '';
     if (this.table.revealed()) return 'Waiting for the next round';
-    if (!this.table.myCard()) return 'Pick a card';
+    if (this.table.myVote().type === 'NOT_VOTED') return 'Pick a card';
     return this.table.votesRemaining() ? 'Waiting for the others' : 'Waiting for the reveal';
   });
 

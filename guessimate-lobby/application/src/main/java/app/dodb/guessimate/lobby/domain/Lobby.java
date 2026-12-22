@@ -1,10 +1,11 @@
 package app.dodb.guessimate.lobby.domain;
 
-
+import app.dodb.guessimate.lobby.api.event.AutoJoin;
 import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.CardBackSetEvent;
+import app.dodb.guessimate.lobby.api.event.Countdown;
 import app.dodb.guessimate.lobby.api.event.DeckSetEvent;
 import app.dodb.guessimate.lobby.api.event.Emoji;
 import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
@@ -16,12 +17,16 @@ import app.dodb.guessimate.lobby.api.event.LobbyConfiguration;
 import app.dodb.guessimate.lobby.api.event.LobbyCreatedEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
+import app.dodb.guessimate.lobby.api.event.Reaction;
 import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.Round;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
+import app.dodb.guessimate.lobby.api.event.Seat;
 import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
@@ -34,6 +39,7 @@ import app.dodb.guessimate.lobby.api.event.UserInfo;
 import app.dodb.guessimate.lobby.api.event.UserRole;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.lobby.api.event.UsernameSetEvent;
+import app.dodb.guessimate.lobby.api.event.Vote;
 import app.dodb.guessimate.session.api.deck.DeckTO;
 import app.dodb.smd.api.event.Event;
 
@@ -44,8 +50,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATING;
-import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATION_COMPLETED;
 import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
 import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
 import static app.dodb.guessimate.lobby.api.event.UserRole.OBSERVER;
@@ -66,28 +70,21 @@ public class Lobby {
         this.state = requireNonNull(state);
     }
 
-    public Lobby(SessionId sessionId, DeckTO deck) {
-        this(new LobbyState(
-            sessionId,
-            deck,
-            null,
-            true,
-            null,
-            TimerDuration.DISABLED,
-            true,
-            true,
-            null,
-            null,
-            null,
-            ESTIMATING,
-            new ArrayList<>()
-        ));
-        record(new LobbyCreatedEvent(sessionId.value()));
+    public Lobby(SessionId sessionId, DeckTO deck, String tabletop) {
+        var configuration = new LobbyConfiguration(deck, tabletop, true, AutoJoin.DISABLED, TimerDuration.DISABLED, true, true);
+        this(new LobbyState(sessionId, configuration, Round.fresh(), List.of()));
+        record(new LobbyCreatedEvent(sessionId.value(), configuration));
     }
 
     public void connect(UserId userId, String username, String cardBack) {
         record(new UserConnectedEvent(sessionId(), userId.value(), username, cardBack));
-        state.getAutoJoinRole().ifPresent(userRole -> setUserRole(userId, userRole));
+        switch (configuration().autoJoin()) {
+            case DISABLED -> {
+                // They choose for themselves
+            }
+            case ESTIMATOR -> setUserRole(userId, ESTIMATOR);
+            case OBSERVER -> setUserRole(userId, OBSERVER);
+        }
     }
 
     public void disconnect(UserId userId) {
@@ -96,54 +93,47 @@ public class Lobby {
     }
 
     public void setUserRole(UserId userId, UserRole role) {
-        var user = state.findUserBy(userId);
-        switch (role) {
-            case ESTIMATOR -> {
-                if (user.isEstimator()) {
-                    return;
-                }
-                record(new UserRoleSetEvent(sessionId(), userId.value(), ESTIMATOR));
-            }
-            case OBSERVER -> {
-                if (user.isObserver()) {
-                    return;
-                }
-                clearEstimate(userId);
-                record(new UserRoleSetEvent(sessionId(), user.userId().value(), OBSERVER));
-            }
+        var seat = state.findUserBy(userId).seat();
+        boolean hasRole = switch (role) {
+            case ESTIMATOR -> seat instanceof Seat.Playing;
+            case OBSERVER -> seat instanceof Seat.Watching;
+        };
+        if (hasRole) {
+            return;
         }
+        clearEstimate(userId);
+        record(new UserRoleSetEvent(sessionId(), userId.value(), role));
     }
 
     public void setUserName(UserId userId, String username) {
-        var user = state.findUserBy(userId);
-        if (user.hasUsername(username)) {
+        if (state.findUserBy(userId).username().equals(username)) {
             return;
         }
         record(new UsernameSetEvent(sessionId(), userId.value(), username));
     }
 
     public void setCardBack(UserId userId, String cardBack) {
-        var user = state.findUserBy(userId);
-        if (user.hasCardBack(cardBack)) {
+        if (state.findUserBy(userId).cardBack().equals(cardBack)) {
             return;
         }
         record(new CardBackSetEvent(sessionId(), userId.value(), cardBack));
     }
 
     public void setEstimate(UserId userId, String estimate, Trick trick, Instant now) {
-        if (state.getStatus() != ESTIMATING) {
+        if (!(state.getRound() instanceof Round.Voting(_, var countdown))) {
             return;
         }
-        if (!state.getDeck().contains(estimate)) {
+        if (!(state.findUserBy(userId).seat() instanceof Seat.Playing(var vote))) {
             return;
         }
-
-        var user = state.findUserBy(userId);
-        if (user.hasEstimate(estimate)) {
+        if (!configuration().deck().contains(estimate)) {
             return;
         }
-        record(new EstimateSetEvent(sessionId(), userId.value(), estimate, state.isTrickThrows() && trick != null ? trick : GLIDE, now));
-        if (user.isEstimator() && state.getRevealAt().isPresent()) {
+        if (vote instanceof Vote.Voted(var current, _) && current.equals(estimate)) {
+            return;
+        }
+        record(new EstimateSetEvent(sessionId(), userId.value(), estimate, configuration().trickThrows() ? trick : GLIDE, now));
+        if (countdown instanceof Countdown.Running) {
             scheduleReveal(now);
         }
     }
@@ -153,17 +143,15 @@ public class Lobby {
     }
 
     public void clearEstimate(UserId userId) {
-        var user = state.findUserBy(userId);
-        if (user.estimate().isEmpty()) {
-            return;
+        if (state.findUserBy(userId).seat() instanceof Seat.Playing(Vote.Voted _)) {
+            record(new EstimateClearedEvent(sessionId(), userId.value()));
         }
-        record(new EstimateClearedEvent(sessionId(), user.userId().value()));
     }
 
     public void startEstimation(Instant now) {
         clearAllEstimates();
         clearAllReactions();
-        record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().calculateExpiryTime(now).orElse(null)));
+        startTimer(now);
     }
 
     /**
@@ -171,28 +159,25 @@ public class Lobby {
      * estimation now.
      */
     public boolean checkReveal(Instant now) {
-        if (state.getStatus() != ESTIMATING) {
+        if (!(state.getRound() instanceof Round.Voting(var timer, var countdown))) {
             return false;
         }
-
-        boolean everyoneVoted = state.isAutoReveal() && state.allEstimatorsHaveVoted();
-        var revealAt = state.getRevealAt();
-        if (everyoneVoted && revealAt.isPresent()) {
-            // The timer no longer matters: it would only cut the countdown short
-            return !now.isBefore(revealAt.get());
-        }
-        if (revealAt.isPresent()) {
+        boolean everyoneIn = configuration().autoReveal() && state.everyoneVoted();
+        if (countdown instanceof Countdown.Running(var revealAt)) {
+            if (everyoneIn) {
+                // The timer no longer matters: it would only cut the countdown short
+                return !now.isBefore(revealAt);
+            }
             record(new RevealCancelledEvent(sessionId()));
         }
-
-        if (state.isTimerExpired(now)) {
-            if (votes().isEmpty()) {
+        if (timer instanceof RoundTimer.Running(var expiresAt) && !now.isBefore(expiresAt)) {
+            if (state.votes().isEmpty()) {
                 stopTimer();
                 return false;
             }
             return true;
         }
-        if (everyoneVoted) {
+        if (everyoneIn) {
             scheduleReveal(now);
         }
         return false;
@@ -202,29 +187,28 @@ public class Lobby {
         record(new RevealScheduledEvent(sessionId(), now.plus(REVEAL_PAUSE)));
     }
 
+    private void startTimer(Instant now) {
+        record(new EstimationStartedEvent(sessionId(), configuration().timerDuration().start(now)));
+    }
+
     /**
      * Nobody voted in time: the round stays open without a timer, until the next one starts it again.
      */
     private void stopTimer() {
-        record(new EstimationStartedEvent(sessionId(), null));
+        record(new EstimationStartedEvent(sessionId(), new RoundTimer.Off()));
     }
 
     /**
      * The cards on the table, or empty when there's nothing to reveal.
      */
     public Optional<Votes> votes() {
-        if (state.getStatus() != ESTIMATING) {
+        if (state.getRound() instanceof Round.Revealed || state.votes().isEmpty()) {
             return Optional.empty();
         }
-        List<String> estimates = state.getUsers().stream()
-            .filter(User::isEstimator)
-            .map(User::estimate)
-            .flatMap(Optional::stream)
+        var estimates = state.votes().stream()
+            .map(Vote.Voted::estimate)
             .toList();
-        if (estimates.isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.of(new Votes(state.getDeck(), estimates, state.votingTime()));
+        return Optional.of(new Votes(configuration().deck(), estimates, state.votingTime()));
     }
 
     public void completeEstimation(EstimationId estimationId, Votes votes) {
@@ -232,7 +216,7 @@ public class Lobby {
     }
 
     public void setDeck(DeckTO deck) {
-        if (state.getDeck().equals(deck)) {
+        if (configuration().deck().equals(deck)) {
             return;
         }
         clearAllEstimates();
@@ -240,21 +224,21 @@ public class Lobby {
     }
 
     public void setTabletop(String tabletop) {
-        if (state.hasTabletop(tabletop)) {
+        if (configuration().tabletop().equals(tabletop)) {
             return;
         }
         record(new TabletopSetEvent(sessionId(), tabletop));
     }
 
-    public void setAutoJoin(UserRole role) {
-        if (state.hasAutoJoinRole(role)) {
+    public void setAutoJoin(AutoJoin autoJoin) {
+        if (configuration().autoJoin() == autoJoin) {
             return;
         }
-        record(new AutoJoinUpdatedEvent(sessionId(), role));
+        record(new AutoJoinUpdatedEvent(sessionId(), autoJoin));
     }
 
     public void setAutoReveal(boolean enabled) {
-        if (state.isAutoReveal() == enabled) {
+        if (configuration().autoReveal() == enabled) {
             return;
         }
         record(enabled
@@ -263,17 +247,17 @@ public class Lobby {
     }
 
     public void setTimerDuration(TimerDuration duration, Instant now) {
-        if (state.getTimerDuration() == duration) {
+        if (configuration().timerDuration() == duration) {
             return;
         }
         record(new TimerDurationSetEvent(sessionId(), duration));
-        if (state.getStatus() == ESTIMATING) {
-            record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().calculateExpiryTime(now).orElse(null)));
+        if (state.getRound() instanceof Round.Voting) {
+            startTimer(now);
         }
     }
 
     public void setReactionsEnabled(boolean enabled) {
-        if (state.isReactionsEnabled() == enabled) {
+        if (configuration().reactionsEnabled() == enabled) {
             return;
         }
         record(enabled
@@ -282,7 +266,7 @@ public class Lobby {
     }
 
     public void setTrickThrows(boolean enabled) {
-        if (state.isTrickThrows() == enabled) {
+        if (configuration().trickThrows() == enabled) {
             return;
         }
         record(enabled
@@ -295,27 +279,23 @@ public class Lobby {
     }
 
     public void clearReaction(UserId userId) {
-        var user = state.findUserBy(userId);
-        if (user.reaction().isEmpty()) {
-            return;
+        if (state.findUserBy(userId).reaction() instanceof Reaction.Given) {
+            record(new ReactionClearedEvent(sessionId(), userId.value()));
         }
-        record(new ReactionClearedEvent(sessionId(), user.userId().value()));
     }
 
-    public void setReaction(UserId userId, Emoji reaction) {
-        if (!state.isReactionsEnabled() || state.getStatus() != ESTIMATION_COMPLETED) {
+    public void setReaction(UserId userId, Emoji emoji) {
+        if (!configuration().reactionsEnabled() || state.getRound() instanceof Round.Voting) {
             return;
         }
-
         var user = state.findUserBy(userId);
-        if (user.role().isEmpty()) {
+        if (user.seat() instanceof Seat.Undecided) {
             return;
         }
-
-        if (user.hasReaction(reaction)) {
+        if (user.reaction().equals(new Reaction.Given(emoji))) {
             record(new ReactionClearedEvent(sessionId(), userId.value()));
         } else {
-            record(new ReactionSetEvent(sessionId(), userId.value(), reaction));
+            record(new ReactionSetEvent(sessionId(), userId.value(), emoji));
         }
     }
 
@@ -341,37 +321,19 @@ public class Lobby {
 
     public LobbyInfoSetEvent snapshotFor(UserId currentUserId) {
         return new LobbyInfoSetEvent(
-            state.getSessionId().value(),
-            new LobbyConfiguration(
-                state.getDeck(),
-                state.getTabletop().orElse(null),
-                state.isAutoReveal(),
-                state.getAutoJoinRole().orElse(null),
-                state.getTimerDuration(),
-                state.isReactionsEnabled(),
-                state.isTrickThrows()
-            ),
-            state.getPreviousEstimationId()
-                .map(EstimationId::value)
-                .orElse(null),
-            state.getStatus(),
+            sessionId(),
+            configuration(),
+            state.getRound(),
             state.getUsers().stream()
                 .map(user -> new UserInfo(
                     user.userId().value(),
                     user.username(),
-                    user.estimate().orElse(null),
-                    user.reaction().orElse(null),
-                    user.role().orElse(null),
-                    user.cardBack().orElse(null),
+                    user.cardBack(),
+                    user.seat(),
+                    user.reaction(),
                     user.userId().equals(currentUserId)
                 ))
-                .toList(),
-            state.getTimerExpiresAt()
-                .map(Instant::toString)
-                .orElse(null),
-            state.getRevealAt()
-                .map(Instant::toString)
-                .orElse(null)
+                .toList()
         );
     }
 
@@ -382,5 +344,9 @@ public class Lobby {
 
     public String sessionId() {
         return state.getSessionId().value();
+    }
+
+    private LobbyConfiguration configuration() {
+        return state.getConfiguration();
     }
 }

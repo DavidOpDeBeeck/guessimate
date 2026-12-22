@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USER_ID_VALUE;
@@ -32,7 +33,7 @@ class CompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
 
     @BeforeEach
     void setUp() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Duration.ZERO), ESTIMATION_ID_VALUE);
+        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Optional.of(Duration.ZERO)), ESTIMATION_ID_VALUE);
     }
 
     @Test
@@ -53,7 +54,7 @@ class CompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
 
     @Test
     void whenEveryoneVoted_passesTimeBetweenFirstAndLastVoteOn() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE, ANOTHER_ESTIMATE_VALUE), Duration.ofSeconds(2)), ESTIMATION_ID_VALUE);
+        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE, ANOTHER_ESTIMATE_VALUE), Optional.of(Duration.ofSeconds(2))), ESTIMATION_ID_VALUE);
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
@@ -71,7 +72,7 @@ class CompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
 
     @Test
     void whenSomeoneDidNotVote_passesNoTimeOn() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), null), ESTIMATION_ID_VALUE);
+        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Optional.empty()), ESTIMATION_ID_VALUE);
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),

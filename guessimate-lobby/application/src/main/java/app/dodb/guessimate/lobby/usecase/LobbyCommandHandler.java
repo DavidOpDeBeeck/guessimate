@@ -117,7 +117,7 @@ public class LobbyCommandHandler {
                 case SetDeckCommand(var name) -> queryGateway.send(new FindDeckByNameQuery(name)).ifPresent(lobby::setDeck);
                 case SetTabletopCommand(var tabletop) -> tabletopRepository.findById(tabletop).ifPresent(found -> lobby.setTabletop(found.id()));
                 case SetAutoRevealCommand(var enabled) -> lobby.setAutoReveal(enabled);
-                case SetAutoJoinCommand(var role) -> lobby.setAutoJoin(role);
+                case SetAutoJoinCommand(var autoJoin) -> lobby.setAutoJoin(autoJoin);
                 case SetTimerDurationCommand(var timerDuration) -> lobby.setTimerDuration(timerDuration, now);
                 case SetReactionsEnabledCommand(var enabled) -> lobby.setReactionsEnabled(enabled);
                 case SetTrickThrowsCommand(var enabled) -> lobby.setTrickThrows(enabled);
@@ -166,7 +166,7 @@ public class LobbyCommandHandler {
      */
     private void completeEstimation(Lobby lobby) {
         lobby.votes().ifPresent(votes -> {
-            var estimationId = commandGateway.send(new AddEstimationCommand(lobby.sessionId(), votes.deck(), votes.estimates(), votes.votingTime().orElse(null)));
+            var estimationId = commandGateway.send(new AddEstimationCommand(lobby.sessionId(), votes.deck(), votes.estimates(), votes.votingTime()));
             lobby.completeEstimation(new EstimationId(estimationId), votes);
         });
     }

@@ -1,10 +1,10 @@
 import {firstName} from '../../shared/ui/looks';
-import {Pile, Player} from './table.store';
+import {hasVoted, Pile, Player} from './table.store';
 
 /** Who the table is still waiting on. */
 export function votingHeadline(players: Player[]): string {
   if (!players.length) return 'Nobody is estimating yet';
-  const waiting = players.filter(player => !player.card);
+  const waiting = players.filter(player => !hasVoted(player));
   if (!waiting.length) return 'Everyone’s in!';
   if (waiting.length > 3) return `Waiting on ${waiting.length} people`;
   const names = waiting.filter(player => !player.self).map(player => firstName(player.username));

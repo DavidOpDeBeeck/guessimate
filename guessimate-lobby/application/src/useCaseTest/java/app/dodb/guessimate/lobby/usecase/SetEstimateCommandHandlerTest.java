@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
@@ -38,13 +39,14 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
 
     @BeforeEach
     void setUp() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Duration.ZERO), ESTIMATION_ID_VALUE);
+        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Optional.of(Duration.ZERO)), ESTIMATION_ID_VALUE);
     }
 
     @Test
     void setsEstimate() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR)
         );
 
         send(new SetEstimateCommand(ESTIMATE_VALUE, GLIDE));
@@ -91,6 +93,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     void withTrickThrows_passesTrickOn() {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
             new TrickThrowsEnabledEvent(SESSION_ID_VALUE)
         );
 
@@ -104,6 +107,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     void withoutTrickThrows_everyThrowIsAGlide() {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
             new TrickThrowsDisabledEvent(SESSION_ID_VALUE)
         );
 
@@ -117,6 +121,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     void withoutTrick_isAGlide() {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
             new TrickThrowsEnabledEvent(SESSION_ID_VALUE)
         );
 
@@ -129,7 +134,8 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void whenEstimateNotInDeck() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR)
         );
 
         send(new SetEstimateCommand(ESTIMATE_NOT_IN_DECK_VALUE, GLIDE));
@@ -146,14 +152,25 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
 
         send(new SetEstimateCommand(ESTIMATE_VALUE, GLIDE));
 
-        assertThat(smd.getEvents())
-            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP));
+        assertThat(smd.getEvents()).isEmpty();
+    }
+
+    @Test
+    void beforeChoosingToPlay() {
+        given(
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
+        );
+
+        send(new SetEstimateCommand(ESTIMATE_VALUE, GLIDE));
+
+        assertThat(smd.getEvents()).isEmpty();
     }
 
     @Test
     void whenSameEstimate() {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
             new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP)
         );
 
@@ -166,6 +183,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     void afterClearingEstimate() {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
             new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
             new EstimateClearedEvent(SESSION_ID_VALUE, USER_ID_VALUE)
         );

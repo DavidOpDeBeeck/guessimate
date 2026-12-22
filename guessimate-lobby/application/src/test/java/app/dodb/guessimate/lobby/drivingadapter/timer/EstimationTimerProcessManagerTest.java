@@ -3,6 +3,7 @@ package app.dodb.guessimate.lobby.drivingadapter.timer;
 import app.dodb.guessimate.lobby.api.command.TryCompleteEstimationCommand;
 import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.smd.api.command.CommandGateway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,7 +38,7 @@ class EstimationTimerProcessManagerTest {
         });
 
         new EstimationTimerProcessManager(commandGateway).on(
-            new EstimationStartedEvent(SESSION_ID_VALUE, NOW.minusSeconds(1)),
+            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(NOW.minusSeconds(1))),
             NOW
         );
 

@@ -1,5 +1,14 @@
 package app.dodb.guessimate.lobby.api;
 
+import app.dodb.guessimate.lobby.api.event.AutoJoin;
+import app.dodb.guessimate.lobby.api.event.LobbyConfiguration;
+import app.dodb.guessimate.lobby.api.event.TimerDuration;
+
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_TABLETOP_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.TABLETOP_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.aLobbyConfiguration;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.aDeckTO;
+
 public class LobbyApiTestConstants {
 
     public static final String USER_ID_VALUE = "user-id";
@@ -10,4 +19,11 @@ public class LobbyApiTestConstants {
     public static final String ANOTHER_CARD_BACK_VALUE = "koi";
     public static final String TABLETOP_VALUE = "plain";
     public static final String ANOTHER_TABLETOP_VALUE = "oak";
+
+    /**
+     * What a new lobby starts with.
+     */
+    public static LobbyConfiguration aLobbyConfiguration() {
+        return new LobbyConfiguration(aDeckTO(), TABLETOP_VALUE, true, AutoJoin.DISABLED, TimerDuration.DISABLED, true, true);
+    }
 }

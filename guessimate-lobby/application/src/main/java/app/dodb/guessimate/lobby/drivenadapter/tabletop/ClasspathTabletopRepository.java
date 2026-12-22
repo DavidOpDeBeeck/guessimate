@@ -53,6 +53,11 @@ public class ClasspathTabletopRepository implements TabletopRepository {
     }
 
     @Override
+    public TabletopTO getDefault() {
+        return tabletops.getFirst();
+    }
+
+    @Override
     public Optional<String> findDrawing(String id, String drawing) {
         return ofNullable(drawings.get(id))
             .map(drawingsOfTabletop -> drawingsOfTabletop.get(drawing));

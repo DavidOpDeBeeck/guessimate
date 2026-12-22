@@ -28,7 +28,11 @@ In text people see, write about what they can do at the table, not about how it'
 - **Layers.** The domain doesn't depend on Spring, a gateway, the database or the browser. The
   [layers](docs/architecture.md#layers) are checked by a test.
 - **Modules.** A module reaches another only through the commands, queries and events in its `api`.
-- **Saved data.** Sessions and lobbies saved by an earlier version still load. Never edit a database changeset that is on
+- **Explicit state.** When something can be in different states, each is a case of its own, with only what belongs to
+  it: a sealed interface with a record per case in Java, a union of types in TypeScript, or an enum when the cases carry
+  nothing. Null, a missing field, an empty string or a flag never stands for a state. Handle every case, so a new one
+  doesn't compile until it's dealt with everywhere. `Optional` and null are only for something that isn't there.
+- **Saved data.** Sessions, lobbies and events saved by an earlier version still load. Never edit a database changeset that is on
   `master`, add [a new one](docs/architecture.md#database).
 - **Lobby state is saved.** Every command loads the lobby from `lobby_view`, so what isn't saved there is lost.
 - **Tests.** New behaviour on the server has a test of the [right kind](docs/development.md#tests). Don't write unit

@@ -2,8 +2,10 @@ package app.dodb.guessimate.lobby.drivenadapter.ws;
 
 import app.dodb.guessimate.lobby.IntegrationTest;
 import app.dodb.guessimate.lobby.api.event.KeepAliveEvent;
-import app.dodb.guessimate.lobby.api.event.LobbyConfiguration;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
+import app.dodb.guessimate.lobby.api.event.Reaction;
+import app.dodb.guessimate.lobby.api.event.Round;
+import app.dodb.guessimate.lobby.api.event.Seat;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserInfo;
 import app.dodb.guessimate.lobby.drivingadapter.ws.WebSocketContextManager;
@@ -28,11 +30,9 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USER_I
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
-import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATING;
-import static app.dodb.guessimate.lobby.api.event.TimerDuration.DISABLED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.aLobbyConfiguration;
 import static app.dodb.guessimate.lobby.drivingadapter.ws.WebSocketContext.SESSION_ID;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.aDeckTO;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.after;
@@ -107,10 +107,10 @@ class WebSocketEventSenderIntegrationTest {
     @Test
     void sendsSnapshotToConnectedUserOnly_andSubscribesThemToWhatFollows() throws Exception {
         var newSession = connect("new-user", false);
-        var user = new UserInfo("new-user", USERNAME_VALUE, null, null, null, CARD_BACK_VALUE, true);
+        var user = new UserInfo("new-user", USERNAME_VALUE, CARD_BACK_VALUE, new Seat.Undecided(), new Reaction.None(), true);
 
         eventPublisher.publish(new UserConnectedEvent(SESSION_ID_VALUE, user.userId(), user.username(), CARD_BACK_VALUE));
-        eventPublisher.publish(new LobbyInfoSetEvent(SESSION_ID_VALUE, new LobbyConfiguration(aDeckTO(), null, true, null, DISABLED, true, true), null, ESTIMATING, List.of(user), null, null));
+        eventPublisher.publish(new LobbyInfoSetEvent(SESSION_ID_VALUE, aLobbyConfiguration(), Round.fresh(), List.of(user)));
         eventPublisher.publish(new KeepAliveEvent(SESSION_ID_VALUE));
 
         assertThat(messageTypes(newSession)).containsExactly("LobbyInfoSetEvent", "KeepAliveEvent");

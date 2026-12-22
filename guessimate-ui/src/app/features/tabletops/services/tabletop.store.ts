@@ -16,8 +16,9 @@ export class TabletopStore {
   readonly look = computed(() => this.layers().at(-1)?.look);
 
   private readonly wanted = computed(() => {
-    const tabletop = this.tabletops.find(this.session.lobby()?.configuration.tabletop ?? null);
-    return tabletop && this.tabletops.lookOf(tabletop);
+    const lobby = this.session.lobby();
+    const tabletop = lobby && this.tabletops.find(lobby.configuration.tabletop);
+    return tabletop ? this.tabletops.lookOf(tabletop) : undefined;
   }, {equal: (a, b) => a?.surface === b?.surface});
   private count = 0;
 

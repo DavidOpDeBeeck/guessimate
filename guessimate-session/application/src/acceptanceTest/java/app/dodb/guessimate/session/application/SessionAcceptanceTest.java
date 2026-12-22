@@ -16,6 +16,7 @@ import org.springframework.web.client.RestClient;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static app.dodb.guessimate.session.api.EstimationInsight.CONSENSUS;
@@ -91,7 +92,7 @@ public class SessionAcceptanceTest {
 
         assertThat(createSessionResponse).isNotNull();
 
-        var estimationId = commandBus.send(new AddEstimationCommand(createSessionResponse.sessionId(), aDeckTO(), List.of(ESTIMATE_VALUE), null));
+        var estimationId = commandBus.send(new AddEstimationCommand(createSessionResponse.sessionId(), aDeckTO(), List.of(ESTIMATE_VALUE), Optional.empty()));
 
         var findEstimationsResponse = client.get()
             .uri("/sessions/{sessionId}/estimations", createSessionResponse.sessionId())
@@ -125,7 +126,7 @@ public class SessionAcceptanceTest {
 
         assertThat(createSessionResponse).isNotNull();
 
-        var estimationId = commandBus.send(new AddEstimationCommand(createSessionResponse.sessionId(), aDeckTO(), List.of(ESTIMATE_VALUE), null));
+        var estimationId = commandBus.send(new AddEstimationCommand(createSessionResponse.sessionId(), aDeckTO(), List.of(ESTIMATE_VALUE), Optional.empty()));
 
         var findEstimationResponse = client.get()
             .uri("/sessions/{sessionId}/estimations/{estimationId}", createSessionResponse.sessionId(), estimationId)

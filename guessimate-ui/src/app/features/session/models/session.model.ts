@@ -52,10 +52,9 @@ export type EstimationInsights = "CONSENSUS" | "CONSENSUS_HOT_STREAK" | "SOLO_VO
 
 export type LobbyConfiguration = {
   deck: Deck;
-  /** Null as long as nobody chose one. */
-  tabletop: string | null;
+  tabletop: string;
   autoReveal: boolean;
-  autoJoinRole: UserRole | null;
+  autoJoin: AutoJoin;
   timerDuration: TimerDuration;
   reactionsEnabled: boolean;
   trickThrows: boolean;
@@ -64,30 +63,40 @@ export type LobbyConfiguration = {
 export type LobbyInfo = {
   sessionId: string;
   configuration: LobbyConfiguration;
-  previousEstimationId: string;
-  status: SessionStatus;
+  round: Round;
   users: UserInfo[];
-  timerExpiresAt: string | null;
-  /** Everyone's in, and then the cards turn over by themselves. */
-  revealAt: string | null;
 }
 
-export type SessionStatus = "ESTIMATING" | "ESTIMATION_COMPLETED"
+/** Where the round stands. */
+export type Round = { type: 'VOTING'; timer: RoundTimer; countdown: Countdown } | { type: 'REVEALED'; estimationId: string };
+
+/** How long there is to vote. When it runs out, the cards are revealed. */
+export type RoundTimer = { type: 'OFF' } | { type: 'RUNNING'; expiresAt: string };
+
+/** Runs while everyone has voted. When it ends, the cards are revealed. */
+export type Countdown = { type: 'NOT_STARTED' } | { type: 'RUNNING'; revealAt: string };
 
 export type UserRole = "ESTIMATOR" | "OBSERVER"
+
+/** What you do when you come in. When it's off, you choose for yourself. */
+export type AutoJoin = 'DISABLED' | UserRole;
 
 export type UserInfo = {
   userId: string;
   username: string;
-  role: UserRole | null;
-  /** Null for who was here before there was a choice. */
-  cardBack: string | null;
+  cardBack: string;
+  seat: Seat;
+  reaction: Reaction;
   self: boolean;
-  estimate: string | null;
-  /** Only if you were there when it was thrown: the server doesn't keep it. */
-  trick?: Trick;
-  reaction: Emoji | null;
 }
+
+/** What someone does at the table. Undecided: just connected, and hasn't said yet. */
+export type Seat = { type: 'UNDECIDED' } | { type: 'WATCHING' } | { type: 'PLAYING'; vote: Vote };
+
+/** `trick`: only if you were there when it was thrown, as the server doesn't keep it. */
+export type Vote = { type: 'NOT_VOTED' } | { type: 'VOTED'; estimate: string; trick?: Trick };
+
+export type Reaction = { type: 'NONE' } | { type: 'GIVEN'; emoji: Emoji };
 
 export type SetUserRoleCommand = WebsocketMessage<'SetUserRoleCommand', { role: UserRole; }>;
 export type SetEstimateCommand = WebsocketMessage<'SetEstimateCommand', { estimate: string; trick: Trick; }>;
@@ -99,7 +108,7 @@ export type SetCardBackCommand = WebsocketMessage<'SetCardBackCommand', { cardBa
 export type SetDeckCommand = WebsocketMessage<'SetDeckCommand', { name: string; }>;
 export type SetTabletopCommand = WebsocketMessage<'SetTabletopCommand', { tabletop: string; }>;
 export type SetAutoRevealCommand = WebsocketMessage<'SetAutoRevealCommand', { enabled: boolean; }>;
-export type SetAutoJoinCommand = WebsocketMessage<'SetAutoJoinCommand', { role: UserRole | null; }>;
+export type SetAutoJoinCommand = WebsocketMessage<'SetAutoJoinCommand', { autoJoin: AutoJoin; }>;
 export type SetTimerDurationCommand = WebsocketMessage<'SetTimerDurationCommand', { timerDuration: TimerDuration; }>;
 export type SetReactionsEnabledCommand = WebsocketMessage<'SetReactionsEnabledCommand', { enabled: boolean; }>;
 export type SetTrickThrowsCommand = WebsocketMessage<'SetTrickThrowsCommand', { enabled: boolean; }>;
@@ -129,13 +138,13 @@ export type UsernameSetEvent = WebsocketMessage<'UsernameSetEvent', { userId: st
 export type CardBackSetEvent = WebsocketMessage<'CardBackSetEvent', { userId: string; cardBack: string; }>;
 export type EstimateSetEvent = WebsocketMessage<'EstimateSetEvent', { userId: string; estimate: string; trick: Trick; }>;
 export type EstimateClearedEvent = WebsocketMessage<'EstimateClearedEvent', { userId: string; }>;
-export type EstimationStartedEvent = WebsocketMessage<'EstimationStartedEvent', { timerExpiresAt: string | null }>;
+export type EstimationStartedEvent = WebsocketMessage<'EstimationStartedEvent', { timer: RoundTimer }>;
 export type EstimationCompletedEvent = WebsocketMessage<'EstimationCompletedEvent', { estimationId: string }>;
 export type DeckSetEvent = WebsocketMessage<'DeckSetEvent', { deck: Deck }>;
 export type TabletopSetEvent = WebsocketMessage<'TabletopSetEvent', { tabletop: string }>;
 export type AutoRevealEnabledEvent = WebsocketMessage<'AutoRevealEnabledEvent', { autoReveal: boolean }>;
 export type AutoRevealDisabledEvent = WebsocketMessage<'AutoRevealDisabledEvent', { autoReveal: boolean }>;
-export type AutoJoinUpdatedEvent = WebsocketMessage<'AutoJoinUpdatedEvent', { role: UserRole | null }>;
+export type AutoJoinUpdatedEvent = WebsocketMessage<'AutoJoinUpdatedEvent', { autoJoin: AutoJoin }>;
 export type TimerDurationSetEvent = WebsocketMessage<'TimerDurationSetEvent', { timerDuration: TimerDuration }>;
 export type ReactionsEnabledEvent = WebsocketMessage<'ReactionsEnabledEvent', {}>;
 export type ReactionsDisabledEvent = WebsocketMessage<'ReactionsDisabledEvent', {}>;

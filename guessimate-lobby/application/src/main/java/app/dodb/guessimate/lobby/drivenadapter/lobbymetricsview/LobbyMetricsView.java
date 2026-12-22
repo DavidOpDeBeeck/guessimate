@@ -2,7 +2,6 @@ package app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview;
 
 import app.dodb.guessimate.lobby.api.event.EstimationCompletedEvent;
 import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
-import app.dodb.guessimate.lobby.api.event.LobbyStatus;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
 import jakarta.persistence.Column;
@@ -15,8 +14,8 @@ import jakarta.persistence.Table;
 import java.io.Serializable;
 import java.time.Instant;
 
-import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATING;
-import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATION_COMPLETED;
+import static app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview.LobbyStatus.ESTIMATING;
+import static app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview.LobbyStatus.ESTIMATION_COMPLETED;
 import static java.util.Objects.requireNonNull;
 
 @Entity
@@ -34,7 +33,7 @@ public class LobbyMetricsView implements Serializable {
     private int connectedUserCount;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status")
+    @Column(name = "status", nullable = false)
     private LobbyStatus status;
 
     @Column(name = "last_activity")
@@ -51,6 +50,7 @@ public class LobbyMetricsView implements Serializable {
         this.createdAt = requireNonNull(createdAt);
         this.lastActivity = requireNonNull(createdAt);
         this.connectedUserCount = 0;
+        this.status = ESTIMATING;
         this.estimationsCompleted = 0;
     }
 
@@ -59,7 +59,7 @@ public class LobbyMetricsView implements Serializable {
         this.createdAt = requireNonNull(builder.createdAt);
         this.lastActivity = builder.lastActivity != null ? builder.lastActivity : builder.createdAt;
         this.connectedUserCount = builder.connectedUserCount;
-        this.status = builder.status;
+        this.status = requireNonNull(builder.status);
         this.estimationsCompleted = builder.estimationsCompleted;
     }
 
@@ -118,7 +118,7 @@ public class LobbyMetricsView implements Serializable {
         private Instant createdAt;
         private Instant lastActivity;
         private int connectedUserCount;
-        private LobbyStatus status;
+        private LobbyStatus status = ESTIMATING;
         private int estimationsCompleted;
 
         public Builder sessionId(String sessionId) {

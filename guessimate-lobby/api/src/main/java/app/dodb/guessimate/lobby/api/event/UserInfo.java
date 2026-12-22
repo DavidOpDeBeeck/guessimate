@@ -1,4 +1,14 @@
 package app.dodb.guessimate.lobby.api.event;
 
-public record UserInfo(String userId, String username, String estimate, Emoji reaction, UserRole role, String cardBack, boolean self) {
+import static java.util.Objects.requireNonNull;
+
+public record UserInfo(String userId, String username, String cardBack, Seat seat, Reaction reaction, boolean self) {
+
+    public UserInfo {
+        requireNonNull(userId);
+        requireNonNull(username);
+        requireNonNull(cardBack);
+        requireNonNull(seat);
+        requireNonNull(reaction);
+    }
 }

@@ -11,15 +11,12 @@ import java.util.List;
 
 public interface LobbyMetricsViewSpringRepository extends JpaRepository<LobbyMetricsView, String> {
 
-    /**
-     * A lobby has no status until its first estimation ends or is started again, and is choosing until then.
-     */
     @Query("""
         SELECT new app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview.LobbyMetricsViewJpaRepository$Totals(
             COUNT(CASE WHEN m.connectedUserCount > 0 THEN 1 END),
             COALESCE(SUM(m.connectedUserCount), 0L),
             COALESCE(SUM(m.estimationsCompleted), 0L),
-            COUNT(CASE WHEN m.connectedUserCount > 0 AND (m.status IS NULL OR m.status = 'ESTIMATING') THEN 1 END)
+            COUNT(CASE WHEN m.connectedUserCount > 0 AND m.status = 'ESTIMATING' THEN 1 END)
         ) FROM LobbyMetricsView m
         """)
     Totals findTotals();

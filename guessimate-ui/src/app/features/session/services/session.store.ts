@@ -9,6 +9,7 @@ import {CardBackService} from '../../card-backs/services/card-back.service';
 import {DebugService} from '../../debug/services/debug.service';
 import {TabletopService} from '../../tabletops/services/tabletop.service';
 import {
+  AutoJoin,
   Emoji,
   Estimation,
   LobbyInfo,
@@ -19,10 +20,15 @@ import {
   Trick,
   UserRole
 } from '../models/session.model';
+import {seatOf} from '../models/votes';
 import {applyEvent, withUser} from './lobby-events';
 
-/** Fetching the session, choosing how you join, getting in, in the lobby, and out of it because the connection dropped. */
-type Phase = 'loading' | 'choosing' | 'joining' | 'in' | 'out';
+/**
+ * `loading`: fetching the session. `unreachable`: the server doesn't answer, so whether the session exists isn't known.
+ * `choosing`: how you join. `joining`: the server hasn't let you in yet. `join-failed`: there was no connection, so you can choose again.
+ * `in`: in the lobby. `out`: out of it because the connection dropped.
+ */
+type Phase = 'loading' | 'unreachable' | 'choosing' | 'joining' | 'join-failed' | 'in' | 'out';
 
 @Injectable()
 export class SessionStore {
@@ -42,8 +48,10 @@ export class SessionStore {
   readonly cardBack = computed(() => this.lobby()?.users.find(user => user.self)?.cardBack ?? this.cardBackService.find(this.chosenCardBack())?.id ?? null);
 
   private readonly phase = signal<Phase>('loading');
+  /** The server can't be reached, so whether the session exists isn't known. */
+  readonly unreachable = computed(() => this.phase() === 'unreachable');
   /** The session exists and its history is in. */
-  readonly ready = computed(() => this.phase() !== 'loading');
+  readonly ready = computed(() => this.phase() !== 'loading' && !this.unreachable());
   /** You've said who you are, and you're in the lobby. */
   readonly joined = computed(() => this.phase() === 'in' || this.phase() === 'out');
   /** You were in the lobby and the connection dropped. */
@@ -51,9 +59,7 @@ export class SessionStore {
   /** You've chosen, and the server hasn't let you in yet. */
   readonly joining = computed(() => this.phase() === 'joining');
   /** The last time you chose, there was no connection. */
-  readonly joinFailed = signal(false);
-  /** The server can't be reached, so whether the session exists isn't known. */
-  readonly unreachable = signal(false);
+  readonly joinFailed = computed(() => this.phase() === 'join-failed');
 
   /** The tries to get the session, or to get back into the lobby. */
   readonly retry = new Retry(() => this.ready() ? this.connect() : this.load());
@@ -93,17 +99,14 @@ export class SessionStore {
     this.phase.set('loading');
     this.lobby.set(null);
     this.estimations.set([]);
-    this.joinFailed.set(false);
-    this.unreachable.set(false);
     this.load();
   }
 
   /** Only now do the others see you. Without a name the server picks an animal. */
   join(username: string, role: UserRole): void {
-    if (this.phase() !== 'choosing') return;
+    if (this.phase() !== 'choosing' && !this.joinFailed()) return;
     this.chosen = {username: username.trim(), role};
     if (this.chosen.username) localStorage.setItem('username', this.chosen.username);
-    this.joinFailed.set(false);
     this.phase.set('joining');
     this.connect();
   }
@@ -160,8 +163,8 @@ export class SessionStore {
     this.send({type: 'SetAutoRevealCommand', enabled});
   }
 
-  setAutoJoin(role: UserRole | null): void {
-    this.send({type: 'SetAutoJoinCommand', role});
+  setAutoJoin(autoJoin: AutoJoin): void {
+    this.send({type: 'SetAutoJoinCommand', autoJoin});
   }
 
   setTimerDuration(timerDuration: TimerDuration): void {
@@ -190,7 +193,6 @@ export class SessionStore {
     ]).pipe(timeout(10_000)).subscribe({
       next: ([, estimations]) => {
         this.retry.stop();
-        this.unreachable.set(false);
         this.estimations.set(estimations);
         this.phase.set('choosing');
       },
@@ -199,7 +201,7 @@ export class SessionStore {
           this.router.navigateByUrl('/', {replaceUrl: true});
           return;
         }
-        this.unreachable.set(true);
+        this.phase.set('unreachable');
         this.retry.failed();
       }
     });
@@ -234,7 +236,7 @@ export class SessionStore {
     const self = lobby.users.find(user => user.self);
     if (this.phase() === 'joining' && self) {
       // The table may have given you a role by itself, but what you chose wins
-      lobby = withUser(lobby, self.userId, {role: this.chosen.role});
+      lobby = withUser(lobby, self.userId, {seat: seatOf(this.chosen.role)});
       this.setUserRole(this.chosen.role);
     }
     this.retry.stop();
@@ -245,8 +247,7 @@ export class SessionStore {
   private lost(silent: boolean): void {
     const phase = this.phase();
     if (phase === 'joining') {
-      this.joinFailed.set(true);
-      this.phase.set('choosing');
+      this.phase.set('join-failed');
       return;
     }
     this.phase.set('out');

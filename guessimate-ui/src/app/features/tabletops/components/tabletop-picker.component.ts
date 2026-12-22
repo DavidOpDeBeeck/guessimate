@@ -31,8 +31,7 @@ import {TabletopService} from '../services/tabletop.service';
   `
 })
 export class TabletopPickerComponent {
-  /** Null as long as nobody chose one. */
-  readonly current = input.required<string | null>();
+  readonly current = input.required<string>();
   readonly changed = output<string>();
 
   protected readonly service = inject(TabletopService);

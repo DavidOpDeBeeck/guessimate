@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -49,6 +50,6 @@ class QuickDrawEstimationInsightResolverTest {
     }
 
     private static Estimation aRoundIn(Duration votingTime, String... votes) {
-        return new Estimation(randomEstimationId(), Instant.now(), Stream.of(votes).map(Estimate::new).toList(), modifiedFibonacci(), votingTime);
+        return new Estimation(randomEstimationId(), Instant.now(), Stream.of(votes).map(Estimate::new).toList(), modifiedFibonacci(), Optional.ofNullable(votingTime));
     }
 }

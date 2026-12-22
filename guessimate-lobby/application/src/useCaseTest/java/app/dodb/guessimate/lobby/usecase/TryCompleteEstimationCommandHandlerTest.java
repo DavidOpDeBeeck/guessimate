@@ -15,6 +15,7 @@ import app.dodb.guessimate.lobby.api.event.EstimationCompletedEvent;
 import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.session.api.command.AddEstimationCommand;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USER_ID_VALUE;
@@ -67,12 +69,12 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
 
     @Test
     void whenEveryoneVotedAndTimerExpired_completesOnce() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Duration.ZERO), ESTIMATION_ID_VALUE);
+        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Optional.of(Duration.ZERO)), ESTIMATION_ID_VALUE);
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new AutoRevealEnabledEvent(SESSION_ID_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimationStartedEvent(SESSION_ID_VALUE, TIMESTAMP.minusSeconds(1)),
+            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.minusSeconds(1))),
             new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP)
         );
 
@@ -84,13 +86,13 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
 
     @Test
     void whenTimerExpiredWithEstimates_completes() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), null), ESTIMATION_ID_VALUE);
+        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Optional.empty()), ESTIMATION_ID_VALUE);
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
             new UserConnectedEvent(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, ESTIMATOR),
-            new EstimationStartedEvent(SESSION_ID_VALUE, TIMESTAMP.minusSeconds(1)),
+            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.minusSeconds(1))),
             new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP)
         );
 
@@ -105,13 +107,13 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimationStartedEvent(SESSION_ID_VALUE, TIMESTAMP.minusSeconds(1))
+            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.minusSeconds(1)))
         );
 
         smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimationStartedEvent(SESSION_ID_VALUE, null));
+            .containsExactly(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
     }
 
     @Test
@@ -119,7 +121,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimationStartedEvent(SESSION_ID_VALUE, TIMESTAMP.minusSeconds(1))
+            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.minusSeconds(1)))
         );
         smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
 
@@ -127,7 +129,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
 
         assertThat(smd.getEvents())
             .containsExactly(
-                new EstimationStartedEvent(SESSION_ID_VALUE, null),
+                new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()),
                 new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP));
     }
 
@@ -136,7 +138,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimationStartedEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(30))
+            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.plusSeconds(30)))
         );
 
         smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
@@ -146,7 +148,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
 
     @Test
     void whenRevealIsDue_completes() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Duration.ZERO), ESTIMATION_ID_VALUE);
+        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Optional.of(Duration.ZERO)), ESTIMATION_ID_VALUE);
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new AutoRevealEnabledEvent(SESSION_ID_VALUE),
@@ -167,7 +169,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new AutoRevealEnabledEvent(SESSION_ID_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimationStartedEvent(SESSION_ID_VALUE, TIMESTAMP.minusSeconds(1)),
+            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.minusSeconds(1))),
             new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
             new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(2))
         );
@@ -228,7 +230,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
 
     @Test
     void whenRevealedByHand_completesAtOnce() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Duration.ZERO), ESTIMATION_ID_VALUE);
+        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Optional.of(Duration.ZERO)), ESTIMATION_ID_VALUE);
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new AutoRevealEnabledEvent(SESSION_ID_VALUE),

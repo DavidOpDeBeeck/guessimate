@@ -8,28 +8,13 @@ import static java.util.Objects.requireNonNull;
 
 public record LobbyInfoSetEvent(@SubjectId("lobby") String sessionId,
                                 LobbyConfiguration configuration,
-                                String previousEstimationId,
-                                LobbyStatus status,
-                                List<UserInfo> users,
-                                String timerExpiresAt,
-                                String revealAt) implements WebSocketEvent {
+                                Round round,
+                                List<UserInfo> users) implements WebSocketEvent {
 
     public LobbyInfoSetEvent {
         requireNonNull(sessionId);
         requireNonNull(configuration);
-        requireNonNull(status);
+        requireNonNull(round);
         users = List.copyOf(users);
-    }
-
-    public static LobbyInfoSetEvent from(LobbyInfo lobbyInfo) {
-        return new LobbyInfoSetEvent(
-            lobbyInfo.sessionId(),
-            lobbyInfo.configuration(),
-            lobbyInfo.previousEstimationId(),
-            lobbyInfo.status(),
-            lobbyInfo.users(),
-            lobbyInfo.timerExpiresAt(),
-            lobbyInfo.revealAt()
-        );
     }
 }

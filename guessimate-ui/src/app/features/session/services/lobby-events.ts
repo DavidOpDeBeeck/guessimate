@@ -1,4 +1,5 @@
-import {LobbyConfiguration, LobbyInfo, SessionWebSocketEvents, UserInfo} from '../models/session.model';
+import {Countdown, LobbyConfiguration, LobbyInfo, SessionWebSocketEvents, UserInfo, Vote} from '../models/session.model';
+import {NO_REACTION, NOT_VOTED, seatOf} from '../models/votes';
 
 /** The lobby after an event. */
 export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): LobbyInfo {
@@ -8,32 +9,33 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'UserConnectedEvent':
       return {
         ...lobby,
-        users: [...lobby.users, {userId: event.userId, username: event.username, role: null, cardBack: event.cardBack, self: false, estimate: null, reaction: null}]
+        users: [...lobby.users, {userId: event.userId, username: event.username, cardBack: event.cardBack, seat: {type: 'UNDECIDED'}, reaction: NO_REACTION, self: false}]
       };
     case 'UserDisconnectedEvent':
       return {...lobby, users: lobby.users.filter(user => user.userId !== event.userId)};
     case 'UserRoleSetEvent':
-      return withUser(lobby, event.userId, {role: event.role});
+      return withUser(lobby, event.userId, {seat: seatOf(event.role)});
     case 'UsernameSetEvent':
       return withUser(lobby, event.userId, {username: event.username});
     case 'CardBackSetEvent':
       return withUser(lobby, event.userId, {cardBack: event.cardBack});
     case 'EstimateSetEvent':
-      return withUser(lobby, event.userId, {estimate: event.estimate, trick: event.trick});
+      return withVote(lobby, event.userId, {type: 'VOTED', estimate: event.estimate, trick: event.trick});
     case 'EstimateClearedEvent':
-      return withUser(lobby, event.userId, {estimate: null});
+      return withVote(lobby, event.userId, NOT_VOTED);
     case 'ReactionSetEvent':
-      return withUser(lobby, event.userId, {reaction: event.emoji});
+      return withUser(lobby, event.userId, {reaction: {type: 'GIVEN', emoji: event.emoji}});
     case 'ReactionClearedEvent':
-      return withUser(lobby, event.userId, {reaction: null});
+      return withUser(lobby, event.userId, {reaction: NO_REACTION});
     case 'EstimationStartedEvent':
-      return {...lobby, status: 'ESTIMATING', timerExpiresAt: event.timerExpiresAt};
+      // The same round can also get another timer. That doesn't stop a countdown.
+      return {...lobby, round: {type: 'VOTING', timer: event.timer, countdown: lobby.round.type === 'VOTING' ? lobby.round.countdown : {type: 'NOT_STARTED'}}};
     case 'EstimationCompletedEvent':
-      return {...lobby, status: 'ESTIMATION_COMPLETED', revealAt: null, previousEstimationId: event.estimationId};
+      return {...lobby, round: {type: 'REVEALED', estimationId: event.estimationId}};
     case 'RevealScheduledEvent':
-      return {...lobby, revealAt: event.revealAt};
+      return withCountdown(lobby, {type: 'RUNNING', revealAt: event.revealAt});
     case 'RevealCancelledEvent':
-      return {...lobby, revealAt: null};
+      return withCountdown(lobby, {type: 'NOT_STARTED'});
     case 'DeckSetEvent':
       return withConfiguration(lobby, {deck: event.deck});
     case 'TabletopSetEvent':
@@ -43,7 +45,7 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'AutoRevealDisabledEvent':
       return withConfiguration(lobby, {autoReveal: false});
     case 'AutoJoinUpdatedEvent':
-      return withConfiguration(lobby, {autoJoinRole: event.role});
+      return withConfiguration(lobby, {autoJoin: event.autoJoin});
     case 'TimerDurationSetEvent':
       return withConfiguration(lobby, {timerDuration: event.timerDuration});
     case 'ReactionsEnabledEvent':
@@ -54,7 +56,11 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
       return withConfiguration(lobby, {trickThrows: true});
     case 'TrickThrowsDisabledEvent':
       return withConfiguration(lobby, {trickThrows: false});
+    case 'KeepAliveEvent':
+      return lobby;
     default:
+      // After an update the server can say something this page doesn't know yet
+      event satisfies never;
       return lobby;
   }
 }
@@ -63,6 +69,16 @@ export const withUser = (lobby: LobbyInfo, userId: string, change: Partial<UserI
   ...lobby,
   users: lobby.users.map(user => user.userId === userId ? {...user, ...change} : user)
 });
+
+/** Only who plays has a vote. */
+const withVote = (lobby: LobbyInfo, userId: string, vote: Vote): LobbyInfo => ({
+  ...lobby,
+  users: lobby.users.map(user => user.userId === userId && user.seat.type === 'PLAYING' ? {...user, seat: {...user.seat, vote}} : user)
+});
+
+/** Only while there's voting. */
+const withCountdown = (lobby: LobbyInfo, countdown: Countdown): LobbyInfo =>
+  lobby.round.type === 'VOTING' ? {...lobby, round: {...lobby.round, countdown}} : lobby;
 
 const withConfiguration = (lobby: LobbyInfo, change: Partial<LobbyConfiguration>): LobbyInfo => ({
   ...lobby,

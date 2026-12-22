@@ -1,7 +1,8 @@
 import {afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, output, signal, untracked} from '@angular/core';
 import {CardBackDirective, cardBackLook} from '../../../shared/ui/card-back.directive';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
-import {Trick} from '../../session/models/session.model';
+import {Trick, Vote} from '../../session/models/session.model';
+import {isVoteFor, voteOf} from '../../session/models/votes';
 import {PlacematComponent} from '../../tabletops/components/placemat.component';
 import {TabletopStore} from '../../tabletops/services/tabletop.store';
 import {BARE, fitSeats, pilesWidth, SEAT, Size, WITH_PLACEMATS} from '../fit';
@@ -9,7 +10,7 @@ import {airFrames, flightOf, Pose, RUSH, touchdown} from '../motion/flight';
 import {land} from '../motion/landing';
 import {Leave, leaveOf} from '../motion/leave';
 import {trail} from '../motion/trail';
-import {Player, TableStore} from '../table.store';
+import {hasVoted, Player, TableStore} from '../table.store';
 import {PilesComponent} from './piles.component';
 import {ThinkingComponent} from './thinking.component';
 
@@ -48,25 +49,27 @@ const LOOK = 900;
     } @else {
       <ul class="absolute inset-0 m-auto flex flex-wrap content-center justify-center pt-(--around)" [style]="fit()">
         @for (player of table.players(); track player.userId) {
-          @let faceUp = !!player.card && (player.self || phase() === 'flipping');
+          @let vote = player.vote;
+          @let canTakeBack = player.self && vote.type === 'VOTED' && table.canPlay();
+          @let faceUp = vote.type === 'VOTED' && (player.self || phase() === 'flipping');
           <li [attr.data-seat]="player.userId" class="relative flex w-[calc(var(--card)+var(--pad))] flex-col items-center gap-[calc(var(--around)+4px)]">
             <!-- Stays where it is when the card on it moves -->
             <app-placemat [gone]="phase() === 'flipping'" [style.transform]="'rotate(' + tilt(player) + 'deg)'"/>
-            <div [class]="'seat relative h-[calc(var(--card)*1.4)] w-(--card) ' + (player.self && player.card && table.canPlay() ? 'cursor-pointer' : '')"
+            <div [class]="'seat relative h-[calc(var(--card)*1.4)] w-(--card) ' + (canTakeBack ? 'cursor-pointer' : '')"
                  [class.face-up]="faceUp"
                  [class.light-text]="placemat()?.lightText && !table.revealed()"
                  [attr.data-my-slot]="player.self ? '' : null"
-                 [attr.title]="player.self && player.card && table.canPlay() ? 'Take it back' : null"
+                 [attr.title]="canTakeBack ? 'Take it back' : null"
                  (click)="player.self && takenBack.emit()"
                  [style.transform]="'rotate(' + tilt(player) + 'deg)'">
-              @if (player.card) {
+              @if (vote.type === 'VOTED') {
                 <div [class]="player.self ? 'card' : 'card deal'" data-card [style.transition-delay]="flipDelay(player) + 'ms'">
                   <div class="face" [appCardBack]="player.cardBack"></div>
                   <!-- Nobody can look up a card that lies face down: it isn't in the page -->
                   @if (faceUp) {
                     <div class="face front grid place-items-center border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.42)] font-semibold dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900">
-                      <span class="absolute top-[6%] left-[9%] text-[max(9px,calc(var(--card)*.15))] leading-none text-stone-400">{{ player.card }}</span>
-                      {{ player.card }}
+                      <span class="absolute top-[6%] left-[9%] text-[max(9px,calc(var(--card)*.15))] leading-none text-stone-400">{{ vote.estimate }}</span>
+                      {{ vote.estimate }}
                     </div>
                   }
                 </div>
@@ -137,14 +140,17 @@ export class FieldComponent {
     });
 
     // These run before the change is drawn. Someone else's vote comes first, so the reveal knows a card is still on its way.
-    let before = new Map<string, string | null>();
+    let before = new Map<string, Vote>();
     effect(() => {
       const users = this.table.lobby().users;
       untracked(() => {
-        for (const {userId, self, role, estimate, trick} of users) {
-          if (!self && role === 'ESTIMATOR' && estimate && before.has(userId) && before.get(userId) !== estimate) this.flyIn(userId, trick ?? 'GLIDE', !!before.get(userId));
+        for (const user of users) {
+          const last = before.get(user.userId);
+          const vote = voteOf(user);
+          if (user.self || !last || vote.type === 'NOT_VOTED' || isVoteFor(last, vote.estimate)) continue;
+          this.flyIn(user.userId, vote.trick ?? 'GLIDE', last.type === 'VOTED');
         }
-        before = new Map(users.map(user => [user.userId, user.estimate]));
+        before = new Map(users.map(user => [user.userId, voteOf(user)]));
       });
     });
 
@@ -365,7 +371,7 @@ export class FieldComponent {
   }
 
   protected flipDelay(player: Player) {
-    return this.phase() === 'flipping' ? this.table.players().filter(each => each.card).indexOf(player) * FLIP_EVERY : 0;
+    return this.phase() === 'flipping' ? this.table.players().filter(hasVoted).indexOf(player) * FLIP_EVERY : 0;
   }
 
   protected tilt(player: Player) {

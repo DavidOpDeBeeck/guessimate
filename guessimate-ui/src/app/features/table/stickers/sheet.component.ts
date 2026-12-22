@@ -45,7 +45,7 @@ import {StickersStore} from './stickers.store';
         <!-- Under them; it comes up together with the stickers on it -->
         <span class="rise backing"><span class="paper"></span><span class="fold"></span></span>
         @for (emoji of EMOJIS; track emoji.type; let i = $index) {
-          @let out = stickers.mine() === emoji.type;
+          @let out = stickers.isMine(emoji.type);
           @let total = stickers.totals().get(emoji.type);
           <span class="rise relative">
             <button type="button" class="place group" [style.--r]="TILTS[i]" [disabled]="!stickers.canReact()" [attr.data-react]="emoji.type"

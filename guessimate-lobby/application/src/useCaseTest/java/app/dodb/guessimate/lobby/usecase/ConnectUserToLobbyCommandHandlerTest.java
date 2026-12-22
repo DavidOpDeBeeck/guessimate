@@ -1,11 +1,15 @@
 package app.dodb.guessimate.lobby.usecase;
 
 import app.dodb.guessimate.lobby.api.command.ConnectUserToLobbyCommand;
+import app.dodb.guessimate.lobby.api.event.AutoJoin;
 import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
+import app.dodb.guessimate.lobby.api.event.Reaction;
+import app.dodb.guessimate.lobby.api.event.Seat;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserInfo;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
+import app.dodb.guessimate.lobby.api.event.Vote;
 import app.dodb.guessimate.lobby.usecase.stubs.UsernameGeneratorStub;
 import app.dodb.smd.api.event.Event;
 import jakarta.inject.Inject;
@@ -47,7 +51,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
         assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE));
         assertThat(snapshot().users())
-            .containsExactly(new UserInfo(USER_ID_VALUE, ANOTHER_USERNAME_VALUE, null, null, null, CARD_BACK_VALUE, true));
+            .containsExactly(new UserInfo(USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE, new Seat.Undecided(), new Reaction.None(), true));
     }
 
     @Test
@@ -59,7 +63,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
         assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
         assertThat(snapshot().users())
-            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, null, null, null, CARD_BACK_VALUE, true));
+            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE, new Seat.Undecided(), new Reaction.None(), true));
     }
 
     @Test
@@ -85,7 +89,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void withAutoJoinEstimator() {
         given(
-            new AutoJoinUpdatedEvent(SESSION_ID_VALUE, ESTIMATOR)
+            new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.ESTIMATOR)
         );
 
         smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty(), Optional.empty()));
@@ -95,13 +99,13 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
                 new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
                 new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR));
         assertThat(snapshot().users())
-            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, null, null, ESTIMATOR, CARD_BACK_VALUE, true));
+            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE, new Seat.Playing(new Vote.NotVoted()), new Reaction.None(), true));
     }
 
     @Test
     void withAutoJoinObserver() {
         given(
-            new AutoJoinUpdatedEvent(SESSION_ID_VALUE, OBSERVER)
+            new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.OBSERVER)
         );
 
         smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty(), Optional.empty()));
@@ -111,7 +115,7 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
                 new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
                 new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, OBSERVER));
         assertThat(snapshot().users())
-            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, null, null, OBSERVER, CARD_BACK_VALUE, true));
+            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE, new Seat.Watching(), new Reaction.None(), true));
     }
 
     @Test

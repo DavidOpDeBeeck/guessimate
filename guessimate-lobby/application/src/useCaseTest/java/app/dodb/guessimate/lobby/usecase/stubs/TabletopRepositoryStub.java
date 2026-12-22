@@ -37,6 +37,11 @@ public class TabletopRepositoryStub implements TabletopRepository {
     }
 
     @Override
+    public TabletopTO getDefault() {
+        return TABLETOPS.getFirst();
+    }
+
+    @Override
     public Optional<String> findDrawing(String id, String drawing) {
         return findById(id).map(TabletopTO::name);
     }

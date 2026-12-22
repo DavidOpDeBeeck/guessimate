@@ -1,5 +1,5 @@
 import {prefersReducedMotion} from '../../../shared/ui/looks';
-import {UserRole} from '../models/session.model';
+import {Seat} from '../models/session.model';
 
 /** Marked by the table: your seat, and your name at the top right. */
 const SEAT = '[data-my-slot]';
@@ -9,10 +9,10 @@ const NAME = '[data-my-name]';
 const FRAMES = 30;
 
 /** You're in: your card goes to your seat, or to your name when you watch. Without a place to go to it fades, as the screen does. */
-export async function flyToTable(card: HTMLElement, page: HTMLElement, role: UserRole): Promise<void> {
+export async function flyToTable(card: HTMLElement, page: HTMLElement, seat: Seat): Promise<void> {
   if (prefersReducedMotion()) return;
   const flying = lift(card, page);
-  const place = await settled(() => (role === 'ESTIMATOR' && page.querySelector(SEAT)) || page.querySelector(NAME));
+  const place = await settled(() => (seat.type === 'PLAYING' && page.querySelector(SEAT)) || page.querySelector(NAME));
   await (place ? fly(flying, place) : fade(flying)).finally(() => flying.remove());
 }
 

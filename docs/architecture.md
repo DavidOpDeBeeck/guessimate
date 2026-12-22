@@ -57,7 +57,21 @@ The [SMD skill](../.claude/skills/smd/SKILL.md) says how to work with it. It des
 | Who acted is the `Principal` | It's the user ID in the command, which the server makes up per connection. |
 | Sending to others goes through durable delivery | `web_socket_sender` sends after the commit, in order. Whoever misses something gets the whole lobby on reconnecting. |
 
-`EventStoreConfiguration` gives every event the name it's stored under. The event store is off for now.
+Every event is stored but `KeepAliveEvent` and `LobbyInfoSetEvent`, under the name `EventStoreConfiguration` gives it.
+Nothing reads them yet. An event that's stored keeps its fields: one with other fields gets a new version there.
+
+### The state of a lobby
+
+The same types are in the events, the domain, the database and the web app, so each says the same everywhere:
+
+| Type | Cases |
+|---|---|
+| `Round` | `Voting`, with its `RoundTimer` and `Countdown`, or `Revealed`, with the estimation it became |
+| `RoundTimer`, `Countdown` | `Off` or `NotStarted`, or `Running` until a moment |
+| `Seat` | `Undecided`, `Watching`, or `Playing` with a `Vote` |
+| `Vote`, `Reaction` | `NotVoted` or `None`, or `Voted` and `Given` with what was chosen |
+
+In JSON `type` says which case it is, such as `{"type": "PLAYING", "vote": {"type": "NOT_VOTED"}}`.
 
 ### One lobby at a time
 
@@ -75,8 +89,9 @@ Every 15 seconds the server removes who is no longer connected, and tells the re
 
 1. Add the command and the event in `guessimate-lobby/api`, to the `permits` of `WebSocketCommand`, `LobbyEvent` and
    `WebSocketEvent`, and to the lists in `GuessimateLobbyDrivingAdapterConfiguration`.
-2. Add the rule to `Lobby`, the change to `LobbyState`, and the case to `LobbyCommandHandler`.
-3. Save it: `LobbyData`, `LobbyView`, `LobbyViewEventHandler` and `LobbyViewJpaRepository`. Older rows don't have it yet.
+2. Name the event in `EventStoreConfiguration`.
+3. Add the rule to `Lobby`, and the case to `LobbyCommandHandler`, `LobbyState` and `LobbyData`, which is what's saved.
+   For a new field, give older rows theirs in a [new changeset](#database).
 4. Add it to `session.model.ts`, `lobby-events.ts` and `session.store.ts` in the web app, and to `server.ts` in the
    prototype skill.
 

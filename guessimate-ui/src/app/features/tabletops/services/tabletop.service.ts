@@ -37,8 +37,8 @@ export class TabletopService {
     );
   }
 
-  /** The one with this id, or the first when nobody chose one or it isn't offered any more. */
-  find(id: string | null): Tabletop | undefined {
+  /** The one with this id, or the first when it isn't offered any more. */
+  find(id: string): Tabletop | undefined {
     return this.tabletops().find(tabletop => tabletop.id === id) ?? this.tabletops()[0];
   }
 

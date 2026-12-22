@@ -3,6 +3,7 @@ package app.dodb.guessimate.lobby.usecase;
 import app.dodb.guessimate.lobby.api.command.SetTimerDurationCommand;
 import app.dodb.guessimate.lobby.api.command.UserActionCommand;
 import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import org.junit.jupiter.api.Test;
@@ -30,7 +31,7 @@ class SetTimerDurationCommandHandlerTest extends CommandHandlerTestBase {
         assertThat(smd.getEvents())
             .containsExactly(
                 new TimerDurationSetEvent(SESSION_ID_VALUE, FIVE_SECONDS),
-                new EstimationStartedEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(5).atZone(systemDefault()).toInstant()));
+                new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.plusSeconds(5).atZone(systemDefault()).toInstant())));
     }
 
     @Test
@@ -57,7 +58,7 @@ class SetTimerDurationCommandHandlerTest extends CommandHandlerTestBase {
         assertThat(smd.getEvents())
             .containsExactly(
                 new TimerDurationSetEvent(SESSION_ID_VALUE, DISABLED),
-                new EstimationStartedEvent(SESSION_ID_VALUE, null));
+                new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
     }
 
     private void send(SetTimerDurationCommand command) {

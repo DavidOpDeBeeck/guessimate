@@ -63,8 +63,8 @@ export class SessionPageComponent {
     cover.animate({opacity: 0}, {duration: 350, easing: 'ease-in', fill: 'forwards'}).finished.finally(() => animationComplete());
 
     const card = cover.querySelector<HTMLElement>('[data-card]');
-    const role = this.store.lobby()?.users.find(user => user.self)?.role;
+    const seat = this.store.lobby()?.users.find(user => user.self)?.seat;
     // With a screen open the table is out of sight
-    if (card && role && !this.route.snapshot.firstChild) flyToTable(card, this.page, role);
+    if (card && seat && !this.route.snapshot.firstChild) flyToTable(card, this.page, seat);
   }
 }

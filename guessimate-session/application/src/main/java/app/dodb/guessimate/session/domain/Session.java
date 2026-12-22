@@ -29,6 +29,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static java.util.Objects.requireNonNull;
@@ -67,7 +68,7 @@ public class Session {
         record(new SessionCreatedEvent(sessionId.value()));
     }
 
-    public EstimationId addEstimation(Deck deck, List<Estimate> estimates, Duration votingTime, Instant timestamp) {
+    public EstimationId addEstimation(Deck deck, List<Estimate> estimates, Optional<Duration> votingTime, Instant timestamp) {
         var validEstimates = estimates.stream()
             .filter(deck::exists)
             .sorted(deck.comparator())

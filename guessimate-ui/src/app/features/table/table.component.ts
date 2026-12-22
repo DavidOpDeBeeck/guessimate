@@ -11,7 +11,7 @@ import {namesOf, resultHeadline, votingHeadline} from './headline';
 import {StickerDrag} from './stickers/drag';
 import {StickerSheetComponent} from './stickers/sheet.component';
 import {StickersStore} from './stickers/stickers.store';
-import {TableStore} from './table.store';
+import {hasVoted, TableStore} from './table.store';
 
 /** The card table: what's happening, the seats, and the bottom edge with your hand and the deck. It fits the page, so what flies in from outside never makes it scroll. */
 @Component({
@@ -75,5 +75,5 @@ export class TableComponent {
   protected readonly tabletop = inject(TabletopStore);
 
   protected readonly headline = computed(() => this.table.revealed() ? resultHeadline(this.table.piles()) : votingHeadline(this.table.players()));
-  protected readonly noVote = computed(() => this.table.revealed() ? namesOf(this.table.players().filter(player => !player.card)) : '');
+  protected readonly noVote = computed(() => this.table.revealed() ? namesOf(this.table.players().filter(player => !hasVoted(player))) : '');
 }

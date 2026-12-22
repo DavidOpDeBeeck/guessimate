@@ -1,4 +1,4 @@
-package app.dodb.guessimate.lobby.api.event;
+package app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview;
 
 public enum LobbyStatus {
     ESTIMATING,
