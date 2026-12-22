@@ -20,13 +20,16 @@ const DOUBLE_TAP = 500;
     .card { transform-origin: 50% 120%; transition: transform .35s cubic-bezier(.3,1.5,.5,1); transform: translate(var(--x, 0px), var(--y)) rotate(var(--r)); }
     button:not(:disabled):hover .card { transform: translateY(calc(var(--y) - 6px)) rotate(var(--fan)); }
     .drop { animation: drop .45s cubic-bezier(.3,1.5,.5,1) both; }
-    @keyframes drop { from { translate: 0 -40px; opacity: 0; scale: 1.15; } to { translate: 0 0; opacity: 1; scale: 1; } }
+    @keyframes drop { from { translate: 0 var(--fall, -40px); opacity: 0; scale: 1.15; } to { translate: 0 0; opacity: 1; scale: 1; } }
     .ready { animation: ready 1.8s ease-in-out infinite; }
     @keyframes ready { 0%, 100% { transform: none; } 10% { transform: translateY(-5px) rotate(-2deg); } 20% { transform: none; } 28% { transform: translateY(-2px) rotate(1deg); } 36% { transform: none; } }
     /* What's left of the time: the top goes first. Safari only redraws what's inside this box, so all cards have to fit in it, also fanned out. */
-    .left { animation: left var(--ms) linear both; }
+    /* A card that comes in meanwhile lands on the spot: falling from above, it would be cut off. */
+    .left { --fall: 0; animation: left var(--ms) linear both; }
     /* From the top corners of the pile to its bottom ones, so the cards run out during all of the time */
     @keyframes left { from { clip-path: inset(calc(var(--top) + var(--from) * (100% - 27px - var(--top))) 0 0); } to { clip-path: inset(calc(100% - 27px) 0 0); } }
+    .faded { animation: faded .3s; }
+    @keyframes faded { from { opacity: 0; } }
     .pop { animation: pop .3s cubic-bezier(.3,1.6,.5,1); }
     @keyframes pop { from { scale: 1.3; } }
     .tag { animation: tag .35s cubic-bezier(.3,1.7,.5,1) both; }
@@ -34,7 +37,7 @@ const DOUBLE_TAP = 500;
     /* Stuck on once the cards lie there */
     .sticker { animation: sticker .35s .3s cubic-bezier(.3,1.7,.5,1) both; }
     @keyframes sticker { from { scale: .4; opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .drop, .ready, .tag, .sticker, .pop { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .drop, .ready, .tag, .sticker, .pop, .faded { animation: none; } }
   `,
   template: `
     @if (table.revealed()) {
@@ -68,7 +71,7 @@ const DOUBLE_TAP = 500;
             <!-- Where the pile was, so you still see how many cards there are -->
             <span class="absolute inset-0 opacity-15 grayscale">
               @for (card of stack(); track $index) {
-                <span appCardBack class="card absolute inset-0" [style]="card"></span>
+                <span appCardBack class="card faded absolute inset-0" [style]="card"></span>
               }
             </span>
           }
