@@ -20,6 +20,15 @@
   /* A card's face at night */
   --color-paper-dark: #ecebe8;
 
+  /* What's on a screen comes in */
+  --animate-page: page .28s cubic-bezier(.2, 1.1, .4, 1);
+  @keyframes page {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
   --color-brand-50: var(--color-blue-50);
   --color-brand-100: var(--color-blue-100);
   --color-brand-200: var(--color-blue-200);
@@ -108,9 +117,4 @@
 
 html, body {
   @apply w-full h-full bg-table font-inter text-stone-900 dark:bg-table-dark dark:text-stone-100
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 200ms;
 }
