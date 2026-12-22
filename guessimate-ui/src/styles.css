@@ -122,7 +122,16 @@
 }
 
 html, body {
-  @apply w-full h-full bg-table font-inter text-stone-900 dark:bg-table-dark dark:text-stone-100
+  @apply w-full h-full font-inter
+}
+
+html {
+  @apply bg-table text-stone-900;
+}
+
+/* Written like this, as the build only then puts it in the page itself: it's dark before the stylesheet is there */
+.dark {
+  @apply bg-table-dark text-stone-100;
 }
 
 /* Where the keyboard is. Not coral, as that's what's chosen. */
