@@ -1,4 +1,4 @@
-import {afterRenderEffect, Component, computed, effect, ElementRef, inject, input, untracked, viewChild} from '@angular/core';
+import {afterNextRender, afterRenderEffect, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, untracked, viewChild} from '@angular/core';
 import {topInsights} from '../../../shared/estimation/insights';
 import {STICKER} from '../../../shared/ui/looks';
 import {fanTurn, fitPiles, PILE, pileRoom, pileSize, Size} from '../fit';
@@ -129,8 +129,11 @@ export class PilesComponent {
 
   constructor() {
     const life = inject(TabletopLife);
+    const injector = inject(Injector);
+    inject(DestroyRef).onDestroy(() => life.apart());
     effect(() => {
-      if (this.celebrate() && this.table.sawReveal()) untracked(() => life.same());
+      // Once the cards are there, as the table moves around them
+      if (this.celebrate() && this.table.sawReveal()) untracked(() => afterNextRender(() => life.same(), {injector}));
     });
     // A long insight on a pile as wide as a phone moves in until it can be read
     afterRenderEffect(() => {

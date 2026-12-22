@@ -17,7 +17,7 @@ class ClasspathTabletopRepositoryTest {
     @Test
     void hasADarkDrawingForEveryTable() {
         assertThat(repository.findAll())
-            .hasSize(8)
+            .hasSize(5)
             .allSatisfy(tabletop -> assertThat(repository.findDrawing(tabletop.id(), "dark")).get().asString().startsWith("<svg"));
     }
 
@@ -28,25 +28,23 @@ class ClasspathTabletopRepositoryTest {
         assertThat(repository.findAll())
             .filteredOn(TabletopTO::alwaysDark)
             .extracting(TabletopTO::id)
-            .containsExactly("night-sky", "felt");
+            .containsExactly("felt");
     }
 
     @Test
     void hasADrawingOfItsPlacesForCards() {
         assertThat(repository.findAll())
-            .allSatisfy(tabletop -> assertThat(repository.findDrawing(tabletop.id(), "dark-place").isPresent()).isEqualTo(tabletop.places()));
+            .allSatisfy(tabletop -> assertThat(repository.findDrawing(tabletop.id(), "dark-mat").isPresent()).isEqualTo(tabletop.places()));
         assertThat(repository.findAll())
             .filteredOn(tabletop -> !tabletop.places())
             .extracting(TabletopTO::id)
-            .containsExactly("plain", "koi-pond");
+            .containsExactly("plain");
     }
 
     @Test
     void hasDrawingsOfWhatMoves() {
-        assertThat(repository.findDrawing("marble", "light-gold")).isPresent();
-        assertThat(repository.findDrawing("marble", "dark-gold")).isPresent();
-        assertThat(repository.findDrawing("koi-pond", "light-pads")).isPresent();
-        assertThat(repository.findDrawing("koi-pond", "dark-pads")).isPresent();
+        assertThat(repository.findDrawing("pond", "light-pads")).isPresent();
+        assertThat(repository.findDrawing("pond", "dark-pads")).isPresent();
     }
 
     @Test

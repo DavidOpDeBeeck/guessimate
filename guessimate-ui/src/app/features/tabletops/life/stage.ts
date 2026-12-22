@@ -4,8 +4,8 @@ import {TabletopLook} from '../services/tabletop.service';
 export type Life = {
   /** Now and then. */
   now(stage: Stage): void;
-  /** A card has just landed, with its middle here. */
-  land?(stage: Stage, at: Point): void;
+  /** A card has just landed on this seat, with its middle here. */
+  land?(stage: Stage, at: Point, seat: HTMLElement): void;
   /** Everyone picked the same card. */
   same(stage: Stage): void;
   /** Drawings it needs from the server, besides the table's own. */
@@ -49,7 +49,7 @@ export class Stage {
     return {x: x + width / 2, y: y + height / 2};
   }
 
-  private boxOf(element: Element): Box {
+  boxOf(element: Element): Box {
     const table = this.host.getBoundingClientRect();
     const {left, top, width, height} = element.getBoundingClientRect();
     return {x: left - table.left, y: top - table.top, width, height};
@@ -75,6 +75,11 @@ export class Stage {
   /** A drawing of the table itself that comes from the server, as large as the table. */
   part(name: string, css = '', parent?: HTMLElement) {
     return this.add(`width:${this.width}px;height:${this.height}px;${css}`, `url("${this.look.part(name)}")`, parent);
+  }
+
+  /** Something that lies on the table. */
+  find(selector: string) {
+    return this.host.closest('app-table')!.querySelector(selector);
   }
 
   /** The one that gets in the way of what's to read the least. */

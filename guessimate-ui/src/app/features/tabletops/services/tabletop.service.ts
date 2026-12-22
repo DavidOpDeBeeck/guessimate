@@ -50,7 +50,7 @@ export class TabletopService {
       id,
       drawing: `${drawing}.svg`,
       part,
-      place: places ? part('place') : null,
+      place: places ? part('mat') : null,
       dark,
       ink: id === this.tabletops()[0]?.id ? null : alwaysDark ? 'deep' : dark ? null : 'day',
     };

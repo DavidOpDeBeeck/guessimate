@@ -1,3 +1,4 @@
+import {breakShot} from './billiards';
 import {Life, Stage, times} from './stage';
 
 const STEPS = 48;
@@ -20,6 +21,8 @@ function lamp(stage: Stage, {sway, light, grow, duration}: { sway: number; light
 export const life: Life = {
   /** The lamp sways, and its light comes to rest. */
   now: stage => lamp(stage, {sway: stage.phone ? 76 : 190, light: 0.12, grow: 0, duration: 8200}),
-  /** It shines brighter for a moment. */
-  same: stage => lamp(stage, {sway: 0, light: 0.18, grow: 0.12, duration: 6000}),
+  /** Billiard balls, or a brighter light where there's no room for them. */
+  same: stage => {
+    if (!breakShot(stage)) lamp(stage, {sway: 0, light: 0.18, grow: 0.12, duration: 6000});
+  },
 };

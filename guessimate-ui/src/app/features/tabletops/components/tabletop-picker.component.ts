@@ -7,7 +7,7 @@ import {TabletopService} from '../services/tabletop.service';
 @Component({
   selector: 'app-tabletop-picker',
   imports: [CardBackDirective, ChosenComponent],
-  host: {role: 'group', 'aria-label': 'Table', class: 'grid grid-cols-4 gap-x-2.5 gap-y-3 @xl:gap-x-3'},
+  host: {role: 'group', 'aria-label': 'Table', class: 'grid grid-cols-5 gap-x-2.5 gap-y-3 @xl:gap-x-3'},
   template: `
     @for (tabletop of tabletops(); track tabletop.id) {
       @let chosen = tabletop.id === shown();

@@ -18,7 +18,7 @@ import static java.util.Optional.ofNullable;
 /**
  * Each table has its drawings in {@code tabletops/<id>-light.svg} and {@code tabletops/<id>-dark.svg}, or only a dark one.
  * They fill whatever size they're given, without stretching. What belongs to such a drawing has its name behind it:
- * {@code <id>-light-place.svg} is the place for a card, and the others are for what moves on the table.
+ * {@code <id>-light-mat.svg} is the place for a card, and the others are for what moves on the table.
  */
 @Component
 public class ClasspathTabletopRepository implements TabletopRepository {
@@ -29,17 +29,11 @@ public class ClasspathTabletopRepository implements TabletopRepository {
     private static final List<TabletopTO> TABLETOPS = List.of(
         new TabletopTO("plain", "Plain", false, false),
         new TabletopTO("linen", "Linen", false, true),
-        new TabletopTO("marble", "Marble", false, true),
-        new TabletopTO("zen-garden", "Zen garden", false, true),
         new TabletopTO("oak", "Oak", false, true),
-        new TabletopTO("koi-pond", "Pond", false, false),
-        new TabletopTO("night-sky", "Night sky", true, true),
+        new TabletopTO("pond", "Pond", false, true),
         new TabletopTO("felt", "Felt", true, true)
     );
-    private static final Map<String, String> MOVING_PARTS = Map.of(
-        "marble", "gold",
-        "koi-pond", "pads"
-    );
+    private static final Map<String, String> MOVING_PARTS = Map.of("pond", "pads");
 
     private final Map<String, Map<String, String>> drawings = new HashMap<>();
 
@@ -76,7 +70,7 @@ public class ClasspathTabletopRepository implements TabletopRepository {
         for (var look : tabletop.alwaysDark() ? List.of("dark") : List.of("light", "dark")) {
             names.add(look);
             if (tabletop.places()) {
-                names.add(look + "-place");
+                names.add(look + "-mat");
             }
             if (MOVING_PARTS.containsKey(tabletop.id())) {
                 names.add(look + "-" + MOVING_PARTS.get(tabletop.id()));

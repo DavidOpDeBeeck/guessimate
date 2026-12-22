@@ -9,11 +9,8 @@ import {drawn, TabletopStore} from './tabletop.store';
 /** What moves on each table, fetched only when it's on. One that isn't here keeps still. */
 const LIVES: Record<string, () => Promise<{ life: Life }>> = {
   'linen': () => import('../life/linen'),
-  'marble': () => import('../life/marble'),
-  'zen-garden': () => import('../life/zen-garden'),
   'oak': () => import('../life/oak'),
-  'koi-pond': () => import('../life/koi-pond'),
-  'night-sky': () => import('../life/night-sky'),
+  'pond': () => import('../life/pond'),
   'felt': () => import('../life/felt'),
 };
 
@@ -35,6 +32,8 @@ export class TabletopLife {
   private host?: HTMLElement;
   private current?: { life: Life; newStage: () => Stage };
   private readonly stages = new Set<Stage>();
+  /** Where it moves because everyone picked the same. */
+  private together?: Stage;
   private timer = 0;
 
   constructor() {
@@ -72,12 +71,22 @@ export class TabletopLife {
   /** A card has just landed on this seat. */
   land(seat: HTMLElement) {
     const land = this.current?.life.land;
-    if (land) this.show((_, stage) => land(stage, stage.middleOf(seat)));
+    if (land) this.show((_, stage) => land(stage, stage.middleOf(seat), seat));
   }
 
   /** Everyone picked the same card. */
   same() {
-    if (this.show((life, stage) => life.same(stage))) this.wait(NEXT);
+    const shown = this.show((life, stage) => {
+      life.same(stage);
+      this.together = stage;
+    });
+    if (shown) this.wait(NEXT);
+  }
+
+  /** Their cards leave the table, and what still moves around them goes too. */
+  apart() {
+    this.together?.clear();
+    this.together = undefined;
   }
 
   private wait([low, high]: readonly [number, number]) {

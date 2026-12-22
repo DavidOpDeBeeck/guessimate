@@ -5,8 +5,11 @@ export type Size = { width: number; height: number };
 /** A card is this much taller than it is wide. */
 export const CARD_RATIO = 1.4;
 
-/** The place under a card sticks out around it, and further as it's turned: `around` is how much, as a share of the card's width. */
-export const SEAT = {gapX: 10, gapY: 8, pad: 10, around: 0.08, name: 25, min: 40};
+export const SEAT = {gapY: 8, pad: 10, name: 25, min: 40};
+/** Room between seats. What's around a card sticks out, and further as it's turned: `above` and `beside` are shares of the card's width, the last for both neighbours. */
+export type Spacing = { gapX: number; above: number; beside: number };
+export const BARE: Spacing = {gapX: 10, above: 0.08, beside: 0.08};
+export const WITH_PLACES: Spacing = {gapX: 4, above: 0.13, beside: 0.26};
 export const PILE = {small: 0.7, step: 0.14, min: 40};
 
 /** Room around a pile: under it for its votes and names, above it for the insight sticker. Tighter on a phone. */
@@ -19,13 +22,13 @@ export const pileRoom = (field: Size) => (isCompact(field) ? COMPACT : ROOMY);
 const largest = (field: Size, share: number, low: number, high: number) => Math.round(Math.min(high, Math.max(low, field.height * share)));
 
 /** Seats in rows: tries every number of columns and keeps the one with the largest cards, never leaving one seat alone under a full row. */
-export function fitSeats(count: number, field: Size): { card: number; columns: number } {
+export function fitSeats(count: number, field: Size, {gapX, above, beside}: Spacing): { card: number; columns: number } {
   let best = {card: 0, columns: Math.max(1, count), open: 0};
   for (let columns = Math.max(1, count); columns >= 1; columns--) {
     const rows = Math.ceil(count / columns);
     if (rows > 1 && columns > 2 && count % columns === 1) continue;
-    const wide = (field.width - columns * SEAT.pad - (columns - 1) * SEAT.gapX) / (columns + (columns - 1) * SEAT.around);
-    const high = ((field.height - (rows - 1) * SEAT.gapY) / rows - SEAT.name) / (CARD_RATIO + 2 * SEAT.around);
+    const wide = (field.width - columns * SEAT.pad - (columns - 1) * gapX) / (columns + (columns - 1) * beside);
+    const high = ((field.height - (rows - 1) * SEAT.gapY) / rows - SEAT.name) / (CARD_RATIO + 2 * above);
     const card = Math.floor(Math.min(largest(field, 0.35, 120, 210), wide, high));
     // For the same size, the fullest last row
     const open = rows * columns - count;

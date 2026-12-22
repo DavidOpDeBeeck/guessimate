@@ -1,10 +1,10 @@
 import {Component, inject, input} from '@angular/core';
 import {TabletopStore} from '../services/tabletop.store';
 
-/** Where a card goes, as it looks on this table: let into it, stitched on it, or nothing at all. A bit larger than the card, so it shows around it. */
+/** Where a card goes, as it looks on this table: let into it, stitched on it, or nothing at all. It sticks out 14% of the card's width all around. */
 @Component({
   selector: 'app-place',
-  host: {class: 'pointer-events-none absolute top-[calc(var(--card)*-.045)] left-[calc(50%-var(--card)*.545)] block h-[calc(var(--card)*1.49)] w-[calc(var(--card)*1.09)]', 'aria-hidden': 'true'},
+  host: {class: 'pointer-events-none absolute top-[calc(var(--card)*-.14)] left-[calc(50%-var(--card)*.64)] block h-[calc(var(--card)*1.68)] w-[calc(var(--card)*1.28)]', 'aria-hidden': 'true'},
   styles: `
     /* Fades along with the table itself */
     div { position: absolute; inset: 0; background-size: 100% 100%; transition: opacity .6s ease-in-out; animation: lay .6s ease-in-out backwards; }

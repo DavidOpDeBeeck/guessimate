@@ -1,3 +1,4 @@
+import {LILY_PAD} from '../place-looks';
 import {across, between, either, follow, Life, move, oneOf, Point, Stage, svg, times} from './stage';
 
 /** Body and patches. The first two are the most common. */
@@ -50,12 +51,25 @@ function swim(stage: Stage, {path, speed, size, delay = 0}: Swim) {
 /** They swim under the leaves. */
 const cover = (stage: Stage) => stage.part('pads', 'z-index:1');
 
-/** Rings that spread from where it touched the water. */
-function ripple(stage: Stage, {x, y}: Point) {
-  const size = stage.phone ? 215 : 430;
-  times(3, i => {
-    const ring = stage.add(`width:${size}px;height:${size}px;left:${x - size / 2}px;top:${y - size / 2}px;border-radius:50%;border:${stage.phone ? 1.5 : 3}px solid ${stage.dark ? '#3d6a6e' : '#fff'}`);
-    stage.play(ring, [{transform: 'scale(.35)', opacity: 0}, {transform: 'scale(.5)', opacity: 0.95, offset: 0.2}, {transform: 'scale(1.05)', opacity: 0}], {duration: 2400, delay: i * 380, easing: 'cubic-bezier(.2,.6,.4,1)'});
+/** The lily pad gives way under the card, and soft rings in its shape spread from its edge. */
+function ripple(stage: Stage, {x, y}: Point, seat: HTMLElement) {
+  [seat, seat.parentElement!.querySelector('app-place')!].forEach(element =>
+    element.animate([{scale: 1}, {scale: 0.955, offset: 0.22}, {scale: 1.012, offset: 0.6}, {scale: 1}], {duration: 1100, easing: 'ease-in-out'}));
+
+  const card = seat.offsetWidth;
+  const [light, shade] = stage.dark ? ['#7fb3b4', '#000'] : ['#fff', '#2f7f80'];
+  // A few lines on top of each other, as a blur is slow
+  const line = (width: number, colour: string, opacity: number, size: number) =>
+    `<path transform="translate(50 70) scale(${size}) translate(-50 -70)" d="${LILY_PAD}" fill="none" stroke="${colour}" stroke-opacity="${opacity}" stroke-width="${width}" stroke-linejoin="round"/>`;
+  const water = svg('-24 -24 148 188', line(11, shade, 0.05, 1.05) + line(6, shade, 0.07, 1.05) + line(12, light, 0.2, 0.97) + line(7, light, 0.28, 0.97) + line(3, light, 0.4, 0.97));
+  times(2, i => {
+    const ring = stage.add(`width:${card * 1.48}px;height:${card * 1.88}px;left:${x - card * 0.74}px;top:${y - card * 0.94}px`, water);
+    const at = (size: number) => `${seat.style.transform} scale(${size})`;
+    stage.play(ring, [
+      {transform: at(0.9), opacity: 0},
+      {transform: at(1.04), opacity: (i ? 0.55 : 0.9) * (stage.dark ? 0.5 : 1), offset: 0.25},
+      {transform: at(i ? 1.3 : 1.45), opacity: 0},
+    ], {duration: 2800, delay: i * 620, easing: 'cubic-bezier(.25,.6,.5,1)'});
   });
 }
 
