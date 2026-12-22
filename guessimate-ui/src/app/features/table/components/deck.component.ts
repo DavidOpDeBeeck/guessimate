@@ -1,0 +1,122 @@
+import {Component, computed, effect, inject} from '@angular/core';
+import {CardBackDirective} from '../../../shared/ui/card-back.directive';
+import {TableStore} from '../table.store';
+import {ReplayDirective} from './replay.directive';
+
+const MOST = 8;
+const TILTS = [-6, 5, -2, 8, -7, 3, 6, -4];
+const SHIFTS = [-4, 3, -1, 5, -5, 2, 4, -3];
+/** From here on the clock's number turns yellow. */
+const HURRY = 5;
+/** Two taps on what looks like one button: the second would end what the first began. */
+const DOUBLE_TAP = 500;
+
+/** The face-down cards stack up as people vote, and the top one is the round clock. Tap it to reveal, and then for a new round. */
+@Component({
+  selector: 'app-deck',
+  imports: [CardBackDirective, ReplayDirective],
+  host: {class: 'block'},
+  styles: `
+    .card { transform-origin: 50% 120%; transition: transform .35s cubic-bezier(.3,1.5,.5,1); transform: translate(var(--x, 0px), var(--y)) rotate(var(--r)); }
+    button:not(:disabled):hover .card { transform: translateY(calc(var(--y) - 6px)) rotate(var(--fan)); }
+    .drop { animation: drop .45s cubic-bezier(.3,1.5,.5,1) both; }
+    @keyframes drop { from { translate: 0 -40px; opacity: 0; scale: 1.15; } to { translate: 0 0; opacity: 1; scale: 1; } }
+    .ready { animation: ready 1.8s ease-in-out infinite; }
+    @keyframes ready { 0%, 100% { transform: none; } 10% { transform: translateY(-5px) rotate(-2deg); } 20% { transform: none; } 28% { transform: translateY(-2px) rotate(1deg); } 36% { transform: none; } }
+    .sand { transform-origin: 50% 0; animation: sand var(--ms) linear both; }
+    @keyframes sand { from { transform: scaleY(var(--from)); } to { transform: scaleY(1); } }
+    .tag { animation: tag .35s cubic-bezier(.3,1.7,.5,1) both; }
+    @keyframes tag { from { transform: scale(.4) rotate(8deg); } to { transform: rotate(8deg); } }
+    @media (prefers-reduced-motion: reduce) { .drop, .ready, .tag { animation: none; } }
+  `,
+  template: `
+    @if (table.revealed()) {
+      <button type="button" (click)="press()" class="group flex cursor-pointer flex-col items-center gap-1 @4xl:gap-3">
+        <span class="relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem]">
+          @for (tilt of FRESH; track tilt; let i = $index) {
+            <span appCardBack class="card drop absolute inset-0" [style.animation-delay]="i * 90 + 'ms'"
+                  [style]="'--y:' + -i * 3 + 'px;--r:' + tilt + 'deg;--fan:' + tilt * 4 + 'deg'"></span>
+          }
+          <span class="absolute inset-0 grid -translate-y-1.5 place-items-center text-white">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" class="size-6 drop-shadow transition-transform duration-500 group-hover:rotate-180">
+              <path d="M4 10a6 6 0 0 1 10.5-4M16 10a6 6 0 0 1-10.5 4M14 3v3h-3M6 17v-3h3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </span>
+        <span class="font-bricolage text-sm font-semibold whitespace-nowrap">New round</span>
+      </button>
+    } @else {
+      <button type="button" (click)="press()" [disabled]="!table.canReveal()" [attr.aria-label]="'Reveal, ' + table.votesRemaining() + ' left'"
+              class="flex cursor-pointer flex-col items-center gap-1 disabled:cursor-default @4xl:gap-3">
+        <span [class]="'relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem] ' + (allIn() ? 'ready' : '')">
+          @for (card of stack(); track $index) {
+            <span appCardBack class="card drop absolute inset-0" [style]="card"></span>
+          } @empty {
+            <span class="absolute inset-0 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700"></span>
+          }
+          @if (table.secondsLeft() !== null) {
+            <!-- Lies exactly on the top card, which darkens from the top as time runs out -->
+            <span class="card absolute inset-0 grid place-items-center overflow-hidden rounded-[14%/10%]" [style]="stack().at(-1) ?? '--y:0px;--r:0deg;--fan:0deg'">
+              <span [appReplay]="clock()" [class]="'sand absolute inset-0 ' + (stack().length ? 'bg-stone-900/55' : 'bg-stone-300/60 dark:bg-stone-700/60')" [style]="clock()"></span>
+              <span [class]="'relative font-bricolage text-2xl leading-none font-bold tabular-nums @4xl:text-[2.6rem] ' +
+                             (!stack().length ? 'text-stone-500 dark:text-stone-300' : '[text-shadow:0_1px_5px_rgba(0,0,0,.35)] ' + (table.secondsLeft()! <= HURRY ? 'text-sunny' : 'text-white'))">{{ table.secondsLeft() }}</span>
+            </span>
+          }
+          @if (table.canReveal()) {
+            @let left = table.votesRemaining();
+            <!-- On the corner of the top card, clear of the number on it -->
+            <span [appReplay]="left" [style.top.px]="-(stack().length - 1) * step() - 13"
+                  [class]="'tag absolute -right-3 z-10 rounded-md px-1.5 py-0.5 font-bricolage text-[11px] font-semibold whitespace-nowrap tabular-nums shadow-[0_2px_6px_-2px_rgba(0,0,0,.3)] @4xl:-right-7 ' +
+                           (left ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-sunny text-stone-900')">{{ left ? left + ' left' : 'All in' }}</span>
+          }
+        </span>
+        <span [class]="'font-bricolage text-sm font-semibold whitespace-nowrap transition ' + (table.canReveal() ? '' : 'text-stone-400 dark:text-stone-600')">
+          {{ table.canReveal() ? 'Tap to reveal' : 'Cards land here' }}
+        </span>
+        @if (table.lobby().configuration.autoReveal) {
+          <!-- It keeps its room, so nothing moves -->
+          <span [class.invisible]="!table.canReveal()" class="-mt-1 text-xs whitespace-nowrap text-stone-500 @4xl:-mt-2.5 dark:text-stone-400">or when everyone’s in</span>
+        }
+      </button>
+    }
+  `
+})
+export class DeckComponent {
+  protected readonly table = inject(TableStore);
+
+  protected readonly HURRY = HURRY;
+  protected readonly FRESH = [-4, 2, -1];
+  protected readonly allIn = computed(() => this.table.canReveal() && !this.table.votesRemaining());
+
+  private readonly size = computed(() => Math.min(MOST, this.table.votes()));
+  /** How far each card lies above the one below; closer together in a tall stack, so it never reaches the seats. */
+  protected readonly step = computed(() => Math.min(3, 12 / Math.max(1, this.size() - 1)));
+  protected readonly stack = computed(() => Array.from({length: this.size()}, (_, i) =>
+    `--x:${SHIFTS[i]}px;--y:${-i * this.step()}px;--r:${TILTS[i]}deg;--fan:${(i - (this.size() - 1) / 2) * 11}deg`));
+
+  /** How much of the time has gone and what's left, for the animation to carry on from. Only changes with the clock itself. */
+  protected readonly clock = computed(() => {
+    const at = this.table.expiresAt();
+    if (at === null) return '';
+    const total = this.table.timerSeconds() * 1000;
+    const left = Math.min(total, Math.max(0, at - Date.now()));
+    return `--from:${1 - left / total};--ms:${left}ms`;
+  });
+
+  private changed = 0;
+
+  constructor() {
+    // A round can also end by itself, right under your finger
+    effect(() => {
+      this.table.revealed();
+      this.changed = performance.now();
+    });
+  }
+
+  protected press() {
+    if (performance.now() - this.changed < DOUBLE_TAP) return;
+    this.changed = performance.now();
+    if (this.table.revealed()) this.table.startRound();
+    else this.table.reveal();
+  }
+}
