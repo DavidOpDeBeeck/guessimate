@@ -42,6 +42,7 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
                 view.getSessionId(),
                 new LobbyConfiguration(
                     view.getDeck(),
+                    view.getTabletop().orElse(null),
                     view.isAutoReveal(),
                     view.getAutoJoinRole().orElse(null),
                     view.getTimerDuration(),
@@ -76,6 +77,7 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
         return new Lobby(new LobbyState(
             new SessionId(view.getSessionId()),
             view.getDeck(),
+            view.getTabletop().orElse(null),
             view.isAutoReveal(),
             view.getAutoJoinRole().orElse(null),
             view.getTimerDuration(),

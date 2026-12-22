@@ -22,6 +22,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.Trick;
@@ -71,6 +72,7 @@ public class Lobby {
         this(new LobbyState(
             sessionId,
             deck,
+            null,
             true,
             null,
             TimerDuration.DISABLED,
@@ -232,6 +234,13 @@ public class Lobby {
         record(new DeckSetEvent(sessionId(), deck));
     }
 
+    public void setTabletop(String tabletop) {
+        if (state.hasTabletop(tabletop)) {
+            return;
+        }
+        record(new TabletopSetEvent(sessionId(), tabletop));
+    }
+
     public void setAutoJoin(UserRole role) {
         if (state.hasAutoJoinRole(role)) {
             return;
@@ -328,6 +337,7 @@ public class Lobby {
             state.getSessionId().value(),
             new LobbyConfiguration(
                 state.getDeck(),
+                state.getTabletop().orElse(null),
                 state.isAutoReveal(),
                 state.getAutoJoinRole().orElse(null),
                 state.getTimerDuration(),

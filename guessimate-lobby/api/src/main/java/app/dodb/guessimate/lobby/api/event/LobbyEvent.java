@@ -18,6 +18,7 @@ public sealed interface LobbyEvent extends Event
     ReactionSetEvent,
     RevealCancelledEvent,
     RevealScheduledEvent,
+    TabletopSetEvent,
     TimerDurationSetEvent,
     TrickThrowsDisabledEvent,
     TrickThrowsEnabledEvent,
