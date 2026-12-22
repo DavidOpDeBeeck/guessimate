@@ -101,16 +101,21 @@ guessimate/
 
 **Key Features**:
 - `home` - session creation
-- `session` - main estimation workspace
-- `estimation` - voting controls and display
-- `settings` - user preferences
+- `session` - the page of a session: joining, the connection, and the frame around the table
+- `table` - the card table: seats, voting, the reveal and its result
+- `settings` - session settings and your profile
 - `history` - past estimations
+- `debug` - log of what was sent and received, when switched on in the profile
+- `metrics` - how many lobbies and people there are now
+
+History, settings, profile and the debug log open as screens over the table.
 
 **State Management**: Signals + Services (SessionStore), WebSocket for real-time
 
 **Key Files**:
-- `session.store.ts` - main state management
-- `app.ts` - root component with routing
+- `session.store.ts` - the lobby and the connection to the server
+- `table.store.ts` - the lobby as the table shows it
+- `app.routes.ts` - pages, and the screens over the table
 
 ---
 
@@ -535,16 +540,16 @@ class SetTopicCommandHandlerTest extends CommandHandlerTestBase {
 
 ```bash
 cd guessimate-ui
-npm install
-npm start          # Dev server with API proxy
-npm run build      # Production build
-npm test           # Run tests
+pnpm install
+pnpm start          # Dev server with API proxy (API_URL for another backend)
+pnpm run build      # Production build
+pnpm test           # Run tests
 ```
 
 ### Full Stack Development
 
 - Backend: `http://localhost:8080`
-- Frontend: `http://localhost:4200` (proxies `/api/*` to backend)
+- Frontend: `http://localhost:4200` (proxies `/api/*` and `/ws/*` to backend)
 
 ---
 
