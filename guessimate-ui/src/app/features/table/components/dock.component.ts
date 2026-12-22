@@ -1,6 +1,5 @@
 import {afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, viewChild} from '@angular/core';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
-import {Trick} from '../../session/models/session.model';
 import {StickersStore} from '../stickers/stickers.store';
 import {TableStore} from '../table.store';
 import {DeckComponent} from './deck.component';
@@ -80,8 +79,6 @@ export class DockComponent {
       }), {injector});
     });
   }
-
-  readonly throwAnother = (trick: Trick) => this.hand().throwAnother(trick);
 
   takeBack() {
     this.hand().takeBack();

@@ -9,13 +9,12 @@ import {WatchersComponent} from './components/watchers.component';
 import {namesOf, resultHeadline, votingHeadline} from './headline';
 import {StickerSheetComponent} from './stickers/sheet.component';
 import {StickersStore} from './stickers/stickers.store';
-import {SwapPanelComponent} from './prototype/swap-panel.component';
 import {TableStore} from './table.store';
 
 /** The card table: what's happening, the seats, and the bottom edge with your hand and the deck. It fits the page, so what flies in from outside never makes it scroll. */
 @Component({
   selector: 'app-table',
-  imports: [CornerComponent, DockComponent, FieldComponent, LogoComponent, StickerSheetComponent, SwapPanelComponent, TabletopComponent, WatchersComponent],
+  imports: [CornerComponent, DockComponent, FieldComponent, LogoComponent, StickerSheetComponent, TabletopComponent, WatchersComponent],
   providers: [TableStore, StickersStore, TabletopStore],
   host: {
     class: 'relative isolate flex min-h-0 flex-1 flex-col text-stone-900 dark:text-stone-100',
@@ -38,7 +37,6 @@ import {TableStore} from './table.store';
             <p class="fade col-span-2 col-start-2 row-start-3 mt-0.5 truncate text-sm text-on-table-soft @4xl:mt-1.5">No vote: {{ noVote() }}</p>
           }
         </header>
-        <app-swap-panel [throwMine]="dock.throwAnother"/>
         <app-field #field class="mx-4 mb-6 @xl:mx-6 @4xl:mb-0" (takenBack)="dock.takeBack()"/>
         @let reacting = field.phase() === 'piles' && stickers.enabled();
         <app-dock #dock [seat]="field.mySeat" [air]="air" [handAway]="reacting">

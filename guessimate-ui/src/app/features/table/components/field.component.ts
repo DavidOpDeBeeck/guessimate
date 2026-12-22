@@ -5,9 +5,8 @@ import {Trick} from '../../session/models/session.model';
 import {fitSeats, SEAT, Size} from '../fit';
 import {airFrames, flightOf, Pose, RUSH, touchdown} from '../motion/flight';
 import {land} from '../motion/landing';
-import {leaveOf, LeaveStyle} from '../motion/leave';
+import {Leave, leaveOf} from '../motion/leave';
 import {trail} from '../motion/trail';
-import {swapStyle} from '../prototype/swap';
 import {Player, TableStore} from '../table.store';
 import {PilesComponent} from './piles.component';
 import {ThinkingComponent} from './thinking.component';
@@ -251,29 +250,28 @@ export class FieldComponent {
         walls: around,
       });
       const {duration, twin} = flight;
+      const cardBack = this.table.players().find(player => player.userId === userId)?.cardBack ?? null;
       // The flight and the landing are both laid out now, so nothing has to catch up at the moment of contact
       const endTrail = trail(seat, table.querySelector<HTMLElement>('[data-air]')!, duration, trick);
       const inAir = [seat.animate(airFrames(duration, flight.at, at), {duration, id: 'flight'})];
-      if (twin) inAir.push(this.flyTwin(felt, twin, duration, {width, height}, this.table.players().find(player => player.userId === userId)?.cardBack ?? null));
+      if (twin) inAir.push(this.flyTwin(felt, twin, duration, {width, height}, cardBack));
       const landing = land(seat, trick, touchdown(flight), duration, false);
       const leaves: Animation[] = [];
-      if (again && swapStyle() !== 'NOW') {
-        const cardBack = this.table.players().find(player => player.userId === userId)?.cardBack ?? null;
+      if (again) {
         const out = {x: 2 * (around.left + around.width / 2) - from.x, y: from.y + 20, rotation: 0, scale: 1};
-        const send = (style: LeaveStyle, pose: Pose, contact: number) => {
-          const leave = leaveOf(style, {from: pose, to: out, thrownFrom: from, trick, hit: touchdown(flight), width, height});
-          return this.flyOut(felt, pose, leave.at, Math.max(0, contact - leave.before), leave.duration, {width, height}, out, cardBack);
+        const send = (pose: Pose, contact: number) => {
+          const leave = leaveOf({from: pose, to: out, thrownFrom: from, height});
+          return this.flyOut(felt, leave, out, Math.max(0, contact - leave.before), {width, height}, cardBack);
         };
         const waits = this.waiting.get(userId);
         const lies = waits?.element.isConnected && performance.now() < waits.leaves;
         // Thrown again before the last one landed: that one turns back, and the one on the table keeps waiting
-        if (caught) send('PASS', caught, 0);
+        if (caught) send(caught, 0);
         if (lies) waits.element.remove();
         if (!caught || lies) {
-          const flown = send(swapStyle(), {...at, rotation: tiltOf(userId), scale: 1}, duration);
-          this.waiting.set(userId, {element: flown.element, leaves: performance.now() + flown.wait});
-          leaves.push(flown.animation);
-          if (swapStyle() === 'SLIP') seat.animate([{zIndex: 20}, {zIndex: 20}], {duration: duration + flown.duration});
+          const {element, animation, wait} = send({...at, rotation: tiltOf(userId), scale: 1}, duration);
+          this.waiting.set(userId, {element, leaves: performance.now() + wait});
+          leaves.push(animation);
         }
       }
       arrives(duration);
@@ -305,19 +303,19 @@ export class FieldComponent {
   }
 
   /** The card that lay there, face down, goes back to whoever threw it: out at the bottom. Until then it lies still. */
-  private flyOut(felt: HTMLElement, from: Pose, at: ReturnType<typeof leaveOf>['at'], wait: number, duration: number, {width, height}: Size, to: Pose, cardBack: string | null) {
+  private flyOut(felt: HTMLElement, {at, duration}: Leave, to: Pose, wait: number, {width, height}: Size, cardBack: string | null) {
     const around = felt.getBoundingClientRect();
     const element = document.createElement('div');
     Object.assign(element.style, {...cardBackLook(cardBack), position: 'absolute', left: '0', top: '0', zIndex: '18', width: `${width}px`, height: `${height}px`, pointerEvents: 'none'});
     felt.appendChild(element);
     const animation = element.animate(
       // Its shadow stays the same: two that change at once make Safari drop frames
-      airFrames(duration, t => at(t, to), {x: around.left + width / 2, y: around.top + height / 2}).map(({transform, easing}) => ({transform, easing} as Keyframe)),
+      airFrames(duration, t => at(t, to), {x: around.left + width / 2, y: around.top + height / 2}).map(({transform, easing}) => ({transform, easing}) as Keyframe),
       {duration, delay: wait, fill: 'both'}
     );
     const remove = () => element.remove();
     animation.finished.then(remove, remove);
-    return {element, animation, wait, duration};
+    return {element, animation, wait};
   }
 
   /** What sticks out on one side of the table already shows on the other. */
