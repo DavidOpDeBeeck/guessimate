@@ -22,7 +22,7 @@ const RARITY: Record<Trick, Rarity> = {
 export const rarityOf = (trick: Trick) => RARITY[trick];
 
 /** The strokes behind a card and around it. Yellow ones have an outline, or they'd be lost on a light table. */
-export const GREY = '#a8a29e';
+export const GREY = 'var(--on-table-stroke)';
 export const CORAL = 'var(--color-coral)';
 export const YELLOW = 'var(--color-sunny)';
 export const OUTLINE = '#f59e0b';

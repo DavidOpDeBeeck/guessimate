@@ -24,7 +24,7 @@ import {HistoryPileComponent} from './history-pile.component';
           <!-- What takes your hand's place after the reveal -->
           <ng-content/>
         </div>
-        <p class="h-7 text-center text-xs leading-7 text-stone-500 dark:text-stone-400">{{ status() }}</p>
+        <p class="h-7 text-center text-xs leading-7 text-on-table-soft">{{ status() }}</p>
       </div>
       <app-deck data-glide [class]="'col-start-2 row-start-1 ' + (centred() ? MIDDLE + ' justify-self-start' : 'justify-self-end @4xl:col-start-3 @4xl:mb-7 @4xl:justify-self-center')"/>
     </div>

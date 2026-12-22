@@ -21,7 +21,7 @@ import {UserInfo} from '../../session/models/session.model';
   `,
   template: `
     @if (others().length || watching()) {
-      <p class="mr-3 flex min-w-0 items-center text-stone-500 @4xl:mr-4 dark:text-stone-400" [title]="everyone()">
+      <p class="mr-3 flex min-w-0 items-center text-on-table-soft @4xl:mr-4" [title]="everyone()">
         <app-icon class="mr-1.5 size-[1.15rem] @4xl:mr-2 @4xl:size-[1.4rem]" name="watch"/>
         <span class="you text-stone-900 dark:text-white" [class.in]="watching()" [attr.aria-hidden]="!watching()"><span>You{{ others().length ? ', ' : '' }}</span></span>
         @for (some of [first(2), first(6)]; track $index) {
@@ -34,7 +34,7 @@ import {UserInfo} from '../../session/models/session.model';
       </p>
     }
     <button type="button" (click)="switched.emit()"
-            class="flex h-full shrink-0 cursor-pointer items-center gap-1.5 rounded-md text-coral-text decoration-2 underline-offset-4 hover:underline active:scale-95 @4xl:gap-2 dark:text-coral-text-dark">
+            class="flex h-full shrink-0 cursor-pointer items-center gap-1.5 rounded-md text-on-table-coral decoration-2 underline-offset-4 hover:underline active:scale-95 @4xl:gap-2">
       @if (!others().length && !watching()) {
         <app-icon class="size-[1.15rem] @4xl:size-[1.4rem]" name="watch"/>
       }

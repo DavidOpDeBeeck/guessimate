@@ -1,6 +1,7 @@
 import {Component, computed, inject} from '@angular/core';
 import {TimerDuration, UserRole} from '../../session/models/session.model';
 import {SessionStore} from '../../session/services/session.store';
+import {TabletopPickerComponent} from '../../tabletops/components/tabletop-picker.component';
 import {ChoiceComponent, Option} from '../components/choice.component';
 import {DeckPickerComponent} from '../components/deck-picker.component';
 import {SwitchComponent} from '../components/switch.component';
@@ -9,11 +10,12 @@ import {DeckService} from '../services/deck.service';
 /** For the whole table: every option in view, and they change along when someone else changes them. */
 @Component({
   selector: 'app-settings-page',
-  imports: [ChoiceComponent, DeckPickerComponent, SwitchComponent],
+  imports: [ChoiceComponent, DeckPickerComponent, SwitchComponent, TabletopPickerComponent],
   host: {class: 'flex flex-col gap-2 motion-safe:animate-page @xl:gap-2.5'},
   template: `
     @if (configuration(); as configuration) {
       <app-deck-picker class="mb-1" [decks]="decks()" [current]="configuration.deck" (changed)="store.setDeck($event)"/>
+      <app-tabletop-picker class="my-3" [current]="configuration.tabletop" (changed)="store.setTabletop($event)"/>
       <app-choice label="Timer" [options]="timers" [value]="configuration.timerDuration" (changed)="store.setTimerDuration($event)"/>
       <app-switch label="Auto reveal" [on]="configuration.autoReveal" (changed)="store.setAutoReveal($event)"/>
       <app-switch label="Reactions" [on]="configuration.reactionsEnabled" (changed)="store.setReactionsEnabled($event)"/>

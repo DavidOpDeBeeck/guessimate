@@ -63,16 +63,16 @@ const LOOK = 900;
               } @else if (!table.revealed() && !player.self) {
                 <app-thinking/>
               } @else {
-                <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (player.self ? 'border-coral/60 bg-coral/5' : 'border-stone-300 dark:border-stone-700')">
+                <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (player.self ? 'border-on-table-turn/60 bg-coral/5' : 'border-on-table-line')">
                   @if (table.revealed()) {
-                    <span class="text-lg text-stone-300 dark:text-stone-600">–</span>
+                    <span class="text-lg text-on-table-faint">–</span>
                   } @else {
-                    <span class="text-center text-[max(10px,calc(var(--card)*.14))] leading-tight font-semibold text-coral">Your<br>turn</span>
+                    <span class="text-center text-[max(10px,calc(var(--card)*.14))] leading-tight font-semibold text-on-table-turn">Your<br>turn</span>
                   }
                 </div>
               }
             </div>
-            <span [class]="'h-5 w-full truncate text-center text-xs leading-5 @xl:text-sm @xl:leading-5 ' + (player.self ? 'font-semibold text-coral-text dark:text-coral-text-dark' : 'text-stone-600 dark:text-stone-300')" [title]="player.username">
+            <span [class]="'h-5 w-full truncate text-center text-xs leading-5 @xl:text-sm @xl:leading-5 ' + (player.self ? 'font-semibold text-on-table-coral' : 'text-on-table-name')" [title]="player.username">
               {{ player.self ? 'You' : player.username }}
             </span>
           </li>

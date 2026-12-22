@@ -1,5 +1,7 @@
 import {Component, computed, inject} from '@angular/core';
 import {LogoComponent} from '../../shared/ui/logo.component';
+import {TabletopComponent} from '../tabletops/components/tabletop.component';
+import {TabletopStore} from '../tabletops/services/tabletop.store';
 import {CornerComponent} from './components/corner.component';
 import {DockComponent} from './components/dock.component';
 import {FieldComponent} from './components/field.component';
@@ -12,10 +14,15 @@ import {TableStore} from './table.store';
 /** The card table: what's happening, the seats, and the bottom edge with your hand and the deck. It fits the page, so what flies in from outside never makes it scroll. */
 @Component({
   selector: 'app-table',
-  imports: [CornerComponent, DockComponent, FieldComponent, LogoComponent, StickerSheetComponent, WatchersComponent],
-  providers: [TableStore, StickersStore],
-  host: {class: 'relative isolate flex min-h-0 flex-1 flex-col'},
+  imports: [CornerComponent, DockComponent, FieldComponent, LogoComponent, StickerSheetComponent, TabletopComponent, WatchersComponent],
+  providers: [TableStore, StickersStore, TabletopStore],
+  host: {
+    class: 'relative isolate flex min-h-0 flex-1 flex-col text-stone-900 dark:text-stone-100',
+    '[class.dark]': 'tabletop.look()?.dark',
+    '[attr.data-ink]': 'tabletop.look()?.ink',
+  },
   template: `
+    <app-tabletop/>
     <main class="min-h-0 flex-1 overflow-y-auto">
       <div data-felt class="relative mx-auto flex h-full min-h-[29rem] max-w-[100rem] flex-col overflow-clip">
         <header class="relative z-20 grid min-h-21 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start items-start gap-x-2.5 px-4 pt-3 pb-1.5 @4xl:min-h-27 @4xl:gap-x-8 @4xl:px-6 @4xl:pt-4">
@@ -27,7 +34,7 @@ import {TableStore} from './table.store';
             <app-watchers [watching]="table.iWatch()" [others]="table.otherWatchers()" (switched)="table.switchRole()"/>
           </div>
           @if (field.phase() === 'piles' && noVote()) {
-            <p class="fade col-span-2 col-start-2 row-start-3 mt-0.5 truncate text-sm text-stone-500 @4xl:mt-1.5 dark:text-stone-400">No vote: {{ noVote() }}</p>
+            <p class="fade col-span-2 col-start-2 row-start-3 mt-0.5 truncate text-sm text-on-table-soft @4xl:mt-1.5">No vote: {{ noVote() }}</p>
           }
         </header>
         <app-field #field class="mx-4 mb-6 @xl:mx-6 @4xl:mb-0" (takenBack)="dock.takeBack()"/>
@@ -50,6 +57,7 @@ import {TableStore} from './table.store';
 export class TableComponent {
   protected readonly table = inject(TableStore);
   protected readonly stickers = inject(StickersStore);
+  protected readonly tabletop = inject(TabletopStore);
 
   protected readonly headline = computed(() => this.table.revealed() ? resultHeadline(this.table.piles()) : votingHeadline(this.table.players()));
   protected readonly noVote = computed(() => this.table.revealed() ? namesOf(this.table.players().filter(player => !player.card)) : '');

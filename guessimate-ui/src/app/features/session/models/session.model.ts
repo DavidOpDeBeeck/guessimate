@@ -14,6 +14,13 @@ export type CardBack = {
   name: string;
 }
 
+export type Tabletop = {
+  id: string;
+  name: string;
+  /** Everyone sees the dark one, with light text on it. */
+  alwaysDark: boolean;
+}
+
 export type TimerDuration = 'DISABLED' | 'FIVE_SECONDS' | 'TEN_SECONDS' | 'THIRTY_SECONDS';
 
 export type Emoji = 'THUMBS_UP' | 'CONFETTI' | 'HEART' | 'FIRE' | 'LIGHTNING';
@@ -34,6 +41,8 @@ export type EstimationInsights = "CONSENSUS" | "CONSENSUS_HOT_STREAK" | "SOLO_VO
 
 export type LobbyConfiguration = {
   deck: Deck;
+  /** Null as long as nobody chose one. */
+  tabletop: string | null;
   autoReveal: boolean;
   autoJoinRole: UserRole | null;
   timerDuration: TimerDuration;
@@ -77,6 +86,7 @@ export type CompleteEstimationCommand = WebsocketMessage<'CompleteEstimationComm
 export type SetUsernameCommand = WebsocketMessage<'SetUsernameCommand', { username: string; }>;
 export type SetCardBackCommand = WebsocketMessage<'SetCardBackCommand', { cardBack: string; }>;
 export type SetDeckCommand = WebsocketMessage<'SetDeckCommand', { name: string; }>;
+export type SetTabletopCommand = WebsocketMessage<'SetTabletopCommand', { tabletop: string; }>;
 export type SetAutoRevealCommand = WebsocketMessage<'SetAutoRevealCommand', { enabled: boolean; }>;
 export type SetAutoJoinCommand = WebsocketMessage<'SetAutoJoinCommand', { role: UserRole | null; }>;
 export type SetTimerDurationCommand = WebsocketMessage<'SetTimerDurationCommand', { timerDuration: TimerDuration; }>;
@@ -92,6 +102,7 @@ export type SessionWebSocketCommands = SetUserRoleCommand
   | SetUsernameCommand
   | SetCardBackCommand
   | SetDeckCommand
+  | SetTabletopCommand
   | SetAutoRevealCommand
   | SetAutoJoinCommand
   | SetTimerDurationCommand
@@ -110,6 +121,7 @@ export type EstimateClearedEvent = WebsocketMessage<'EstimateClearedEvent', { us
 export type EstimationStartedEvent = WebsocketMessage<'EstimationStartedEvent', { timerExpiresAt: string | null }>;
 export type EstimationCompletedEvent = WebsocketMessage<'EstimationCompletedEvent', { estimationId: string }>;
 export type DeckSetEvent = WebsocketMessage<'DeckSetEvent', { deck: Deck }>;
+export type TabletopSetEvent = WebsocketMessage<'TabletopSetEvent', { tabletop: string }>;
 export type AutoRevealEnabledEvent = WebsocketMessage<'AutoRevealEnabledEvent', { autoReveal: boolean }>;
 export type AutoRevealDisabledEvent = WebsocketMessage<'AutoRevealDisabledEvent', { autoReveal: boolean }>;
 export type AutoJoinUpdatedEvent = WebsocketMessage<'AutoJoinUpdatedEvent', { role: UserRole | null }>;
@@ -135,6 +147,7 @@ export type SessionWebSocketEvents = KeepAliveEvent
   | EstimationStartedEvent
   | EstimationCompletedEvent
   | DeckSetEvent
+  | TabletopSetEvent
   | AutoRevealEnabledEvent
   | AutoRevealDisabledEvent
   | AutoJoinUpdatedEvent

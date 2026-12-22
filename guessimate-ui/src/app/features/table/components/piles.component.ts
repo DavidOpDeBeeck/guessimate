@@ -81,7 +81,7 @@ const BESIDE = 8;
           </div>
           <div class="fade flex w-full flex-col items-center pt-2 text-center @xl:gap-0.5 @xl:pt-3" [style.height.px]="room().label" [style.animation-delay]="300 + p * 80 + 'ms'">
             <span class="font-bricolage text-sm font-semibold">{{ pile.cards.length }} {{ pile.cards.length === 1 ? 'vote' : 'votes' }}</span>
-            <span class="line-clamp-1 text-xs text-stone-500 @xl:line-clamp-2 dark:text-stone-400">{{ names(pile) }}</span>
+            <span class="line-clamp-1 text-xs text-on-table-soft @xl:line-clamp-2">{{ names(pile) }}</span>
           </div>
         </div>
       }

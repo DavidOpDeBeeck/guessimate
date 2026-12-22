@@ -7,6 +7,7 @@ import {Retry} from '../../../websocket/services/retry';
 import {WebSocketConnection} from '../../../websocket/services/websocket-connection';
 import {CardBackService} from '../../card-backs/services/card-back.service';
 import {DebugService} from '../../debug/services/debug.service';
+import {TabletopService} from '../../tabletops/services/tabletop.service';
 import {
   Emoji,
   Estimation,
@@ -30,6 +31,7 @@ export class SessionStore {
   private readonly router = inject(Router);
   private readonly debugService = inject(DebugService);
   private readonly cardBackService = inject(CardBackService);
+  private readonly tabletopService = inject(TabletopService);
 
   readonly lobby = signal<LobbyInfo | null>(null);
   readonly estimations = signal<Estimation[]>([]);
@@ -150,6 +152,10 @@ export class SessionStore {
     this.send({type: 'SetDeckCommand', name});
   }
 
+  setTabletop(tabletop: string): void {
+    this.send({type: 'SetTabletopCommand', tabletop});
+  }
+
   setAutoReveal(enabled: boolean): void {
     this.send({type: 'SetAutoRevealCommand', enabled});
   }
@@ -179,7 +185,8 @@ export class SessionStore {
     this.loading = forkJoin([
       this.http.get<Session>(`/api/sessions/${encodeURIComponent(this.sessionId)}`),
       this.fetchHistory(),
-      this.cardBackService.load()
+      this.cardBackService.load(),
+      this.tabletopService.load()
     ]).pipe(timeout(10_000)).subscribe({
       next: ([, estimations]) => {
         this.retry.stop();

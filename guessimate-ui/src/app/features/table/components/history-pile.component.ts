@@ -24,7 +24,7 @@ const LEAN = [-9, 6, -2];
                 [class]="'played absolute inset-0 grid place-items-center rounded-lg border border-stone-200 bg-white font-bricolage font-semibold text-stone-900 shadow-[0_3px_8px_-5px_rgba(0,0,0,.5)] @4xl:rounded-xl dark:border-stone-300 dark:bg-paper-dark ' +
                          (round.label.length > 2 ? 'text-sm @4xl:text-2xl' : 'text-xl @4xl:text-4xl')">{{ round.label }}</span>
         } @empty {
-          <span class="absolute inset-0 rounded-lg border-2 border-dashed border-stone-300 @4xl:rounded-xl dark:border-stone-700"></span>
+          <span class="absolute inset-0 rounded-lg border-2 border-dashed border-on-table-line @4xl:rounded-xl"></span>
         }
       </span>
       <span class="font-bricolage text-sm font-semibold">History</span>

@@ -36,6 +36,8 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
       return {...lobby, revealAt: null};
     case 'DeckSetEvent':
       return withConfiguration(lobby, {deck: event.deck});
+    case 'TabletopSetEvent':
+      return withConfiguration(lobby, {tabletop: event.tabletop});
     case 'AutoRevealEnabledEvent':
       return withConfiguration(lobby, {autoReveal: true});
     case 'AutoRevealDisabledEvent':
