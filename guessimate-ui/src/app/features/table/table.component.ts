@@ -25,7 +25,8 @@ import {TableStore} from './table.store';
   template: `
     <app-tabletop/>
     <main class="min-h-0 flex-1 overflow-y-auto">
-      <div data-felt class="relative mx-auto flex h-full min-h-[29rem] max-w-[100rem] flex-col overflow-clip">
+      <!-- As wide as the window, so what flies is cut off at its real edge. What's on it is at most 100rem wide. -->
+      <div data-felt class="relative flex h-full min-h-[29rem] flex-col overflow-clip px-[max(0px,calc(50%-50rem))]">
         <header class="relative z-20 grid min-h-21 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start items-start gap-x-2.5 px-4 pt-3 pb-1.5 @4xl:min-h-27 @4xl:gap-x-8 @4xl:px-6 @4xl:pt-4">
           <app-logo class="mt-0.5 mr-1 @4xl:-mr-3"/>
           <h1 class="col-start-2 row-start-1 line-clamp-3 min-h-[3.15rem] font-bricolage text-[1.45rem] leading-[1.08] font-semibold tracking-tight text-balance @max-[24rem]:text-xl @xl:line-clamp-2 @xl:min-h-0 @xl:text-4xl @6xl:line-clamp-1 @6xl:pb-1 @6xl:text-5xl">{{ headline() }}</h1>
