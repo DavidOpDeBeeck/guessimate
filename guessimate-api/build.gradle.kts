@@ -26,4 +26,6 @@ dependencies {
     acceptanceTestImplementation(project(":guessimate-session:application"))
     acceptanceTestImplementation(libs.spring.boot.starter.data.jpa)
     acceptanceTestImplementation(libs.testcontainers.postgresql)
+    acceptanceTestImplementation(testFixtures(project(":guessimate-session:api")))
+    acceptanceTestImplementation(testFixtures(project(":guessimate-lobby:api")))
 }

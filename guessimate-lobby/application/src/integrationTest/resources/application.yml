@@ -9,3 +9,9 @@ spring:
 smd:
   event-store:
     enabled: true
+  durable-delivery:
+    enabled: true
+    scheduling:
+      idle-backoff:
+        strategy: fixed
+        fixed-delay: 100ms

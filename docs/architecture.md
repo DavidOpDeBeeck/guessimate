@@ -31,14 +31,14 @@ handlers, and it names their processing groups.
 ## Commands and events
 
 A handler loads the `Lobby` or `Session`, calls it, and publishes the events it recorded. The aggregate checks its rules,
-records an event, and changes its state only by applying that event. Event handlers then update the views in the same
-transaction:
+records an event, and changes its state only by applying that event. Event handlers then update the views, in the same
+transaction unless it says otherwise:
 
 | Processing group | What it does |
 |---|---|
 | `lobby_creation` | Makes the lobby of a new session. |
 | `lobby_view`, `session_view` | Save the current state. Commands load from it and queries read it. |
-| `lobby_metrics_view` | Counts for the metrics page. |
+| `lobby_metrics_view` | Counts for the metrics page, through SMD's durable delivery: in a transaction of its own, at most a few seconds later, and again until it works. |
 | `estimation_timer_process_manager` | Completes a round when its timer or countdown ends. |
 | `web_socket_sender` | Sends to the browsers, after the commit. |
 
@@ -57,8 +57,11 @@ The [SMD skill](../.claude/skills/smd/SKILL.md) says how to work with it. It des
 | Sending to others goes through durable delivery | `web_socket_sender` sends after the commit, in order. Whoever misses something gets the whole lobby on reconnecting. |
 
 The event store is off, because nothing reads from it. `smd.event-store.enabled` turns it on. It then stores every event
-but `KeepAliveEvent` and `LobbyInfoSetEvent`, under the name `EventStoreConfiguration` gives it. From then on an event keeps
-its fields: one with other fields gets a new version there.
+but `KeepAliveEvent` and `LobbyInfoSetEvent`.
+
+An event that waits for the metrics is in the database too, until it's handled, and the next release may be the one that
+reads it. So every event has a name in `EventStoreConfiguration` and keeps its fields: one with other fields gets a
+[new version](../.claude/skills/smd/references/stored-events.md) there. The metrics wait behind an event that can't be read.
 
 ### The state of a lobby
 

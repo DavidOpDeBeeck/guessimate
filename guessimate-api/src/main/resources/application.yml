@@ -38,6 +38,8 @@ otel:
 smd:
   event-store:
     enabled: false
+  durable-delivery:
+    enabled: true
 
 management:
   server:

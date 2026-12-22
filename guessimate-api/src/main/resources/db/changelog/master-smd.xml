@@ -22,4 +22,8 @@
         </sql>
         <sqlFile path="smd/event-store-0.0.14.sql" relativeToChangelogFile="true"/>
     </changeSet>
+
+    <changeSet id="create-smd-durable-delivery-tables" author="davidodb">
+        <sqlFile path="smd/durable-delivery-0.0.14.sql" relativeToChangelogFile="true"/>
+    </changeSet>
 </databaseChangeLog>

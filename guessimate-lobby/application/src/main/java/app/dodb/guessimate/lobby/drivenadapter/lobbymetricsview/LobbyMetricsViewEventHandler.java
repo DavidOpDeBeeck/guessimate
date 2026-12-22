@@ -45,10 +45,14 @@ public class LobbyMetricsViewEventHandler {
         this.repository = repository;
     }
 
+    /**
+     * Flushes, so that a failure belongs to its event and only the lobbies in the same lane wait. At the commit it would
+     * hold up all of them.
+     */
     @EventHandler
     public void on(LobbyEvent event, Instant timestamp) {
         switch (event) {
-            case LobbyCreatedEvent _ -> repository.save(new LobbyMetricsView(event.sessionId(), timestamp));
+            case LobbyCreatedEvent _ -> repository.saveAndFlush(new LobbyMetricsView(event.sessionId(), timestamp));
             case UserConnectedEvent e -> update(event, view -> view.apply(e, timestamp));
             case UserDisconnectedEvent e -> update(event, view -> view.apply(e, timestamp));
             case EstimationStartedEvent e -> update(event, view -> view.apply(e, timestamp));
@@ -67,7 +71,7 @@ public class LobbyMetricsViewEventHandler {
     private void update(LobbyEvent event, Consumer<LobbyMetricsView> change) {
         repository.findById(event.sessionId()).ifPresent(view -> {
             change.accept(view);
-            repository.save(view);
+            repository.saveAndFlush(view);
         });
     }
 }

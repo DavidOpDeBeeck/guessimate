@@ -55,7 +55,8 @@ public class EventStoreConfiguration {
     static final EventSelector NOT_STORED = eventType(KeepAliveEvent.class, LobbyInfoSetEvent.class);
 
     /**
-     * Stored events are found by these names, so a name and the shape of its event never change once released.
+     * An event has this name in the event store, and while it waits for the metrics. So a name and the shape of its event
+     * never change once released.
      */
     static final Map<String, Class<? extends Event>> EVENTS = ofEntries(
         entry("session.created.v1", SessionCreatedEvent.class),

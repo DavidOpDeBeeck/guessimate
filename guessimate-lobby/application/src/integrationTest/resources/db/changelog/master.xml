@@ -8,4 +8,5 @@
 
     <include file="master-lobby-api.xml" relativeToChangelogFile="true"/>
     <include id="smd-eventstore" file="/db/smd/event-store-schema.sql" relativeToChangelogFile="false"/>
+    <include id="smd-durable-delivery" file="/db/smd/durable-delivery-schema.sql" relativeToChangelogFile="false"/>
 </databaseChangeLog>
