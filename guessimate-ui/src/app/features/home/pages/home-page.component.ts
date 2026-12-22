@@ -4,11 +4,12 @@ import {Router} from '@angular/router';
 import {Session} from '../../session/models/session.model';
 import {CardBackDirective} from '../../../shared/ui/card-back.directive';
 import {PRIMARY} from '../../../shared/ui/looks';
+import {RoundsPileComponent} from '../../metrics/components/rounds-pile.component';
 
 @Component({
   selector: 'app-home-page',
-  imports: [CardBackDirective],
-  host: {class: '@container flex h-dvh flex-col'},
+  imports: [CardBackDirective, RoundsPileComponent],
+  host: {class: '@container relative flex h-dvh flex-col'},
   styles: [`
     .deal { animation: deal .45s cubic-bezier(.2,1.4,.4,1) backwards; }
     @keyframes deal { from { transform: translateY(-18px) rotate(-8deg) scale(.8); opacity: 0; } }
@@ -41,6 +42,7 @@ import {PRIMARY} from '../../../shared/ui/looks';
         </button>
       </div>
     </main>
+    <app-rounds-pile class="absolute bottom-5 left-4 @4xl:bottom-7 @4xl:left-10"/>
   `
 })
 export class HomePageComponent {
