@@ -58,9 +58,9 @@ export class Stage {
     return element;
   }
 
-  /** A point that can move and turn, with things hung on it. */
+  /** A point that can move and turn, with things hung on it. Not without a size: then Safari leaves out its opacity. */
   joint(css = '', parent?: HTMLElement) {
-    return this.add(`width:0;height:0;${css}`, undefined, parent);
+    return this.add(`width:1px;height:1px;transform-origin:0 0;${css}`, undefined, parent);
   }
 
   play(element: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
