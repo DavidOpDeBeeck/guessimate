@@ -6,14 +6,13 @@ import app.dodb.smd.api.command.bus.CommandBusInterceptor;
 import app.dodb.smd.api.command.bus.CommandBusInterceptorChain;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
-import org.springframework.core.annotation.Order;
+import org.springframework.core.PriorityOrdered;
 import org.springframework.stereotype.Component;
 
 import static app.dodb.smd.api.utils.ExceptionUtils.rethrow;
 
-@Order(2)
 @Component
-public class CommandBusMetricsInterceptor implements CommandBusInterceptor {
+public class CommandBusMetricsInterceptor implements CommandBusInterceptor, PriorityOrdered {
 
     private final MeterRegistry meterRegistry;
 
@@ -41,5 +40,13 @@ public class CommandBusMetricsInterceptor implements CommandBusInterceptor {
                 .register(meterRegistry));
             throw rethrow(exception);
         }
+    }
+
+    /**
+     * Priority ordered, to include the time a command waits for its lobby.
+     */
+    @Override
+    public int getOrder() {
+        return 2;
     }
 }
