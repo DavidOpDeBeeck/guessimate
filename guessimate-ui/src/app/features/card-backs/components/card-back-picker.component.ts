@@ -3,7 +3,6 @@ import {CardBackDirective} from '../../../shared/ui/card-back.directive';
 import {ChosenComponent} from '../../../shared/ui/chosen.component';
 import {CardBackService} from '../services/card-back.service';
 
-/** Every back there is, side by side. */
 @Component({
   selector: 'app-card-back-picker',
   imports: [CardBackDirective, ChosenComponent],

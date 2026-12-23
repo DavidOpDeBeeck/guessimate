@@ -1,9 +1,7 @@
-// The trail behind a flying card: short comic strokes streaming off its back, along its path, in the colours of how rare its trick is.
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {Trick} from '../../session/models/session.model';
 import {CORAL, GREY, OUTLINE, Rarity, rarityOf, sparkle, YELLOW} from './tricks';
 
-/** How many side by side, a new one every so many ms, how thick, and how long it stays. */
 const LOOKS: Record<Rarity, { colours: string[]; abreast: number; every: number; thick: number; length: number; stays: number }> = {
   common: {colours: [GREY], abreast: 3, every: 40, thick: 4, length: 1, stays: 330},
   rare: {colours: [CORAL], abreast: 4, every: 30, thick: 4.5, length: 1.15, stays: 370},
@@ -12,12 +10,10 @@ const LOOKS: Record<Rarity, { colours: string[]; abreast: number; every: number;
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 
-/** Follows the card frame by frame and leaves its strokes in `layer`. Call what it returns once the card lands. */
 export function trail(card: HTMLElement, layer: HTMLElement, duration: number, trick: Trick): () => void {
   if (prefersReducedMotion()) return () => undefined;
   const rarity = rarityOf(trick);
   const {colours, abreast, every, thick, length, stays} = LOOKS[rarity];
-  // The last ones are gone before it lands, or they'd lie on the card
   const until = performance.now() + duration - 100;
   let last: { x: number; y: number; t: number } | undefined;
   let due = 0;
@@ -31,12 +27,10 @@ export function trail(card: HTMLElement, layer: HTMLElement, duration: number, t
       const far = Math.hypot(now.x - last.x, now.y - last.y);
       const speed = far / elapsed;
       due -= elapsed;
-      // A card that goes out on one side and comes in at the other didn't fly the way between
       if (due <= 0 && speed >= 0.25 && speed <= 10) {
         due = every;
         const way = {x: (now.x - last.x) / far, y: (now.y - last.y) / far};
         const width = Math.min(card.offsetWidth, card.offsetHeight);
-        // Side by side, one after the other
         const place = ++count % abreast;
         const across = (place / (abreast - 1) - 0.5) * width * 0.95 + between(-4, 4);
         const x = now.x - way.x * width * 0.45 - way.y * across;
@@ -70,7 +64,6 @@ function twinkle(layer: HTMLElement, {x, y}: Point) {
   leave(layer, `width:${size}px;height:${size}px;margin:${-size / 2}px`, [at(0, 0), {...at(1, 25), offset: 0.35}, at(0, 60)], {duration: 440}).innerHTML = sparkle(size);
 }
 
-/** Under the cards that fly. */
 function leave(layer: HTMLElement, css: string, frames: Keyframe[], options: KeyframeAnimationOptions) {
   const element = document.createElement('span');
   element.style.cssText = `position:absolute;left:0;top:0;${css}`;

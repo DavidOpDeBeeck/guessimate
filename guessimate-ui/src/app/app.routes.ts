@@ -12,7 +12,6 @@ import {ScreenComponent, ScreenData} from './layout/screen/screen.component';
 
 const screen = (data: ScreenData) => data;
 
-/** Without the switch in Profile there's no debug log, only the table. */
 const debugModeOn: CanActivateFn = (route) =>
   inject(DebugService).debugMode() || createUrlTreeFromSnapshot(route.parent!.parent!, ['.']);
 
@@ -32,7 +31,6 @@ export const routes: Routes = [
       {
         path: '',
         component: ScreenComponent,
-        // The table's own address has no screen over it
         canMatch: [(_, segments) => segments.length > 0],
         children: [
           {
