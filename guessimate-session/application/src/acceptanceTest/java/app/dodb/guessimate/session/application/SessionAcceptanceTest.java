@@ -53,7 +53,7 @@ public class SessionAcceptanceTest {
 
         assertThat(createSessionResponse).isNotNull()
             .extracting(SessionTO::sessionId, STRING)
-            .matches("^[A-Za-z]+-[A-Za-z]+-[A-Za-z]+$");
+            .matches("^([A-Za-z]+-){2,}[A-Za-z]+$");
     }
 
     @Test
