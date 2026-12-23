@@ -88,7 +88,8 @@ name in `type`.
 Every event goes out as a `SentEvent`, which says who did it, such as
 `{"by": {"type": "PERSON", "userId": "…"}, "event": {"type": "DeckSetEvent", …}}`. `by` is the `Actor`, the principal of
 SMD: a person, or the server when a timer ends. A command doesn't say who sent it. The WebSocket handler does, with the
-ID the server made up for the connection, so nobody can act as someone else.
+ID the server made up for the connection, so nobody can act as someone else. SMD stores the principal under its class name,
+so don't move or rename `Actor` and its cases.
 
 Every 15 seconds the server removes who is no longer connected, and tells the rest that it's still there.
 
