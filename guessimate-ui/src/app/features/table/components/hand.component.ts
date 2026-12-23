@@ -44,8 +44,6 @@ const outBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
   host: {class: 'relative flex h-full items-end justify-center', '[class.away]': 'away()', '[inert]': 'away()'},
   styles: `
     .card { transform: translateY(var(--y)) rotate(var(--r)); transform-origin: 50% 130%; touch-action: none; transition: transform .3s cubic-bezier(.3,1.6,.5,1), filter .2s; }
-    .card:not(:disabled):hover { transform: translateY(calc(var(--y) - 12px)) rotate(var(--r)); }
-    .card:not(:disabled):active { transform: translateY(calc(var(--y) - 16px)) rotate(var(--r)) scale(1.04); }
     .place { transition: transform .45s cubic-bezier(.2,1.25,.4,1), opacity .2s; transition-delay: calc(280ms + var(--i) * 25ms); }
     :host(.away) .place { transform: translateY(calc(var(--hand) * 2.4)); opacity: 0; transition: transform .32s cubic-bezier(.5,0,.75,0), opacity .25s .1s; transition-delay: calc(var(--i) * 22ms); }
     @media (prefers-reduced-motion: reduce) { .card, .place, :host(.away) .place { transition: none; } }
@@ -60,7 +58,7 @@ const outBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
                   [class]="'card relative mx-[calc(var(--hand)*-.04)] grid aspect-[5/7] w-(--hand) shrink-0 cursor-grab place-items-center rounded-[calc(var(--hand)*.14)] font-bricolage text-[calc(var(--hand)*.42)] font-semibold disabled:cursor-default ' +
                            (down || homing().has(card)
                              ? 'border-2 border-dashed border-on-table-line bg-transparent text-on-table-faint '
-                             : 'border border-stone-200 bg-white shadow-[0_6px_14px_-8px_rgba(0,0,0,.5)] hover:z-10 dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900 ') +
+                             : 'border border-stone-200 bg-white shadow-[0_6px_14px_-8px_rgba(0,0,0,.5)] dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900 ') +
                            (out().has(card) && !homing().has(card) ? 'opacity-0' : '')"
                   [style.--y]="'calc(var(--hand) * ' + sink(i) + ' + ' + (holding() ? 6 : 0) + 'px)'"
                   [style.--r]="lean(i) * (holding() ? .45 : 1) + 'deg'"
@@ -294,7 +292,7 @@ export class HandComponent {
     const element = this.cardLike(card, button);
     const from = {...middleOf(button), rotation: rotationOf(button), scale: 1};
     this.takeOut(card);
-    this.throwTo(seat, card, element, {...from, y: from.y - 14, scale: 1.06});
+    this.throwTo(seat, card, element, from);
   }
 
   private throwTo(seat: HTMLElement, card: string, element: HTMLElement, from: Pose, trick: Trick = 'GLIDE', gesture?: Gesture) {
