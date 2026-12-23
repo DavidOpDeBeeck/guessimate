@@ -48,7 +48,6 @@ import java.util.function.Function;
 
 import static java.util.stream.Collectors.toSet;
 
-
 @Component
 public class LobbyCommandHandler {
 
