@@ -265,12 +265,16 @@ export class FieldComponent {
         arrives(RUSH);
       };
       this.rushes.add(rush);
+      if (this.table.completed()) rush();
       const landed = () => {
         endTrail();
         endTwin?.();
         this.rushes.delete(rush);
       };
-      inAir.finished.then(landed, landed);
+      inAir.finished.then(landed, () => {
+        landed();
+        arrives(0);
+      });
     }, {injector: this.injector});
   }
 
