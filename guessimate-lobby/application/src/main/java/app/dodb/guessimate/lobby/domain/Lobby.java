@@ -149,15 +149,15 @@ public class Lobby {
         record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().calculateExpiryTime(now).orElse(null)));
     }
 
-    public void tryAutoCompleteEstimation(CommandGateway commandGateway) {
+    public void tryAutoCompleteEstimation(CommandGateway commandGateway, Instant now) {
         if (state.getStatus() != ESTIMATING) {
             return;
         }
         boolean everyoneVoted = state.isAutoReveal() && state.allEstimatorsHaveVoted();
-        if (everyoneVoted || state.isTimerExpired()) {
+        if (everyoneVoted || state.isTimerExpired(now)) {
             completeEstimation(commandGateway);
         }
-        if (state.getStatus() == ESTIMATING && state.isTimerExpired()) {
+        if (state.getStatus() == ESTIMATING && state.isTimerExpired(now)) {
             stopTimer();
         }
     }

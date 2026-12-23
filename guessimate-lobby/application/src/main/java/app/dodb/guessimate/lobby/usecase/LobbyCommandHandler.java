@@ -118,7 +118,7 @@ public class LobbyCommandHandler {
     @CommandHandler
     public void handle(TryCompleteEstimationCommand command) {
         var sessionId = new SessionId(command.sessionId());
-        doWithLobby(sessionId, lobby -> lobby.tryAutoCompleteEstimation(commandGateway));
+        doWithLobby(sessionId, lobby -> lobby.tryAutoCompleteEstimation(commandGateway, timeProvider.now()));
     }
 
     @CommandHandler
@@ -134,7 +134,7 @@ public class LobbyCommandHandler {
     private <T> T doWithLobby(SessionId sessionId, Consumer<Lobby> consumer, Function<Lobby, T> resultProvider) {
         var lobby = lobbyRepository.findBySessionId(sessionId).orElseThrow();
         consumer.accept(lobby);
-        lobby.tryAutoCompleteEstimation(commandGateway);
+        lobby.tryAutoCompleteEstimation(commandGateway, timeProvider.now());
         T result = resultProvider.apply(lobby);
         lobby.consumeEvents().forEach(eventPublisher::publish);
         return result;
