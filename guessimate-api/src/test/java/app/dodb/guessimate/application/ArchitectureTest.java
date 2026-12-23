@@ -5,13 +5,14 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.library.Architectures;
 import org.junit.jupiter.api.Test;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+
 class ArchitectureTest {
 
-    @Test
-    void architectureShouldBeRespected() {
-        JavaClasses importedClasses = new ClassFileImporter()
-            .importPackages("app.dodb.guessimate");
+    private static final JavaClasses GUESSIMATE = new ClassFileImporter().importPackages("app.dodb.guessimate");
 
+    @Test
+    void layers_onlyUseTheLayersTheyMay() {
         Architectures.layeredArchitecture()
             .consideringAllDependencies()
             .layer("Api").definedBy("..api..")
@@ -28,6 +29,13 @@ class ArchitectureTest {
             .whereLayer("Driven Adapter").mayOnlyBeAccessedByLayers("Application")
             .whereLayer("Port").mayOnlyBeAccessedByLayers("Driven Adapter", "UseCase")
             .whereLayer("UseCase").mayOnlyBeAccessedByLayers("Application")
-            .check(importedClasses);
+            .check(GUESSIMATE);
+    }
+
+    @Test
+    void domain_doesNotDependOnSpring() {
+        noClasses().that().resideInAPackage("..domain..")
+            .should().dependOnClassesThat().resideInAPackage("org.springframework..")
+            .check(GUESSIMATE);
     }
 }

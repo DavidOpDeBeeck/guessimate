@@ -36,13 +36,29 @@ Each kind has its own folder in a project's `src`, and its own Gradle task.
 
 | Task | What to test there | How |
 |---|---|---|
-| `test` | Rules without Spring, such as badges, and the layers | Plain JUnit |
-| `useCaseTest` | Command, query and event handlers | `@UseCaseTest`, with stubs for the ports |
-| `integrationTest` | Views, repositories and what's sent to browsers | `@IntegrationTest`, against PostgreSQL in Docker |
-| `acceptanceTest` | A whole flow over HTTP | `@AcceptanceTest`, against the running server |
+| `test` | Values with rules of their own, files that come with the app, and the layers | Plain JUnit |
+| `useCaseTest` | The rules of a table and a session, badges included | `@UseCaseTest`, with stubs for the ports |
+| `integrationTest` | What's saved, and what comes back | `@IntegrationTest`, against PostgreSQL in Docker |
+| `acceptanceTest` | Whole games, and what the page loads | `@AcceptanceTest`, in `guessimate-api`, against the running server |
 
-- A test for a lobby command extends `CommandHandlerTestBase`: give it the events that came before, send the command with
-  `smd.send(...)`, and compare `smd.getEvents()`.
+- Name a test `operation_condition_expectedOutcome`, such as `setEstimateCommand_cardNotInDeck_isIgnored`. The values
+  most tests use, such as `ANNA`, `FIVE` and `ANNA_JOINED`, are in `LobbyApiTestConstants` and `SessionApiTestConstants`.
+- Test a rule of a table through its command, with `LobbyFixture`. The events of `given` happened before, and what
+  `expectEvents` lists is all that may happen:
+
+  ```java
+  fixture.given(ANNA_JOINED, ANNA_PLAYS)
+      .when(ANNA, new SetEstimateCommand(NOT_IN_DECK, GLIDE))
+      .expectNoEvents();
+  ```
+
+  `SessionFixture` does the same for a session. A new table reveals by itself, so the last vote also schedules the reveal.
+- An integration test starts only the driven adapters, and its `TestConfig` only the processing group it's about. Publish
+  events, and read what they did through the port.
+- An acceptance test plays with a `Game` and a `Person` for each parameter. `given` waits until everyone at the table got
+  each step, and `expect` waits for the next message of that type and compares all of its JSON. IDs, times and durations
+  show as `<id>`, `<time>` and `<duration>`. No other test notices when a name in the JSON changes.
+- Don't write a test that only checks which methods were called.
 - Run one class with `./gradlew :guessimate-lobby:application:useCaseTest --tests '*SetEstimateCommandHandlerTest'`.
 - The web app has no unit tests. Check it in a browser, as the
   [pull request skill](../.claude/skills/pull-request/SKILL.md#verification) says.

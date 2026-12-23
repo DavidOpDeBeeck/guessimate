@@ -110,7 +110,7 @@ Every 15 seconds the server removes who is no longer connected, and tells the re
 ## Adding something to the lobby
 
 1. Add the command and the event in `guessimate-lobby/api`, to the `permits` of `WebSocketCommand`, `LobbyEvent` and
-   `WebSocketEvent`, and to the lists in `GuessimateLobbyDrivingAdapterConfiguration`.
+   `WebSocketEvent`, and to the lists in `WebSocketJsonConfiguration`.
    Both API projects know nothing about JSON: the names of the cases of a sealed type, such as `RoundTimer`, are in
    `LobbyJacksonModule` and `SessionJacksonModule`, for everything that writes JSON.
 2. Name the event in `EventStoreConfiguration`.

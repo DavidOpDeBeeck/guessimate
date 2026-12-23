@@ -15,20 +15,20 @@ class ClasspathCardBackRepositoryTest {
     }
 
     @Test
-    void hasADrawingForEveryCardBack() {
+    void findAll_everyCardBack_hasADrawing() {
         assertThat(repository.findAll())
             .hasSize(13)
             .allSatisfy(cardBack -> assertThat(repository.findDrawing(cardBack.id())).get().asString().startsWith("<svg"));
     }
 
     @Test
-    void startsWithTheDefault() {
+    void getDefault_isTheFirstOne() {
         assertThat(repository.getDefault()).isEqualTo(new CardBackTO("classic", "Classic"));
         assertThat(repository.findAll()).first().isEqualTo(repository.getDefault());
     }
 
     @Test
-    void whenNotOffered() {
+    void find_notOffered_isEmpty() {
         assertThat(repository.findById("../animals")).isEmpty();
         assertThat(repository.findDrawing("../animals")).isEmpty();
     }

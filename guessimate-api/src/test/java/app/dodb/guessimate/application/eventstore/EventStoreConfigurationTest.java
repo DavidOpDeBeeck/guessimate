@@ -16,12 +16,12 @@ class EventStoreConfigurationTest {
     private static final Set<String> NOT_STORED = Set.of("KeepAliveEvent", "LobbyInfoSetEvent");
 
     @ParameterizedTest
-    @MethodSource("storedEvents")
-    void everyStoredEventHasAName(Class<?> event) {
+    @MethodSource
+    void events_everyStoredEvent_hasAName(Class<?> event) {
         assertThat(EventStoreConfiguration.EVENTS.values()).anyMatch(event::equals);
     }
 
-    static Stream<Class<?>> storedEvents() {
+    static Stream<Class<?>> events_everyStoredEvent_hasAName() {
         return Stream.of(SessionEvent.class, LobbyEvent.class, WebSocketEvent.class)
             .flatMap(type -> Stream.of(type.getPermittedSubclasses()))
             .distinct()

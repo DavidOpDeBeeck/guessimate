@@ -21,14 +21,14 @@ class ClasspathTabletopRepositoryTest {
     private final ClasspathTabletopRepository repository = new ClasspathTabletopRepository();
 
     @Test
-    void offersThemInOrder() {
+    void findAll_givesThemInOrder() {
         assertThat(repository.findAll())
             .extracting(TabletopTO::id)
             .containsExactly("plain", "linen", "oak", "pond", "felt");
     }
 
     @Test
-    void hasADrawingAtEveryAddress() {
+    void findAll_everyAddress_hasADrawing() {
         assertThat(repository.findAll()).allSatisfy(tabletop ->
             assertThat(addressesOf(tabletop)).isNotEmpty().allSatisfy(address -> {
                 assertThat(address).matches("/tabletops/" + tabletop.id() + "/[a-z-]+\\.svg\\?v=[0-9a-f]{8}");
@@ -38,13 +38,13 @@ class ClasspathTabletopRepositoryTest {
     }
 
     @Test
-    void hasEveryDrawingForTheSameLooks() {
+    void findAll_everyTabletop_hasAllDrawingsForTheSameLooks() {
         assertThat(repository.findAll()).allSatisfy(tabletop ->
             assertThat(drawingsOf(tabletop)).hasOnlyElementsOfType(tabletop.id().equals("felt") ? DrawingTO.AlwaysDark.class : DrawingTO.DayAndNight.class));
     }
 
     @Test
-    void theFirstHasOnlyASurface() {
+    void findAll_firstOne_hasOnlyASurface() {
         var plain = repository.findAll().getFirst();
 
         assertThat(plain.name()).isEqualTo("Plain");
@@ -54,7 +54,7 @@ class ClasspathTabletopRepositoryTest {
     }
 
     @Test
-    void theOthersHaveAPlacematAndAnimations() {
+    void findAll_theOthers_haveAPlacematAndAnimations() {
         assertThat(repository.findAll().stream().skip(1)).allSatisfy(tabletop -> {
             assertThat(tabletop.placemat()).isInstanceOfSatisfying(PlacematTO.Laid.class, placemat -> assertThat(placemat.outline()).startsWith("M"));
             assertThat(tabletop.animations().ambient()).isNotEmpty();
@@ -63,7 +63,7 @@ class ClasspathTabletopRepositoryTest {
     }
 
     @Test
-    void knowsWhatIsOnAPlacematAndWhatMoves() {
+    void findById_knowsWhatIsOnAPlacematAndWhatMoves() {
         var pond = repository.findById("pond").orElseThrow();
         var linen = repository.findById("linen").orElseThrow();
 
@@ -75,7 +75,7 @@ class ClasspathTabletopRepositoryTest {
     }
 
     @Test
-    void whenNotOffered() {
+    void find_notOffered_isEmpty() {
         assertThat(repository.findById("../animals")).isEmpty();
         assertThat(repository.findDrawing("../animals", "surface-dark")).isEmpty();
         assertThat(repository.findDrawing("oak", "../animals")).isEmpty();
