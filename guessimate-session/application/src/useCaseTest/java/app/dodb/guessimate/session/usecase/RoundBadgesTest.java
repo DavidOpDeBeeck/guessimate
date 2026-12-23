@@ -92,6 +92,7 @@ class RoundBadgesTest {
 
             arguments(List.of("5", "5", "8", "8"), Set.of(SPLIT_DECISION, NEIGHBOURS)),
             arguments(List.of("3", "5", "5", "8"), Set.of(SPLIT_DECISION)),
+            arguments(List.of("3", "3", "3", "3", "5", "5", "5", "8", "8", "13"), Set.of(SPLIT_DECISION, OUTLIER_PRESENT)),
             arguments(List.of("3", "3", "8", "8"), Set.of(SPLIT_DECISION, HIGH_DISAGREEMENT)),
             arguments(List.of("3", "3", "5", "5", "8", "8"), Set.of(HIGH_DISAGREEMENT)),
             arguments(List.of("2", "2", "2", "2", "5", "5"), Set.of(HIGH_DISAGREEMENT)),

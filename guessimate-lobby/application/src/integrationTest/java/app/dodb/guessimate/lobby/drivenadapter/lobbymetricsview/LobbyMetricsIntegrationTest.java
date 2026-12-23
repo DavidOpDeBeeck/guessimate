@@ -75,6 +75,8 @@ class LobbyMetricsIntegrationTest {
 
     private static final Instant NOW = Instant.now();
     private static final Instant AN_HOUR_AGO = NOW.minus(ofHours(1));
+    private static final List<Long> NO_NEW_LOBBIES = List.of(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L);
+    private static final List<Long> ONE_NEW_THIS_WEEK = List.of(0L, 0L, 0L, 0L, 0L, 0L, 0L, 1L);
 
     @Inject
     private EventPublisher eventPublisher;
@@ -97,42 +99,42 @@ class LobbyMetricsIntegrationTest {
 
     @Test
     void find_noLobbies_isZeroEverywhere() {
-        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(0, 0, 0, 0, List.of(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L)));
+        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(0, 0, 0, 0, NO_NEW_LOBBIES));
     }
 
     @Test
     void publish_lobbyCreatedEvent_isNotActiveYet() {
         publishAt(NOW, LOBBY_CREATED);
 
-        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(0, 0, 0, 0, List.of(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L)));
+        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(0, 0, 0, 0, NO_NEW_LOBBIES));
     }
 
     @Test
     void publish_userConnectedEvent_makesTheLobbyActive() {
         publishAt(NOW, LOBBY_CREATED, ANNA_JOINED, BEN_JOINED);
 
-        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(1, 2, 0, 1, List.of(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L)));
+        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(1, 2, 0, 1, NO_NEW_LOBBIES));
     }
 
     @Test
     void publish_userDisconnectedEvent_countsThemNoLonger() {
         publishAt(NOW, LOBBY_CREATED, ANNA_JOINED, BEN_JOINED, ANNA_LEFT);
 
-        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(1, 1, 0, 1, List.of(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L)));
+        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(1, 1, 0, 1, NO_NEW_LOBBIES));
     }
 
     @Test
     void publish_estimationCompletedEvent_countsTheRoundAndTheNewLobby() {
         publishAt(NOW, LOBBY_CREATED, ANNA_JOINED, ANNA_REVEALED_FIVE);
 
-        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(1, 1, 1, 0, List.of(0L, 0L, 0L, 0L, 0L, 0L, 0L, 1L)));
+        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(1, 1, 1, 0, ONE_NEW_THIS_WEEK));
     }
 
     @Test
     void publish_estimationStartedEvent_isChoosingAgain() {
         publishAt(NOW, LOBBY_CREATED, ANNA_JOINED, ANNA_REVEALED_FIVE, ROUND_STARTED);
 
-        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(1, 1, 1, 1, List.of(0L, 0L, 0L, 0L, 0L, 0L, 0L, 1L)));
+        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(1, 1, 1, 1, ONE_NEW_THIS_WEEK));
     }
 
     @Test
@@ -140,7 +142,7 @@ class LobbyMetricsIntegrationTest {
         publishAt(NOW, LOBBY_CREATED, ANNA_JOINED, ANNA_REVEALED_FIVE, ROUND_STARTED, ANNA_REVEALED_FIVE);
         publishAt(NOW, new LobbyCreatedEvent("another", NEW_LOBBY), new UserConnectedEvent("another", BEN.userId(), "Ben", CLASSIC));
 
-        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(2, 2, 2, 1, List.of(0L, 0L, 0L, 0L, 0L, 0L, 0L, 1L)));
+        assertThat(metrics()).isEqualTo(new LobbyMetricsTO(2, 2, 2, 1, ONE_NEW_THIS_WEEK));
     }
 
     @Test
