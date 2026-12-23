@@ -213,6 +213,7 @@ class LobbyViewIntegrationTest {
             arguments(List.of(REVEAL_SCHEDULED, new RoundTimerSetEvent(SESSION, TIMER)), new Round.Voting(TIMER, countdown)),
             arguments(List.of(REVEAL_SCHEDULED, ROUND_STARTED), Round.fresh()),
             arguments(List.of(ANNA_REVEALED_FIVE), new Round.Revealed(ROUND_1, FIBONACCI, List.of(anna(new Vote.Voted(FIVE, NOON))))),
+            arguments(List.of(ANNA_JOINED, ANNA_REVEALED_FIVE, ANNA_LEFT), new Round.Revealed(ROUND_1, FIBONACCI, List.of(anna(new Vote.Voted(FIVE, NOON))))),
             arguments(List.of(ANNA_REVEALED_FIVE, ROUND_STARTED), Round.fresh())
         );
     }

@@ -46,7 +46,7 @@ class CompleteEstimationCommandHandlerTest {
     @Test
     void completeEstimationCommand_everyoneVoted_addsTheRoundWithTheTimeBetweenTheirVotes() {
         var twoSecondsLater = NOON.plusSeconds(2);
-        smd.stubCommand(new AddEstimationCommand(SESSION, FIBONACCI, List.of(FIVE, THREE), new Turnout.Everyone(ofSeconds(2))), ROUND_1);
+        stubAddingRoundToSession(List.of(FIVE, THREE), new Turnout.Everyone(ofSeconds(2)));
 
         fixture.given(ANNA_JOINED, ANNA_PLAYS, BEN_JOINED, BEN_PLAYS, BEN_VOTED_THREE, new EstimateSetEvent(SESSION, ANNA.userId(), FIVE, GLIDE, twoSecondsLater))
             .when(ANNA, new CompleteEstimationCommand())
@@ -55,7 +55,7 @@ class CompleteEstimationCommandHandlerTest {
 
     @Test
     void completeEstimationCommand_someoneDidNotVote_addsTheRoundWithoutThem() {
-        smd.stubCommand(new AddEstimationCommand(SESSION, FIBONACCI, List.of(FIVE), NOT_EVERYONE), ROUND_1);
+        stubAddingRoundToSession(List.of(FIVE), NOT_EVERYONE);
 
         fixture.given(ANNA_JOINED, ANNA_PLAYS, BEN_JOINED, BEN_PLAYS, ANNA_VOTED_FIVE)
             .when(BEN, new CompleteEstimationCommand())
@@ -64,7 +64,7 @@ class CompleteEstimationCommandHandlerTest {
 
     @Test
     void completeEstimationCommand_duringTheCountdown_revealsAtOnce() {
-        smd.stubCommand(new AddEstimationCommand(SESSION, FIBONACCI, List.of(FIVE), EVERYONE_AT_ONCE), ROUND_1);
+        stubAddingRoundToSession(List.of(FIVE), EVERYONE_AT_ONCE);
 
         fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, REVEAL_SCHEDULED)
             .when(ANNA, new CompleteEstimationCommand())
@@ -83,5 +83,9 @@ class CompleteEstimationCommandHandlerTest {
         fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, ANNA_REVEALED_FIVE)
             .when(ANNA, new CompleteEstimationCommand())
             .expectNoEvents();
+    }
+
+    private void stubAddingRoundToSession(List<String> votes, Turnout turnout) {
+        smd.stubCommand(new AddEstimationCommand(SESSION, FIBONACCI, votes, turnout), ROUND_1);
     }
 }

@@ -6,44 +6,13 @@ import org.junit.jupiter.api.Test;
 class ConnectionTest {
 
     @Test
-    void loseConnection_afterThrowingACard_leavesTheCardInTheRound(Game game, Person anna, Person ben) {
-        game.given(anna.joins(), anna.takesASeat(), ben.joins(), ben.takesASeat(), ben.throwsCard("5"), ben.reveals())
+    void loseConnection_whileSomeoneIsThere_tellsThem(Game game, Person anna, Person ben) {
+        game.given(anna.joins(), ben.joins())
             .when(ben.losesConnection())
             .expect(anna, """
                 {
                   "by": {"type": "PERSON", "userId": "ben"},
                   "event": {"type": "UserDisconnectedEvent", "sessionId": "<table>", "userId": "ben"}
-                }""")
-            .when(ben.joins())
-            .expect(ben, """
-                {
-                  "by": {"type": "PERSON", "userId": "ben"},
-                  "event": {
-                    "type": "LobbyInfoSetEvent",
-                    "sessionId": "<table>",
-                    "configuration": {
-                      "deck": {"name": "Modified Fibonacci", "cards": ["0", "0.5", "1", "2", "3", "5", "8", "13"]},
-                      "tabletop": "plain",
-                      "autoReveal": true,
-                      "autoJoin": "DISABLED",
-                      "timerDuration": "DISABLED",
-                      "reactionsEnabled": true,
-                      "trickThrows": true
-                    },
-                    "round": {
-                      "type": "REVEALED",
-                      "estimationId": "<id>",
-                      "deck": {"name": "Modified Fibonacci", "cards": ["0", "0.5", "1", "2", "3", "5", "8", "13"]},
-                      "players": [
-                        {"userId": "anna", "username": "anna", "cardBack": "classic", "vote": {"type": "NOT_VOTED"}},
-                        {"userId": "ben", "username": "ben", "cardBack": "classic", "vote": {"type": "VOTED", "estimate": "5", "votedAt": "<time>"}}
-                      ]
-                    },
-                    "users": [
-                      {"userId": "anna", "username": "anna", "cardBack": "classic", "seat": {"type": "PLAYING", "vote": {"type": "NOT_VOTED"}}, "reaction": {"type": "NONE"}, "self": false},
-                      {"userId": "ben", "username": "ben", "cardBack": "classic", "seat": {"type": "UNDECIDED"}, "reaction": {"type": "NONE"}, "self": true}
-                    ]
-                  }
                 }""");
     }
 

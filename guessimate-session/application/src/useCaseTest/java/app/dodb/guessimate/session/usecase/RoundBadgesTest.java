@@ -45,7 +45,7 @@ import static java.time.Duration.ofMillis;
 import static java.time.Duration.ofMinutes;
 import static java.time.Duration.ofSeconds;
 import static java.util.stream.IntStream.rangeClosed;
-import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 @UseCaseTest
 class RoundBadgesTest {
@@ -65,38 +65,38 @@ class RoundBadgesTest {
 
     static Stream<Arguments> addEstimationCommand_firstRound_getsTheBadgesOfItsVotes() {
         return Stream.of(
-            arguments(List.of("5"), Set.of(SOLO_VOTE, CONSENSUS)),
-            arguments(List.of("0"), Set.of(SOLO_VOTE, CONSENSUS)),
-            arguments(List.of("13"), Set.of(SOLO_VOTE, CONSENSUS)),
+            argumentSet("one vote", List.of("5"), Set.of(SOLO_VOTE, CONSENSUS)),
+            argumentSet("one vote on the lowest card", List.of("0"), Set.of(SOLO_VOTE, CONSENSUS)),
+            argumentSet("one vote on the highest card", List.of("13"), Set.of(SOLO_VOTE, CONSENSUS)),
 
-            arguments(List.of("5", "5"), Set.of(CONSENSUS, GOOD_START)),
-            arguments(List.of("0", "0"), Set.of(CONSENSUS, GOOD_START, FREEBIE)),
-            arguments(List.of("13", "13"), Set.of(CONSENSUS, GOOD_START, BIG_ONE)),
+            argumentSet("everyone agrees", List.of("5", "5"), Set.of(CONSENSUS, GOOD_START)),
+            argumentSet("everyone agrees on the lowest card", List.of("0", "0"), Set.of(CONSENSUS, GOOD_START, FREEBIE)),
+            argumentSet("everyone agrees on the highest card", List.of("13", "13"), Set.of(CONSENSUS, GOOD_START, BIG_ONE)),
 
-            arguments(List.of("8", "13"), Set.of()),
-            arguments(List.of("8", "13", "13"), Set.of(BIG_ONE, NEIGHBOURS)),
-            arguments(List.of("0", "0", "0.5"), Set.of(NEIGHBOURS)),
+            argumentSet("half on the highest card", List.of("8", "13"), Set.of()),
+            argumentSet("most on the highest card", List.of("8", "13", "13"), Set.of(BIG_ONE, NEIGHBOURS)),
+            argumentSet("most on the lowest card", List.of("0", "0", "0.5"), Set.of(NEIGHBOURS)),
 
-            arguments(List.of("3", "5"), Set.of()),
-            arguments(List.of("3", "3", "5"), Set.of(NEIGHBOURS)),
-            arguments(List.of("3", "3", "8"), Set.of()),
+            argumentSet("two people, one card apart", List.of("3", "5"), Set.of()),
+            argumentSet("three people, one card apart", List.of("3", "3", "5"), Set.of(NEIGHBOURS)),
+            argumentSet("three people, two cards apart", List.of("3", "3", "8"), Set.of()),
 
-            arguments(List.of("1", "5"), Set.of()),
-            arguments(List.of("2", "3", "5"), Set.of(ALL_UNIQUE)),
-            arguments(List.of("1", "3", "5", "8"), Set.of(ALL_UNIQUE)),
+            argumentSet("two people, all different cards", List.of("1", "5"), Set.of()),
+            argumentSet("three people, all different cards", List.of("2", "3", "5"), Set.of(ALL_UNIQUE)),
+            argumentSet("four people, all different cards", List.of("1", "3", "5", "8"), Set.of(ALL_UNIQUE)),
 
-            arguments(List.of("3", "3", "3", "5"), Set.of(NEAR_CONSENSUS, NEIGHBOURS)),
-            arguments(List.of("3", "3", "3", "5", "5"), Set.of(SPLIT_DECISION, NEIGHBOURS)),
-            arguments(List.of("3", "3", "3", "8"), Set.of(NEAR_CONSENSUS, OUTLIER_PRESENT)),
-            arguments(List.of("1", "13", "13", "13"), Set.of(NEAR_CONSENSUS, OUTLIER_PRESENT, BIG_ONE)),
+            argumentSet("three of four agree", List.of("3", "3", "3", "5"), Set.of(NEAR_CONSENSUS, NEIGHBOURS)),
+            argumentSet("three against two", List.of("3", "3", "3", "5", "5"), Set.of(SPLIT_DECISION, NEIGHBOURS)),
+            argumentSet("one of four is two cards away", List.of("3", "3", "3", "8"), Set.of(NEAR_CONSENSUS, OUTLIER_PRESENT)),
+            argumentSet("three of four on the highest card", List.of("1", "13", "13", "13"), Set.of(NEAR_CONSENSUS, OUTLIER_PRESENT, BIG_ONE)),
 
-            arguments(List.of("5", "5", "8", "8"), Set.of(SPLIT_DECISION, NEIGHBOURS)),
-            arguments(List.of("3", "5", "5", "8"), Set.of(SPLIT_DECISION)),
-            arguments(List.of("3", "3", "3", "3", "5", "5", "5", "8", "8", "13"), Set.of(SPLIT_DECISION, OUTLIER_PRESENT)),
-            arguments(List.of("3", "3", "8", "8"), Set.of(SPLIT_DECISION, HIGH_DISAGREEMENT)),
-            arguments(List.of("3", "3", "5", "5", "8", "8"), Set.of(HIGH_DISAGREEMENT)),
-            arguments(List.of("2", "2", "2", "2", "5", "5"), Set.of(HIGH_DISAGREEMENT)),
-            arguments(List.of("1", "1", "3", "8", "8"), Set.of(SPLIT_DECISION, HIGH_DISAGREEMENT, OUTLIER_PRESENT))
+            argumentSet("two against two, one card apart", List.of("5", "5", "8", "8"), Set.of(SPLIT_DECISION, NEIGHBOURS)),
+            argumentSet("two agree, one card on each side", List.of("3", "5", "5", "8"), Set.of(SPLIT_DECISION)),
+            argumentSet("exactly 70% on two cards", List.of("3", "3", "3", "3", "5", "5", "5", "8", "8", "13"), Set.of(SPLIT_DECISION, OUTLIER_PRESENT)),
+            argumentSet("two against two, two cards apart", List.of("3", "3", "8", "8"), Set.of(SPLIT_DECISION, HIGH_DISAGREEMENT)),
+            argumentSet("three groups of two", List.of("3", "3", "5", "5", "8", "8"), Set.of(HIGH_DISAGREEMENT)),
+            argumentSet("four against two, two cards apart", List.of("2", "2", "2", "2", "5", "5"), Set.of(HIGH_DISAGREEMENT)),
+            argumentSet("two against two, one in between", List.of("1", "1", "3", "8", "8"), Set.of(SPLIT_DECISION, HIGH_DISAGREEMENT, OUTLIER_PRESENT))
         );
     }
 
@@ -110,10 +110,10 @@ class RoundBadgesTest {
 
     static Stream<Arguments> addEstimationCommand_votingTime_decidesOnQuickDraw() {
         return Stream.of(
-            arguments(List.of("2", "3", "5"), new Turnout.Everyone(ofSeconds(3)), Set.of(ALL_UNIQUE, QUICK_DRAW)),
-            arguments(List.of("2", "3", "5"), new Turnout.Everyone(ofMillis(3001)), Set.of(ALL_UNIQUE)),
-            arguments(List.of("2", "3", "5"), NOT_EVERYONE, Set.of(ALL_UNIQUE)),
-            arguments(List.of("3", "5"), EVERYONE_AT_ONCE, Set.of())
+            argumentSet("after exactly three seconds", List.of("2", "3", "5"), new Turnout.Everyone(ofSeconds(3)), Set.of(ALL_UNIQUE, QUICK_DRAW)),
+            argumentSet("after just over three seconds", List.of("2", "3", "5"), new Turnout.Everyone(ofMillis(3001)), Set.of(ALL_UNIQUE)),
+            argumentSet("not everyone voted", List.of("2", "3", "5"), NOT_EVERYONE, Set.of(ALL_UNIQUE)),
+            argumentSet("only two people", List.of("3", "5"), EVERYONE_AT_ONCE, Set.of())
         );
     }
 

@@ -7,13 +7,7 @@ class RoundTest {
 
     @Test
     void reveal_byHand_showsTheCardsToEveryone(Game game, Person anna, Person ben) {
-        game.given(anna.joins(), anna.takesASeat(), ben.joins(), ben.takesASeat())
-            .when(anna.throwsCard("5"))
-            .expectEveryone("""
-                {
-                  "by": {"type": "PERSON", "userId": "anna"},
-                  "event": {"type": "EstimateSetEvent", "sessionId": "<table>", "userId": "anna", "estimate": "5", "trick": "SPIN", "votedAt": "<time>"}
-                }""")
+        game.given(anna.joins(), anna.takesASeat(), ben.joins(), ben.takesASeat(), anna.throwsCard("5"))
             .when(ben.reveals())
             .expect(anna, """
                 {
@@ -122,17 +116,12 @@ class RoundTest {
     void throwCard_timerRunsOut_isRevealedByTheServer(Game game, Person anna, Person ben) {
         game.given(anna.joins(), anna.takesASeat(), ben.joins(), ben.takesASeat(), anna.setsTheTimer("FIVE_SECONDS"))
             .when(ben.startsARound())
-            .expect(anna, """
+            .expectEveryone("""
                 {
                   "by": {"type": "PERSON", "userId": "ben"},
                   "event": {"type": "EstimationStartedEvent", "sessionId": "<table>", "timer": {"type": "RUNNING", "expiresAt": "<time>"}}
                 }""")
-            .when(anna.throwsCard("5"))
-            .expect(anna, """
-                {
-                  "by": {"type": "PERSON", "userId": "anna"},
-                  "event": {"type": "EstimateSetEvent", "sessionId": "<table>", "userId": "anna", "estimate": "5", "trick": "SPIN", "votedAt": "<time>"}
-                }""")
+            .given(anna.throwsCard("5"))
             .expect(anna, """
                 {
                   "by": {"type": "SERVER"},

@@ -8,6 +8,7 @@ import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
 import app.dodb.guessimate.lobby.api.event.Vote;
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.api.command.AddEstimationCommand;
 import app.dodb.smd.test.SMDTestExtension;
 import jakarta.inject.Inject;
@@ -45,7 +46,7 @@ class TryCompleteEstimationCommandHandlerTest {
 
     @Test
     void tryCompleteEstimationCommand_countdownIsOver_reveals() {
-        smd.stubCommand(new AddEstimationCommand(SESSION, FIBONACCI, List.of(FIVE), EVERYONE_AT_ONCE), ROUND_1);
+        stubAddingRoundToSession(List.of(FIVE), EVERYONE_AT_ONCE);
 
         fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, new RevealScheduledEvent(SESSION, NOON))
             .when(SERVER, new TryCompleteEstimationCommand(SESSION))
@@ -61,7 +62,7 @@ class TryCompleteEstimationCommandHandlerTest {
 
     @Test
     void tryCompleteEstimationCommand_timerIsOver_revealsWhoVoted() {
-        smd.stubCommand(new AddEstimationCommand(SESSION, FIBONACCI, List.of(FIVE), NOT_EVERYONE), ROUND_1);
+        stubAddingRoundToSession(List.of(FIVE), NOT_EVERYONE);
 
         fixture.given(ANNA_JOINED, ANNA_PLAYS, BEN_JOINED, BEN_PLAYS, timerEndsAt(NOON), ANNA_VOTED_FIVE)
             .when(SERVER, new TryCompleteEstimationCommand(SESSION))
@@ -70,7 +71,7 @@ class TryCompleteEstimationCommandHandlerTest {
 
     @Test
     void tryCompleteEstimationCommand_timerIsOverAndEveryoneVoted_revealsOnce() {
-        smd.stubCommand(new AddEstimationCommand(SESSION, FIBONACCI, List.of(FIVE), EVERYONE_AT_ONCE), ROUND_1);
+        stubAddingRoundToSession(List.of(FIVE), EVERYONE_AT_ONCE);
 
         fixture.given(ANNA_JOINED, ANNA_PLAYS, timerEndsAt(NOON.minusSeconds(1)), ANNA_VOTED_FIVE)
             .when(SERVER, new TryCompleteEstimationCommand(SESSION))
@@ -103,6 +104,10 @@ class TryCompleteEstimationCommandHandlerTest {
         fixture.given(ANNA_JOINED, ANNA_PLAYS)
             .when(SERVER, new TryCompleteEstimationCommand(SESSION))
             .expectNoEvents();
+    }
+
+    private void stubAddingRoundToSession(List<String> votes, Turnout turnout) {
+        smd.stubCommand(new AddEstimationCommand(SESSION, FIBONACCI, votes, turnout), ROUND_1);
     }
 
     private static LobbyEvent timerEndsAt(Instant moment) {
