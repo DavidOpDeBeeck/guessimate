@@ -5,9 +5,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
 import static java.util.Objects.requireNonNull;
 
-/**
- * Where the round stands.
- */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
     @JsonSubTypes.Type(value = Round.Voting.class, name = "VOTING"),
@@ -34,9 +31,6 @@ public sealed interface Round {
         return new Voting(new RoundTimer.Off(), new Countdown.NotStarted());
     }
 
-    /**
-     * A new round, or the same one with another timer. That doesn't stop a countdown.
-     */
     default Round start(RoundTimer timer) {
         return switch (this) {
             case Voting(_, var countdown) -> new Voting(timer, countdown);

@@ -5,9 +5,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
 import static java.util.Objects.requireNonNull;
 
-/**
- * What someone does at the table.
- */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
     @JsonSubTypes.Type(value = Seat.Undecided.class, name = "UNDECIDED"),
@@ -16,9 +13,6 @@ import static java.util.Objects.requireNonNull;
 })
 public sealed interface Seat {
 
-    /**
-     * Just connected, and hasn't said yet.
-     */
     record Undecided() implements Seat {
     }
 

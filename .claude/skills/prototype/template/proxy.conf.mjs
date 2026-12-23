@@ -14,7 +14,6 @@ const LISTS = {
   },
 };
 
-/** The same as ClasspathTabletopRepository makes of its folder. */
 async function tabletop(id) {
   const {name, placematText, animations} = JSON.parse(await resource(`tabletops/${id}/tabletop.json`));
   const address = drawing => resource(`tabletops/${id}/${drawing}.svg`).then(() => `/tabletops/${id}/${drawing}.svg`, () => null);

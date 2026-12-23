@@ -1,7 +1,6 @@
 import {firstName} from '../../shared/ui/looks';
 import {hasVoted, Pile, Player} from './table.store';
 
-/** Who the table is still waiting on. */
 export function votingHeadline(players: Player[]): string {
   if (!players.length) return 'Nobody is estimating yet';
   const waiting = players.filter(player => !hasVoted(player));
@@ -12,7 +11,6 @@ export function votingHeadline(players: Player[]): string {
   return `Waiting on ${names.length > 1 ? `${names.slice(0, -1).join(', ')} & ${names.at(-1)}` : names[0]}`;
 }
 
-/** What came out of the round. Empty while that isn't known yet. */
 export function resultHeadline(piles: Pile[]): string {
   const [first, second, third] = piles;
   if (!first) return '';
@@ -27,7 +25,6 @@ export function resultHeadline(piles: Pile[]): string {
   return `Mostly ${first.card}`;
 }
 
-/** The first few of these people, and how many more there are. You count as one of them. */
 export function namesOf(cards: (Player | null)[]): string {
   const names = cards.filter(player => player !== null).map(player => player.self ? 'You' : firstName(player.username));
   if (!names.length) return '';

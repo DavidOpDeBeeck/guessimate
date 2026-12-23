@@ -5,7 +5,6 @@ import {TableStore} from '../table.store';
 
 const LEAN = [-9, 6, -2];
 
-/** The rounds played, on a pile across from the deck: the way to History. */
 @Component({
   selector: 'app-history-pile',
   imports: [RouterLink],
@@ -35,7 +34,6 @@ export class HistoryPileComponent {
   private readonly table = inject(TableStore);
 
   protected readonly LEAN = LEAN;
-  /** The newest last, on top. */
   protected rounds = computed(() => this.table.history().slice(0, 3).reverse()
     .map(estimation => ({id: estimation.estimationId, label: outcome(estimation).label})));
 }

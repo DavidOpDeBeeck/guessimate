@@ -56,7 +56,6 @@ export class HomePageComponent {
 
   protected readonly primary = PRIMARY;
   protected readonly creating = signal(false);
-  /** The empty one lies face down: it's yours. */
   protected readonly cards = ['3', '5', '', '8', '13'];
 
   protected readonly cardBack = localStorage.getItem('cardBack');
@@ -65,7 +64,6 @@ export class HomePageComponent {
   constructor() {
     afterNextRender(() => arriveHome(this.host));
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
-      // Only a session has an id in its address, and only there your card finds its place
       if (event instanceof RoutesRecognized && event.state.root.firstChild?.paramMap.has('id')) leaveHome(this.host);
     });
   }

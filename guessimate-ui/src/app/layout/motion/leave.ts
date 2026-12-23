@@ -1,25 +1,19 @@
 import {copyOf, from, Place, placeOf} from '../../shared/ui/copy';
 import {prefersReducedMotion} from '../../shared/ui/looks';
 
-// From a session to Home: the cards of your hand become the fan there.
-
-/** The session as you left it, until Home is there. */
 let left: HTMLElement | undefined;
 
-/** You tap the logo, or go back in the browser. */
 export function leaveSession(session: HTMLElement): void {
   if (prefersReducedMotion()) return;
   left?.remove();
   left = copyOf(session, document.body);
 }
 
-/** Home is there. If you came straight from the table its things go, and your cards come along. */
 export function arriveHome(home: HTMLElement): void {
   const session = left;
   left = undefined;
   if (!session) return;
   const table = session.querySelector<HTMLElement>('app-table');
-  // Something else covers it, such as the join screen
   const covered = !table || table.inert;
   session.animate({opacity: [1, 0]}, {duration: covered ? 200 : 240, delay: covered ? 0 : 90, easing: 'ease-in-out', fill: 'both'}).finished.finally(() => session.remove());
   if (!covered) takeCards(table, home);
@@ -33,7 +27,6 @@ function takeCards(table: HTMLElement, home: HTMLElement): void {
     const own = hand.get(card.dataset['fan']!);
     hand.delete(card.dataset['fan']!);
     const lean = own ? parseFloat(own.style.getPropertyValue('--r')) || 0 : 0;
-    // Without that card, or a hand, it comes from the deck
     comeIn(card, own ? placeOf(own) : deck, own ? own.offsetWidth / card.offsetWidth : .8, lean, !own, 40 + i * 30);
     if (own) own.style.visibility = 'hidden';
   });
@@ -51,7 +44,6 @@ function takeCards(table: HTMLElement, home: HTMLElement): void {
   hand.forEach(card => go(card.parentElement!, 'translateY(120%)', 240));
 }
 
-/** Over the table that's still going, so it's a copy that flies. */
 function comeIn(card: HTMLElement, there: Place, size: number, lean: number, appears: boolean, delay: number): void {
   card.style.animation = 'none';
   const here = placeOf(card);

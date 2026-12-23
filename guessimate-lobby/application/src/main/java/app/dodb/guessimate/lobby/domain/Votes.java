@@ -8,9 +8,6 @@ import java.util.Optional;
 
 import static java.util.Objects.requireNonNull;
 
-/**
- * @param votingTime the time between the first and the last vote. Empty when that isn't known, or when someone didn't vote.
- */
 public record Votes(DeckTO deck, List<String> estimates, Optional<Duration> votingTime) {
 
     public Votes {

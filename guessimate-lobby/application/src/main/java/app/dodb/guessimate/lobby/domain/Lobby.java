@@ -58,9 +58,6 @@ import static java.util.function.Predicate.not;
 
 public class Lobby {
 
-    /**
-     * Between everyone being in and the reveal: time to see the last card land, or to take yours back.
-     */
     static final Duration REVEAL_PAUSE = Duration.ofSeconds(3);
 
     private final LobbyState state;
@@ -80,7 +77,6 @@ public class Lobby {
         record(new UserConnectedEvent(sessionId(), userId.value(), username, cardBack));
         switch (configuration().autoJoin()) {
             case DISABLED -> {
-                // They choose for themselves
             }
             case ESTIMATOR -> setUserRole(userId, ESTIMATOR);
             case OBSERVER -> setUserRole(userId, OBSERVER);
@@ -154,10 +150,6 @@ public class Lobby {
         startTimer(now);
     }
 
-    /**
-     * Schedules or cancels the reveal, and stops a timer that ended without votes. Returns whether to complete the
-     * estimation now.
-     */
     public boolean checkReveal(Instant now) {
         if (!(state.getRound() instanceof Round.Voting(var timer, var countdown))) {
             return false;
@@ -165,7 +157,6 @@ public class Lobby {
         boolean everyoneIn = configuration().autoReveal() && state.everyoneVoted();
         if (countdown instanceof Countdown.Running(var revealAt)) {
             if (everyoneIn) {
-                // The timer no longer matters: it would only cut the countdown short
                 return !now.isBefore(revealAt);
             }
             record(new RevealCancelledEvent(sessionId()));
@@ -191,16 +182,10 @@ public class Lobby {
         record(new EstimationStartedEvent(sessionId(), configuration().timerDuration().start(now)));
     }
 
-    /**
-     * Nobody voted in time: the round stays open without a timer, until the next one starts it again.
-     */
     private void stopTimer() {
         record(new EstimationStartedEvent(sessionId(), new RoundTimer.Off()));
     }
 
-    /**
-     * The cards on the table, or empty when there's nothing to reveal.
-     */
     public Optional<Votes> votes() {
         if (state.getRound() instanceof Round.Revealed || state.votes().isEmpty()) {
             return Optional.empty();

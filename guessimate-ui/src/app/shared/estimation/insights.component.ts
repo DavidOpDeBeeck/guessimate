@@ -2,13 +2,11 @@ import {afterRenderEffect, booleanAttribute, Component, effect, ElementRef, inje
 import {prefersReducedMotion, STICKER} from '../ui/looks';
 import {InsightText} from './insights';
 
-/** How far one may stick out on the right, in pixels. */
 const BESIDE = 8;
 const UNFOLD = {duration: 240, easing: 'cubic-bezier(.3,1.2,.5,1)'};
 
 type Look = { margins: { marginLeft: string; marginBottom: string }; sizes: { width: string; height: string }[] };
 
-/** What stands out about a round, as stickers. A tap unfolds one, with what it means under its name. */
 @Component({
   selector: 'app-insights',
   host: {class: 'flex flex-col', '[attr.data-open]': "open() ? '' : null"},
@@ -20,7 +18,6 @@ type Look = { margins: { marginLeft: string; marginBottom: string }; sizes: { wi
   template: `
     @for (insight of insights(); track insight.label; let i = $index) {
       @let unfolded = open() === insight.label;
-      <!-- Easier to hit than it looks. The hint stays in sight until it's folded up, and then takes no room at all, or the page could be scrolled to it. -->
       <button type="button" [attr.aria-expanded]="unfolded" (click)="unfold(unfolded ? null : insight.label)" [style.animation-delay]="500 + i * 120 + 'ms'"
               [class]="STICKER + ' relative cursor-pointer text-left transition-[rotate] duration-240 before:absolute before:-inset-x-3 before:-inset-y-1 motion-reduce:transition-none ' + (pops() ? 'pop ' : '') + (unfolded ? '' : tilts()[i])">
         <span class="block">{{ insight.label }}</span>
@@ -31,23 +28,16 @@ type Look = { margins: { marginLeft: string; marginBottom: string }; sizes: { wi
 })
 export class InsightsComponent {
   insights = input.required<InsightText[]>();
-  /** A class for how each of them lies. */
   tilts = input.required<string[]>();
-  /** They were just found, so they pop up. */
   pops = input(false, {transform: booleanAttribute});
-  /** A long one moves to the left to stay in this. Without it, they lie against the right and unfold to the left, over what's there and what's below. */
   within = input<HTMLElement | null>(null);
-  /** What they lie on. When it changes, they're measured again. */
   on = input<unknown>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   protected readonly STICKER = STICKER;
-  /** The label of the one that's unfolded. */
   protected readonly open = linkedSignal<InsightText[], string | null>({source: this.insights, computation: () => null});
   private moving: Animation[] = [];
-  /** How they lay before the last tap, until they've moved. */
   private before: Look | null = null;
-  /** How big they are with all of them folded. */
   private folded = {width: 0, height: 0};
 
   constructor() {
@@ -65,7 +55,6 @@ export class InsightsComponent {
       this.move();
     });
 
-    // What folds it again: tapping or going somewhere else, or Escape, which then does nothing else
     effect(onCleanup => {
       if (!this.open()) return;
       const listening = new AbortController();
@@ -73,7 +62,6 @@ export class InsightsComponent {
       const elsewhere = ({target}: Event) => {
         if (!this.host.contains(target as Node)) this.unfold(null);
       };
-      // Not on the way down: what's tapped would move away from under the finger
       document.addEventListener('pointerup', elsewhere, {signal});
       document.addEventListener('focusin', event => {
         if ((event.target as Element).matches(':focus-visible')) elsewhere(event);
@@ -90,13 +78,11 @@ export class InsightsComponent {
   protected unfold(label: string | null) {
     if (label === this.open()) return;
     this.before = this.look();
-    // Or they would be measured on their way
     this.moving.forEach(animation => animation.cancel());
     this.moving = [];
     this.open.set(label);
   }
 
-  /** From how they lay to how they lie now. */
   private move() {
     const before = this.before;
     this.before = null;

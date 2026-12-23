@@ -69,9 +69,6 @@ class WebSocketEventSenderIntegrationTest {
         contextManager.removeSession(anotherSession);
     }
 
-    /**
-     * A browser can ask for the saved estimation as soon as it hears about it.
-     */
     @Test
     void sendsOnlyAfterCommit() throws Exception {
         new TransactionTemplate(transactionManager).executeWithoutResult(_ -> {

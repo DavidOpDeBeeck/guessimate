@@ -60,7 +60,6 @@ public class LobbyState {
         switch (event) {
             case LobbyCreatedEvent e -> configuration = e.configuration();
             case KeepAliveEvent _ -> {
-                // Says nothing about the lobby
             }
 
             case DeckSetEvent e -> configuration = configuration.withDeck(e.deck());
@@ -125,9 +124,6 @@ public class LobbyState {
             .orElseThrow();
     }
 
-    /**
-     * The votes of everyone who has voted, in the order they joined.
-     */
     public List<Vote.Voted> votes() {
         return players().stream()
             .flatMap(player -> player.vote() instanceof Vote.Voted voted ? Stream.of(voted) : Stream.empty())
@@ -138,9 +134,6 @@ public class LobbyState {
         return !players().isEmpty() && votes().size() == players().size();
     }
 
-    /**
-     * The time between the first and the last vote. Empty when someone hasn't voted.
-     */
     public Optional<Duration> votingTime() {
         if (!everyoneVoted()) {
             return Optional.empty();

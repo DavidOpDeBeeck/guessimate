@@ -1,4 +1,3 @@
-// The five reactions, drawn flat in the table's own colours so they look the same on every machine. As stickers they get a white edge.
 import {Emoji} from '../../session/models/session.model';
 
 export const EMOJIS: { type: Emoji; label: string }[] = [
@@ -19,7 +18,6 @@ const CUFF = 'M7.500 23.500h4.500v17H7.500Z';
 const CONE = 'M7.500 41 16.500 19 29 31.500Z';
 const BITS = 'M32.500 9.500h.1M40.500 20.500h.1M22.500 9h.1M39 32h.1';
 
-/** The outline a sticker's white edge follows, and the drawing. Strokes in the shape's own colour round its corners. */
 const ART: Record<Emoji, { edge: string; art: string }> = {
   HEART: {edge: HEART, art: `<path d="${HEART}" fill="${CORAL}"/>`},
   FIRE: {edge: FLAME, art: `<path d="${FLAME}" fill="${CORAL}"/><path d="M24 25.500c3.800 3.800 6.500 6.500 6.500 10.500a6.500 6.500 0 0 1-13 0c0-4 2.700-6.700 6.500-10.500Z" fill="${GOLD}"/>`},
@@ -36,7 +34,6 @@ const ART: Record<Emoji, { edge: string; art: string }> = {
 const white = (path: string) => `<path d="${path}" fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>`;
 const bit = (spot: string, color: string, x: number, y: number) => `<g class="live-bit" style="--x:${x}px;--y:${y}px">${white(spot)}<path d="${spot}" stroke="${color}" stroke-width="5.500" stroke-linecap="round"/></g>`;
 
-/** The same stickers with their parts apart. Small movements stay inside the white edge; where the whole shape moves, its edge goes along. */
 const LIVE: Record<Emoji, string> = {
   HEART: `${white(HEART)}<g class="live-heart">${ART.HEART.art}</g>`,
   FIRE:
@@ -50,13 +47,11 @@ const LIVE: Record<Emoji, string> = {
     `<path d="M27 21.500c1.500-4 5-3 6.500-6.500" stroke="${GOLD}" stroke-width="3.200" stroke-linecap="round" fill="none"/></g>`,
 };
 
-/** The drawing as markup, for things that fly outside a template. */
 export const emoteSvg = (type: Emoji, sticker = false, live = false) => {
   const {edge, art} = ART[type];
   const shadow = sticker ? ';filter:drop-shadow(0 1.500px 1.500px rgba(30,20,10,.32))' : '';
   return `<svg viewBox="0 0 48 48" fill="none" style="display:block;width:100%;height:100%;overflow:visible${shadow}" aria-hidden="true">${live ? LIVE[type] : (sticker ? white(edge) : '') + art}</svg>`;
 };
 
-/** Only its cut-out shape, for the place it was taken from. */
 export const gapSvg = (type: Emoji) =>
   `<svg viewBox="0 0 48 48" style="display:block;width:100%;height:100%;overflow:visible" aria-hidden="true"><path d="${ART[type].edge}" fill="currentColor" stroke="currentColor" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/></svg>`;

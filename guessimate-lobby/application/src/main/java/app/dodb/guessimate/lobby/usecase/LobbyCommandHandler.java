@@ -161,9 +161,6 @@ public class LobbyCommandHandler {
         return result;
     }
 
-    /**
-     * The session keeps the estimation, and gives it the ID the lobby refers to it by.
-     */
     private void completeEstimation(Lobby lobby) {
         lobby.votes().ifPresent(votes -> {
             var estimationId = commandGateway.send(new AddEstimationCommand(lobby.sessionId(), votes.deck(), votes.estimates(), votes.votingTime()));
@@ -194,7 +191,6 @@ public class LobbyCommandHandler {
         if (username.length() <= MAX_USERNAME_LENGTH) {
             return username;
         }
-        // an emoji takes two characters, and half of one can't be saved or sent
         boolean cutsEmojiInHalf = Character.isHighSurrogate(username.charAt(MAX_USERNAME_LENGTH - 1));
         return username.substring(0, cutsEmojiInHalf ? MAX_USERNAME_LENGTH - 1 : MAX_USERNAME_LENGTH);
     }

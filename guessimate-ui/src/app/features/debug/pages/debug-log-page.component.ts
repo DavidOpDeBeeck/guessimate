@@ -2,7 +2,6 @@ import {Component, computed, inject} from '@angular/core';
 import {DebugLogEntryComponent} from '../components/debug-log-entry.component';
 import {DebugService} from '../services/debug.service';
 
-/** The latest messages to and from the server, the newest on top. */
 @Component({
   selector: 'app-debug-log-page',
   imports: [DebugLogEntryComponent],

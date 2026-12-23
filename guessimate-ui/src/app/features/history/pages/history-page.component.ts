@@ -11,7 +11,6 @@ const CARD_TILTS = [-2.5, 1.5, -1, 2, -1.5, 1, -2, 2.5];
 const STICKER_TILTS = ['-rotate-6', 'rotate-3', '-rotate-2'];
 const stickerTilt = (i: number) => STICKER_TILTS[i % STICKER_TILTS.length]!;
 
-/** Past rounds: each as its result card and a small hand with counts. */
 @Component({
   selector: 'app-history-page',
   imports: [CardBackDirective, InsightsComponent],
@@ -19,7 +18,6 @@ const stickerTilt = (i: number) => STICKER_TILTS[i % STICKER_TILTS.length]!;
   template: `
     @if (rounds().length) {
       <ol class="flex flex-col">
-        <!-- Below the last one there's room to unfold an insight -->
         @for (round of rounds(); track round.id; let i = $index) {
           <li class="flex items-start gap-4 border-b border-dashed border-stone-300 py-5 first:pt-1 last:border-0 last:pb-10 @xl:gap-6 dark:border-stone-700">
             <div data-result [class]="'grid h-[4.2rem] w-12 shrink-0 place-items-center rounded-xl bg-white font-bricolage font-semibold shadow-[0_4px_10px_-6px_rgba(0,0,0,.45)] @xl:h-[5.6rem] @xl:w-16 dark:bg-paper-dark dark:text-stone-900 ' +
@@ -38,7 +36,6 @@ const stickerTilt = (i: number) => STICKER_TILTS[i % STICKER_TILTS.length]!;
                 }
               </div>
             </div>
-            <!-- The time sits in the same corner of every row; insights stack under it -->
             <div class="flex min-w-16 shrink-0 flex-col items-end gap-2 @xl:w-40">
               <time [attr.datetime]="round.timestamp" class="text-xs leading-7 whitespace-nowrap text-stone-500 tabular-nums dark:text-stone-400">{{ ago(round.timestamp) }}</time>
               <app-insights class="relative z-0 items-end gap-2 transition-[z-index] duration-240 data-open:z-10" [insights]="round.insights" [tilts]="round.tilts"/>

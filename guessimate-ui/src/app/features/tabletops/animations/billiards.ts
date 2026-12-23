@@ -3,11 +3,9 @@ import {brightLamp} from './lamp';
 import {FRAMES, NUMBERED, Room, rolling} from './rolling';
 import {Stage, TableAnimation, times} from './stage';
 
-/** How long they lie still, in moments, and how fast they leave after that. */
 const REST = 100;
 const LEAVING = 450;
 
-/** Balls come in from both sides, knock each other and the cards about, and all of them stop with the card everyone picked on top. When the cards leave no room for them, the lamp above the table gets brighter. */
 export const billiards: TableAnimation = stage => {
   const pile = stage.find('[data-pile-card]');
   const room = pile && roomOn(stage, pile.parentElement!);
@@ -29,12 +27,10 @@ export const billiards: TableAnimation = stage => {
   });
 };
 
-/** None when there's too little of it. */
 function roomOn(stage: Stage, pile: Element): Room | null {
   const {width, height} = stage;
   const cards = stage.boxOf(pile);
   const phone = width < 576;
-  // Under this width your earlier rounds and the deck lie above the hand
   const narrow = width <= 896;
   const beside = Math.min(cards.x, width - cards.x - cards.width);
   const radius = Math.min(phone ? 19 : narrow ? 27 : 37, beside / 2 - 4);
