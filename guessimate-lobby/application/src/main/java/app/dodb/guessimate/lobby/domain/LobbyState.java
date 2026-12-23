@@ -19,6 +19,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
@@ -51,7 +52,7 @@ public class LobbyState {
     private boolean reactionsEnabled;
     private boolean trickThrows;
     private TimerDuration timerDuration;
-    private Instant timerExpiresAt;
+    private RoundTimer timer;
     private Instant revealAt;
     private EstimationId previousEstimationId;
     private LobbyStatus status;
@@ -66,7 +67,7 @@ public class LobbyState {
                       boolean reactionsEnabled,
                       boolean trickThrows,
                       EstimationId previousEstimationId,
-                      Instant timerExpiresAt,
+                      RoundTimer timer,
                       Instant revealAt,
                       LobbyStatus status,
                       List<User> users) {
@@ -79,7 +80,7 @@ public class LobbyState {
         this.reactionsEnabled = reactionsEnabled;
         this.trickThrows = trickThrows;
         this.previousEstimationId = previousEstimationId;
-        this.timerExpiresAt = timerExpiresAt;
+        this.timer = requireNonNull(timer);
         this.revealAt = revealAt;
         this.status = requireNonNull(status);
         this.users = requireNonNull(users);
@@ -121,7 +122,7 @@ public class LobbyState {
 
     void apply(EstimationStartedEvent event) {
         status = ESTIMATING;
-        timerExpiresAt = event.timerExpiresAt();
+        timer = event.timer();
     }
 
     void apply(EstimationCompletedEvent event) {
@@ -280,8 +281,8 @@ public class LobbyState {
         return ofNullable(revealAt);
     }
 
-    public Optional<Instant> getTimerExpiresAt() {
-        return ofNullable(timerExpiresAt);
+    public RoundTimer getTimer() {
+        return timer;
     }
 
     public User findUserBy(UserId userId) {
@@ -303,7 +304,7 @@ public class LobbyState {
     }
 
     public boolean isTimerExpired(Instant now) {
-        return timerExpiresAt != null && !now.isBefore(timerExpiresAt);
+        return timer instanceof RoundTimer.Running(var expiresAt) && !now.isBefore(expiresAt);
     }
 
     public boolean hasTabletop(String tabletop) {

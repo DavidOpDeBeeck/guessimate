@@ -4,6 +4,7 @@ import app.dodb.guessimate.lobby.IntegrationTest;
 import app.dodb.guessimate.lobby.api.event.LobbyConfiguration;
 import app.dodb.guessimate.lobby.api.event.LobbyInfo;
 import app.dodb.guessimate.lobby.api.event.LobbyStatus;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.UserInfo;
 import app.dodb.guessimate.lobby.api.query.FindLobbyInfoForUserQuery;
 import app.dodb.guessimate.lobby.drivenadapter.lobbyview.LobbyData;
@@ -76,7 +77,7 @@ class FindLobbyInfoForUserQueryIntegrationTest {
                 new UserInfo(USER_ID_VALUE, USERNAME_VALUE, ESTIMATE_VALUE, THUMBS_UP, ESTIMATOR, CARD_BACK_VALUE, true),
                 new UserInfo(ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, null, null, null, CARD_BACK_VALUE, false)
             ),
-            timerExpiresAt.toString(),
+            new RoundTimer.Running(timerExpiresAt),
             revealAt.toString()
         ));
     }
