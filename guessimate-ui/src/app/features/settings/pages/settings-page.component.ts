@@ -44,5 +44,10 @@ export class SettingsPageComponent {
   ];
 
   protected readonly configuration = computed(() => this.store.lobby()?.configuration);
-  protected readonly decks = inject(DeckService).decks;
+  private readonly deckService = inject(DeckService);
+  protected readonly decks = this.deckService.decks;
+
+  constructor() {
+    this.deckService.load();
+  }
 }
