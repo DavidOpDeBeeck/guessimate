@@ -137,6 +137,8 @@ A table is a folder in `guessimate-lobby/application/src/main/resources/tabletop
 - An overlay stays within 136 pixels of the left and right edge, and 108 of the top. It only shows when the cards leave
   that much free. Place things at a fixed distance from the top or the bottom, not at a share of the height.
 - The animations are in `tabletops/animations` in the web app, one file per kind, named in `library.ts`. Tables can share them.
+- `TabletopTest` checks every table in the list, but not whether its animations exist. A name the web app doesn't know plays
+  nothing, so look at a new table in the browser.
 
 ## Database
 
