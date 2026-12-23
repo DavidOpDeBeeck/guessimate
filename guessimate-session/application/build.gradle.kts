@@ -1,5 +1,4 @@
 dependencies {
-    runtimeOnly(libs.bundles.hibernate.json)
     runtimeOnly(libs.postgresql)
     implementation(project(":guessimate-session:api"))
     implementation(libs.guava)

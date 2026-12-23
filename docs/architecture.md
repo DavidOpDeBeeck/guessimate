@@ -106,6 +106,8 @@ Every 15 seconds the server removes who is no longer connected, and tells the re
 
 1. Add the command and the event in `guessimate-lobby/api`, to the `permits` of `WebSocketCommand`, `LobbyEvent` and
    `WebSocketEvent`, and to the lists in `GuessimateLobbyDrivingAdapterConfiguration`.
+   The API knows nothing about JSON: the names of the cases of a sealed type, such as `RoundTimer`, are in
+   `LobbyJacksonModule`, for everything that writes JSON.
 2. Name the event in `EventStoreConfiguration`.
 3. Add the rule to `Lobby`, and the case to `LobbyCommandHandler`, `LobbyState` and `LobbyData`, which is what's saved.
    For a new field, give older rows theirs in a [new changeset](#database).
@@ -133,9 +135,8 @@ A table is a folder in `guessimate-lobby/application/src/main/resources/tabletop
 ## Database
 
 PostgreSQL, with Liquibase. Each module has numbered changelogs in its own `src/main/resources/db/changelog`, listed in
-its `master-*-api.xml`. `guessimate-api` runs them all, and SMD's own tables: a copy of
-the SQL of the SMD version we use, in `db/changelog/smd`. Hibernate reads and writes the JSON columns with Jackson 2,
-while the rest of the server uses Jackson 3.
+its `master-*-api.xml`. `guessimate-api` runs them all, and SMD's own tables: a copy of the SQL of the SMD version we use,
+in `db/changelog/smd`.
 
 `created_at` in `lobby_metrics_view` is in UTC without saying so. Compare it in seconds, or the database takes it for the
 server's own time.
