@@ -120,8 +120,9 @@ export class HandComponent {
   }
 
   protected press(event: PointerEvent, card: string) {
-    if (!this.table.canPlay() || event.button || !event.isPrimary || this.isDown(card) || this.out().has(card)) return;
+    if (event.button || !event.isPrimary) return;
     this.dragged = false;
+    if (!this.table.canPlay() || this.isDown(card) || this.out().has(card)) return;
     this.pressed = {card, button: event.currentTarget as HTMLElement, x: event.clientX, y: event.clientY};
     this.longPress = window.setTimeout(() => this.pressed && !this.held && this.pickUp(this.pressed, event), LONG_PRESS);
     window.addEventListener('pointermove', this.move);
@@ -189,7 +190,10 @@ export class HandComponent {
     this.pressed = undefined;
     this.held = undefined;
     this.holding.set(false);
-    if (held) cancelAnimationFrame(held.frame);
+    if (held) {
+      cancelAnimationFrame(held.frame);
+      this.frames.delete(held.frame);
+    }
     return held;
   }
 
