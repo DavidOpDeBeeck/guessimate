@@ -180,7 +180,7 @@ public class Lobby {
             record(new RevealCancelledEvent(sessionId()));
         }
 
-        if (state.isTimerExpired()) {
+        if (state.isTimerExpired(now)) {
             completeEstimation(commandGateway);
             if (state.getStatus() == ESTIMATING) {
                 stopTimer();

@@ -289,8 +289,8 @@ public class LobbyState {
             .allMatch(user -> user.estimate().isPresent());
     }
 
-    public boolean isTimerExpired() {
-        return timerExpiresAt != null && Instant.now().isAfter(timerExpiresAt);
+    public boolean isTimerExpired(Instant now) {
+        return timerExpiresAt != null && !now.isBefore(timerExpiresAt);
     }
 
     public boolean hasAutoJoinRole(UserRole role) {
