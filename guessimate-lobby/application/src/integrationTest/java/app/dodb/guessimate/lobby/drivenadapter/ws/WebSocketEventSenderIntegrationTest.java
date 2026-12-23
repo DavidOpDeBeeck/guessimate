@@ -4,6 +4,7 @@ import app.dodb.guessimate.lobby.IntegrationTest;
 import app.dodb.guessimate.lobby.api.event.KeepAliveEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyConfiguration;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserInfo;
 import app.dodb.guessimate.lobby.drivingadapter.ws.WebSocketContextManager;
@@ -14,9 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
@@ -35,7 +34,6 @@ import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.aDeckTO;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
@@ -51,8 +49,6 @@ class WebSocketEventSenderIntegrationTest {
     EventPublisher eventPublisher;
     @Inject
     WebSocketContextManager contextManager;
-    @Inject
-    PlatformTransactionManager transactionManager;
 
     private WebSocketSession session;
     private WebSocketSession anotherSession;
@@ -67,27 +63,6 @@ class WebSocketEventSenderIntegrationTest {
     void tearDown() {
         contextManager.removeSession(session);
         contextManager.removeSession(anotherSession);
-    }
-
-    @Test
-    void sendsOnlyAfterCommit() throws Exception {
-        new TransactionTemplate(transactionManager).executeWithoutResult(_ -> {
-            eventPublisher.publish(new KeepAliveEvent(SESSION_ID_VALUE));
-
-            verifyNothingSent();
-        });
-
-        verify(session, timeout(5000)).sendMessage(any(TextMessage.class));
-    }
-
-    @Test
-    void sendsNothingAfterRollback() {
-        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
-            eventPublisher.publish(new KeepAliveEvent(SESSION_ID_VALUE));
-            status.setRollbackOnly();
-        });
-
-        verifyNothingSent();
     }
 
     @Test
@@ -107,7 +82,7 @@ class WebSocketEventSenderIntegrationTest {
         var user = new UserInfo("new-user", USERNAME_VALUE, null, null, null, CARD_BACK_VALUE, true);
 
         eventPublisher.publish(new UserConnectedEvent(SESSION_ID_VALUE, user.userId(), user.username(), CARD_BACK_VALUE));
-        eventPublisher.publish(new LobbyInfoSetEvent(SESSION_ID_VALUE, new LobbyConfiguration(aDeckTO(), null, true, null, DISABLED, true, true), null, ESTIMATING, List.of(user), null, null));
+        eventPublisher.publish(new LobbyInfoSetEvent(SESSION_ID_VALUE, new LobbyConfiguration(aDeckTO(), null, true, null, DISABLED, true, true), null, ESTIMATING, List.of(user), new RoundTimer.Off(), null));
         eventPublisher.publish(new KeepAliveEvent(SESSION_ID_VALUE));
 
         assertThat(messageTypes(newSession)).containsExactly("LobbyInfoSetEvent", "KeepAliveEvent");
@@ -121,14 +96,6 @@ class WebSocketEventSenderIntegrationTest {
         return messages.getAllValues().stream()
             .map(message -> JsonPath.<String>read(message.getPayload(), "$.type"))
             .toList();
-    }
-
-    private void verifyNothingSent() {
-        try {
-            verify(session, after(300).never()).sendMessage(any());
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private WebSocketSession connect(String userId, boolean subscribed) {

@@ -62,7 +62,7 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
                         user.getUserId().equals(query.userId())
                     ))
                     .toList(),
-                view.getTimerExpiresAt().map(Instant::toString).orElse(null),
+                view.getTimer(),
                 view.getRevealAt().map(Instant::toString).orElse(null)
             ));
     }
@@ -86,8 +86,7 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
             view.getPreviousEstimationId()
                 .map(EstimationId::new)
                 .orElse(null),
-            view.getTimerExpiresAt()
-                .orElse(null),
+            view.getTimer(),
             view.getRevealAt()
                 .orElse(null),
             view.getStatus(),

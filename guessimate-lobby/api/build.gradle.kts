@@ -1,4 +1,5 @@
 dependencies {
+    api(libs.jackson.annotations)
     implementation(libs.smd.api)
     implementation(project(":guessimate-session:api"))
 

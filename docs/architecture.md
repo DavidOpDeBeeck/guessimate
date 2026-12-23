@@ -40,7 +40,7 @@ transaction:
 | `lobby_view`, `session_view` | Save the current state. Commands load from it and queries read it. |
 | `lobby_metrics_view` | Counts for the metrics page. |
 | `estimation_timer_process_manager` | Completes a round when its timer or countdown ends. |
-| `web_socket_sender` | Sends to the browsers, after the commit. |
+| `web_socket_sender` | Sends to the browsers, in order, on a thread of its own. |
 
 ### How we use SMD
 
@@ -55,7 +55,7 @@ The [SMD skill](../.claude/skills/smd/SKILL.md) says how to work with it. It des
 | Flyway | [Liquibase](#database) |
 | `@Aggregate`, loaded from its events | `Lobby` and `Session` load from their view. Existing ones have no stored events, and a lobby has too many. |
 | Who acted is the `Principal` | It's the user ID in the command, which the server makes up per connection. |
-| Sending to others goes through durable delivery | `web_socket_sender` sends after the commit, in order. Whoever misses something gets the whole lobby on reconnecting. |
+| Sending to others goes through durable delivery | `web_socket_sender` sends right away, in order, without waiting for the commit. Whoever misses something gets the whole lobby on reconnecting. |
 
 `EventStoreConfiguration` gives every event the name it's stored under. The event store is off for now.
 
@@ -70,6 +70,11 @@ own thread can't get one to continue.
 A browser connects to `/ws/lobby/{sessionId}` once someone has chosen a seat or to watch. It first gets the whole lobby
 as `LobbyInfoSetEvent`, then every `WebSocketEvent` of that lobby. It sends a `WebSocketCommand`. Both carry their record's
 name in `type`. The server makes up the user's ID per connection, so nobody can act as someone else.
+
+Sending doesn't wait for the commit, so an event can reach a browser just before it's saved. When a browser loads something
+because of an event, it tries again until it's there, as `fetchHistoryWith` in `session.store.ts` does for a new round. If
+saving still fails after an event was sent, browsers show it until they reconnect. That's rare, as the lobby checks a
+command before it records anything.
 
 Every 15 seconds the server removes who is no longer connected, and tells the rest that it's still there.
 

@@ -11,13 +11,14 @@ public record LobbyInfoSetEvent(@SubjectId("lobby") String sessionId,
                                 String previousEstimationId,
                                 LobbyStatus status,
                                 List<UserInfo> users,
-                                String timerExpiresAt,
+                                RoundTimer timer,
                                 String revealAt) implements WebSocketEvent {
 
     public LobbyInfoSetEvent {
         requireNonNull(sessionId);
         requireNonNull(configuration);
         requireNonNull(status);
+        requireNonNull(timer);
         users = List.copyOf(users);
     }
 
@@ -28,7 +29,7 @@ public record LobbyInfoSetEvent(@SubjectId("lobby") String sessionId,
             lobbyInfo.previousEstimationId(),
             lobbyInfo.status(),
             lobbyInfo.users(),
-            lobbyInfo.timerExpiresAt(),
+            lobbyInfo.timer(),
             lobbyInfo.revealAt()
         );
     }

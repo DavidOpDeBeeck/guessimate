@@ -17,6 +17,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
@@ -190,8 +191,10 @@ public class LobbyView implements Serializable {
         return data.getPreviousEstimationId();
     }
 
-    public Optional<Instant> getTimerExpiresAt() {
-        return data.getTimerExpiresAt();
+    public RoundTimer getTimer() {
+        return data.getTimerExpiresAt()
+            .<RoundTimer>map(RoundTimer.Running::new)
+            .orElseGet(RoundTimer.Off::new);
     }
 
     public Optional<Instant> getRevealAt() {
