@@ -1,6 +1,6 @@
 import {inject, Injectable, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {catchError, Observable, of, tap} from 'rxjs';
+import {catchError, Observable, of, tap, timeout} from 'rxjs';
 import {ThemeService} from '../../../core/services/theme.service';
 import {Drawing, Tabletop, TabletopAnimationNames} from '../../session/models/session.model';
 
@@ -26,6 +26,7 @@ export class TabletopService {
   load(): Observable<Tabletop[]> {
     if (this.tabletops().length) return of(this.tabletops());
     return this.http.get<Tabletop[]>('/api/tabletops').pipe(
+      timeout(5000),
       tap(tabletops => this.tabletops.set(tabletops)),
       catchError(() => of([]))
     );

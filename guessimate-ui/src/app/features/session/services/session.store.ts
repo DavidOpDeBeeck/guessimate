@@ -1,7 +1,7 @@
 import {computed, DestroyRef, inject, Injectable, signal} from '@angular/core';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {Router} from '@angular/router';
-import {catchError, EMPTY, forkJoin, Subject, Subscription, switchMap, timeout} from 'rxjs';
+import {catchError, EMPTY, forkJoin, retry, Subject, Subscription, switchMap, timeout} from 'rxjs';
 import {environment} from '../../../../environments/environment';
 import {Retry} from '../../../websocket/services/retry';
 import {WebSocketConnection} from '../../../websocket/services/websocket-connection';
@@ -61,7 +61,7 @@ export class SessionStore {
 
   constructor() {
     const history = this.historyChanged.pipe(
-      switchMap(() => this.fetchHistory().pipe(catchError(() => EMPTY)))
+      switchMap(() => this.fetchHistory().pipe(retry({count: 3, delay: 2000}), catchError(() => EMPTY)))
     ).subscribe(estimations => this.estimations.set(estimations));
 
     const back = () => this.back();
@@ -122,6 +122,7 @@ export class SessionStore {
   }
 
   setUserRole(role: UserRole): void {
+    this.chosen = {...this.chosen, role};
     this.send({type: 'SetUserRoleCommand', role});
   }
 
@@ -216,7 +217,7 @@ export class SessionStore {
 
   private enter(lobby: LobbyInfo): void {
     const self = lobby.users.find(user => user.self);
-    if (this.phase() === 'joining' && self) {
+    if (self) {
       lobby = withUser(lobby, self.userId, {seat: seatOf(this.chosen.role)});
       this.setUserRole(this.chosen.role);
     }
