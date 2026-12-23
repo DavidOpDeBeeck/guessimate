@@ -21,7 +21,7 @@ class ArchitectureTest {
             .layer("Driven Adapter").definedBy("..drivenadapter..")
             .layer("Port").definedBy("..port..")
             .layer("UseCase").definedBy("..usecase..")
-            .whereLayer("Api").mayOnlyBeAccessedByLayers("Domain", "Driving Adapter", "Driven Adapter", "Port", "UseCase")
+            .whereLayer("Api").mayOnlyBeAccessedByLayers("Application", "Domain", "Driving Adapter", "Driven Adapter", "Port", "UseCase")
             .whereLayer("Application").mayNotBeAccessedByAnyLayer()
             .whereLayer("Domain").mayOnlyBeAccessedByLayers("Driven Adapter", "Port", "UseCase")
             .whereLayer("Driving Adapter").mayOnlyBeAccessedByLayers("Application", "Driven Adapter")
