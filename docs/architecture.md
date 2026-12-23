@@ -62,6 +62,7 @@ but `KeepAliveEvent` and `LobbyInfoSetEvent`.
 An event that waits for the metrics is in the database too, until it's handled, and the next release may be the one that
 reads it. So every event has a name in `EventStoreConfiguration` and keeps its fields: one with other fields gets a
 [new version](../.claude/skills/smd/references/stored-events.md) there. The metrics wait behind an event that can't be read.
+Their handler flushes each change. A failure then holds up only the lobbies in the same lane, and not all of them.
 
 ### The state of a lobby
 
