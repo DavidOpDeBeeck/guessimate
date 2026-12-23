@@ -65,7 +65,10 @@ export class TotalComponent {
   protected readonly STICKER = STICKER;
   protected readonly CONFETTI = CONFETTI;
 
-  protected readonly spoken = computed(() => count(this.total() ?? 0));
+  protected readonly spoken = computed(() => {
+    const total = this.total();
+    return total === null ? '' : count(total);
+  });
   protected readonly milestone = computed(() => milestoneOf(this.total() ?? 0), {equal: (a, b) => a?.label === b?.label});
   protected readonly digits = computed(() => {
     const total = this.total();
