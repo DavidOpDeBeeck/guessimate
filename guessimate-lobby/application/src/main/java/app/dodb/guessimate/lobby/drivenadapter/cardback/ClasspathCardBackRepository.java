@@ -14,15 +14,9 @@ import java.util.Optional;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.Optional.ofNullable;
 
-/**
- * Each card back has its drawing in {@code card-backs/<id>.svg}. They're drawn in a box of 100 by 140.
- */
 @Component
 public class ClasspathCardBackRepository implements CardBackRepository {
 
-    /**
-     * In the order they're offered: plain colours, then patterns, scenes and paintings.
-     */
     private static final List<CardBackTO> CARD_BACKS = List.of(
         new CardBackTO("classic", "Classic"),
         new CardBackTO("blue", "Blue"),

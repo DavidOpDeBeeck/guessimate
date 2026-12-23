@@ -14,28 +14,23 @@ export type CardBack = {
   name: string;
 }
 
-/** The addresses of a drawing. Without a light one everyone sees the dark one. */
 export type Drawing = { light: string | null; dark: string };
 
 export type Tabletop = {
   id: string;
   name: string;
   surface: Drawing;
-  /** What a card goes on. `outline`: its edge, around a card of 100 by 140. `text`: what's on it is light, whatever the rest of the table has. */
   placemat: (Drawing & { outline: string; text: 'light' | null }) | null;
-  /** Lies at the edge, over anything that moves, when the cards leave room for it. */
   overlay: Drawing | null;
   animations: TabletopAnimationNames;
 }
 
-/** `ambient`: now and then one of these. */
 export type TabletopAnimationNames = { ambient: string[]; cardLanded: string | null; consensus: string | null };
 
 export type TimerDuration = 'DISABLED' | 'FIVE_SECONDS' | 'TEN_SECONDS' | 'THIRTY_SECONDS';
 
 export type Emoji = 'THUMBS_UP' | 'CONFETTI' | 'HEART' | 'FIRE' | 'LIGHTNING';
 
-/** How a card was thrown. A tap is a glide. */
 export type Trick = 'GLIDE' | 'SPIN' | 'FLOAT' | 'CURVE' | 'FLIP' | 'SLAM' | 'LOOP' | 'ZIGZAG' | 'BOOMERANG' | 'BANK' | 'SLINGSHOT' | 'COIN' | 'DROP' | 'WARP';
 
 export type Estimation = {
@@ -52,7 +47,6 @@ export type EstimationInsights = "CONSENSUS" | "CONSENSUS_HOT_STREAK" | "SOLO_VO
 
 export type LobbyConfiguration = {
   deck: Deck;
-  /** Null as long as nobody chose one. */
   tabletop: string | null;
   autoReveal: boolean;
   autoJoinRole: UserRole | null;
@@ -68,7 +62,6 @@ export type LobbyInfo = {
   status: SessionStatus;
   users: UserInfo[];
   timerExpiresAt: string | null;
-  /** Everyone's in, and then the cards turn over by themselves. */
   revealAt: string | null;
 }
 
@@ -80,11 +73,9 @@ export type UserInfo = {
   userId: string;
   username: string;
   role: UserRole | null;
-  /** Null for who was here before there was a choice. */
   cardBack: string | null;
   self: boolean;
   estimate: string | null;
-  /** Only if you were there when it was thrown: the server doesn't keep it. */
   trick?: Trick;
   reaction: Emoji | null;
 }
