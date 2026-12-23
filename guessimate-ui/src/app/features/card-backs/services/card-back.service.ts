@@ -1,6 +1,6 @@
 import {inject, Injectable, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {catchError, Observable, of, tap} from 'rxjs';
+import {catchError, Observable, of, tap, timeout} from 'rxjs';
 import {cardBackDrawing} from '../../../shared/ui/card-back.directive';
 import {CardBack} from '../../session/models/session.model';
 
@@ -16,6 +16,7 @@ export class CardBackService {
   load(): Observable<CardBack[]> {
     if (this.cardBacks().length) return of(this.cardBacks());
     return this.http.get<CardBack[]>('/api/card-backs').pipe(
+      timeout(5000),
       tap(cardBacks => {
         this.cardBacks.set(cardBacks);
         cardBacks.forEach(cardBack => this.fetchDrawing(cardBack.id));
@@ -26,10 +27,6 @@ export class CardBackService {
 
   find(id: string | null): CardBack | undefined {
     return this.cardBacks().find(cardBack => cardBack.id === id);
-  }
-
-  isDefault(id: string | null): boolean {
-    return !id || id === this.cardBacks()[0]?.id;
   }
 
   private fetchDrawing(id: string): void {
