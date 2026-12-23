@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static app.dodb.guessimate.session.api.EstimationInsight.CONSENSUS;
 import static app.dodb.guessimate.session.api.EstimationInsight.CONSENSUS_HOT_STREAK;
@@ -115,6 +116,20 @@ class ConsensusEstimationInsightResolverTest {
     }
 
     @Test
+    void resolve_whenPreviousRoundsWereSolo_thenIsNoHotStreak() {
+        var insights = new ConsensusEstimationInsightResolver().resolve(estimation(0, "5", "5"), Set.of(estimation(120, "3"), estimation(60, "8")));
+
+        assertThat(insights).containsExactly(CONSENSUS);
+    }
+
+    @Test
+    void resolve_whenSoloAfterAgreements_thenIsNoHotStreak() {
+        var insights = new ConsensusEstimationInsightResolver().resolve(estimation(0, "5"), Set.of(estimation(120, "3", "3"), estimation(60, "8", "8")));
+
+        assertThat(insights).containsExactly(CONSENSUS);
+    }
+
+    @Test
     void resolve_whenNotConsensus_thenReturnsEmpty() {
         var firstEstimate = new Estimate("5");
         var secondEstimate = new Estimate("8");
@@ -135,5 +150,9 @@ class ConsensusEstimationInsightResolverTest {
         var insights = resolver.resolve(estimation, emptySet());
 
         assertThat(insights).isEmpty();
+    }
+
+    private static Estimation estimation(int secondsAgo, String... votes) {
+        return new Estimation(randomEstimationId(), Instant.now().minusSeconds(secondsAgo), Stream.of(votes).map(Estimate::new).toList(), modifiedFibonacci());
     }
 }

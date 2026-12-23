@@ -39,6 +39,7 @@ export function comeIn(screen: HTMLElement): void {
 }
 
 export function close(screen: HTMLElement, path: string): void {
+  pile().forEach(played => played.style.opacity = '');
   if (prefersReducedMotion()) return;
   const copy = copyOf(screen, screen.parentElement!);
   if (path === 'history' && pile().length) {
@@ -103,7 +104,6 @@ function dealOut(screen: HTMLElement): void {
 }
 
 function gather(copy: HTMLElement): void {
-  pile().forEach(played => played.style.opacity = '');
   const {top, bottom} = contentOf(copy).getBoundingClientRect();
   pairs(copy).reverse().forEach(({played, result}, i) => {
     const at = placeOf(result);
