@@ -14,19 +14,19 @@ import static java.util.Optional.ofNullable;
 public class User {
 
     private final UserId userId;
-    private String username;
+    private Username username;
     private String estimate;
     private Emoji reaction;
     private UserRole role;
     private String cardBack;
 
-    public User(UserId userId, String username, String cardBack) {
+    public User(UserId userId, Username username, String cardBack) {
         this.userId = requireNonNull(userId);
         this.username = requireNonNull(username);
         this.cardBack = cardBack;
     }
 
-    public User(UserId userId, String username, String estimate, Emoji reaction, UserRole role, String cardBack) {
+    public User(UserId userId, Username username, String estimate, Emoji reaction, UserRole role, String cardBack) {
         this(userId, username, cardBack);
         this.estimate = estimate;
         this.reaction = reaction;
@@ -37,7 +37,7 @@ public class User {
         return userId;
     }
 
-    public String username() {
+    public Username username() {
         return username;
     }
 
@@ -61,7 +61,7 @@ public class User {
         this.cardBack = requireNonNull(cardBack);
     }
 
-    public void setUsername(String username) {
+    public void setUsername(Username username) {
         this.username = requireNonNull(username);
     }
 
@@ -89,7 +89,7 @@ public class User {
         return this.userId.equals(userId);
     }
 
-    public boolean hasUsername(String username) {
+    public boolean hasUsername(Username username) {
         return this.username.equals(username);
     }
 
