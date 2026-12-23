@@ -63,6 +63,7 @@ export class JoinComponent {
   }
 
   protected choose(cardBack: string): void {
+    if (this.store.joining()) return;
     this.turning.set(cardBack !== this.store.cardBack());
     this.store.setCardBack(cardBack);
   }
