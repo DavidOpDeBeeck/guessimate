@@ -1,3 +1,5 @@
+import {Pile} from './table.store';
+
 export type Size = { width: number; height: number };
 
 export const CARD_RATIO = 1.4;
@@ -31,6 +33,11 @@ export function fitSeats(count: number, field: Size, {gapX, above, beside}: Spac
 
 export type PileShape = { cards: number; big: boolean };
 
+export const pileShapes = (piles: Pile[]): PileShape[] => piles.map(({type, cards}) => ({
+  cards: cards.length,
+  big: type === 'VOTES' && cards.length === piles[0]!.cards.length
+}));
+
 export function pileSize(pile: PileShape, card: number, field: Size) {
   const width = pile.big ? card : card * PILE.small;
   const fanned = width * (1 + (pile.cards - 1) * PILE.step);
@@ -46,10 +53,9 @@ export function fitPiles(piles: PileShape[], field: Size): number {
   return PILE.min;
 }
 
-export function pilesWidth(counts: number[], field: Size): number {
-  const shapes = counts.map(cards => ({cards, big: cards === counts[0]}));
+export function pilesWidth(shapes: PileShape[], field: Size): number {
   const card = fitPiles(shapes, field);
-  const row = shapes.reduce((width, pile) => width + pileSize(pile, card, field).column, 0) + (counts.length - 1) * pileRoom(field).gapX;
+  const row = shapes.reduce((width, pile) => width + pileSize(pile, card, field).column, 0) + (shapes.length - 1) * pileRoom(field).gapX;
   return Math.min(row, field.width);
 }
 

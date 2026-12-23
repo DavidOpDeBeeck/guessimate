@@ -5,7 +5,7 @@ import {Trick, Vote} from '../../session/models/session.model';
 import {isVoteFor} from '../../session/models/votes';
 import {PlacematComponent} from '../../tabletops/components/placemat.component';
 import {TabletopStore} from '../../tabletops/services/tabletop.store';
-import {BARE, fitSeats, pilesWidth, SEAT, Size, WITH_PLACEMATS} from '../fit';
+import {BARE, fitSeats, pileShapes, pilesWidth, SEAT, Size, WITH_PLACEMATS} from '../fit';
 import {airFrames, flightOf, Pose, RUSH, touchdown} from '../motion/flight';
 import {land} from '../motion/landing';
 import {Leave, leaveOf} from '../motion/leave';
@@ -117,7 +117,7 @@ export class FieldComponent {
     const {card, above, gap, width} = this.seats();
     return `--card:${card}px;--pad:${SEAT.pad}px;--around:${above}px;max-width:${width + 1}px;column-gap:${gap}px;row-gap:${SEAT.gapY + above}px`;
   });
-  readonly taken = computed(() => this.phase() === 'piles' ? pilesWidth(this.table.piles().map(pile => pile.cards.length), this.size()) : this.seats().withPlacemats);
+  readonly taken = computed(() => this.phase() === 'piles' ? pilesWidth(pileShapes(this.table.piles()), this.size()) : this.seats().withPlacemats);
 
   constructor() {
     const measure = () => this.size.set({width: this.host.clientWidth, height: this.host.clientHeight});
@@ -180,7 +180,7 @@ export class FieldComponent {
   }
 
   private gather() {
-    const before = this.places('[data-card]');
+    const before = this.places('.seat');
     this.show('piles');
     afterNextRender(() => {
       this.host.querySelectorAll<HTMLElement>('[data-pile-card]').forEach((card, i) => {

@@ -1,5 +1,5 @@
 import {firstName} from '../../shared/ui/looks';
-import {hasVoted, Pile, Player} from './table.store';
+import {hasVoted, Player, VotePile} from './table.store';
 
 export function votingHeadline(players: Player[]): string {
   if (!players.length) return 'Nobody is estimating yet';
@@ -11,7 +11,7 @@ export function votingHeadline(players: Player[]): string {
   return `Waiting on ${names.length > 1 ? `${names.slice(0, -1).join(', ')} & ${names.at(-1)}` : names[0]}`;
 }
 
-export function resultHeadline(piles: Pile[]): string {
+export function resultHeadline(piles: VotePile[]): string {
   const [first, second, third] = piles;
   if (!first) return '';
   const most = first.cards.length;

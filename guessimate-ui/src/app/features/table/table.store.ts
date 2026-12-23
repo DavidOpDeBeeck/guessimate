@@ -4,7 +4,8 @@ import {isSameVote, isVoteFor, NOT_VOTED} from '../session/models/votes';
 import {SessionStore} from '../session/services/session.store';
 
 export type Player = RoundPlayer & { self: boolean };
-export type Pile = { card: string; cards: Player[] };
+export type VotePile = { type: 'VOTES'; card: string; cards: Player[] };
+export type Pile = VotePile | { type: 'NO_VOTE'; cards: Player[] };
 
 type Watched = { type: 'VOTING' } | { type: 'REVEALED'; estimationId: string; seen: boolean; me: string | undefined };
 const VOTING: Watched = {type: 'VOTING'};
@@ -101,14 +102,19 @@ export class TableStore {
     return this.session.estimations().filter(estimation => estimation.estimationId !== round.estimationId);
   });
 
-  readonly piles = computed<Pile[]>(() => {
+  readonly votePiles = computed<VotePile[]>(() => {
     const {round} = this.lobby();
     if (round.type === 'VOTING' || !this.revealed()) return [];
-    const players = [...this.inRound()].sort((a, b) => Number(a.self) - Number(b.self));
+    const players = [...this.inRound()].sort(selfLast);
     return round.deck.cards
-      .map(card => ({card, cards: players.filter(({vote}) => isVoteFor(vote, card))}))
+      .map(card => ({type: 'VOTES' as const, card, cards: players.filter(({vote}) => isVoteFor(vote, card))}))
       .filter(({cards}) => cards.length)
       .sort((a, b) => b.cards.length - a.cards.length);
+  });
+  readonly piles = computed<Pile[]>(() => {
+    const votes = this.votePiles();
+    const without = this.inRound().filter(player => !hasVoted(player)).sort(selfLast);
+    return votes.length && without.length ? [...votes, {type: 'NO_VOTE', cards: without}] : votes;
   });
 
   readonly timerSeconds = computed(() => SECONDS[this.lobby().configuration.timerDuration]);
@@ -255,6 +261,8 @@ const playersIn = (lobby: LobbyInfo): RoundPlayer[] => lobby.users.flatMap(({use
   seat.type === 'PLAYING' ? [{userId, username, cardBack, vote: seat.vote}] : []);
 
 export const hasVoted = (player: Player) => player.vote.type === 'VOTED';
+
+const selfLast = (a: Player, b: Player) => Number(a.self) - Number(b.self);
 
 const cardsIn = (throwing: Throwing) => throwing.type === 'FLYING' ? throwing.cards : 0;
 

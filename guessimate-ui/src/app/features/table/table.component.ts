@@ -7,11 +7,11 @@ import {CornerComponent} from './components/corner.component';
 import {DockComponent} from './components/dock.component';
 import {FieldComponent} from './components/field.component';
 import {WatchersComponent} from './components/watchers.component';
-import {namesOf, resultHeadline, votingHeadline} from './headline';
+import {resultHeadline, votingHeadline} from './headline';
 import {StickerDrag} from './stickers/drag';
 import {StickerSheetComponent} from './stickers/sheet.component';
 import {StickersStore} from './stickers/stickers.store';
-import {hasVoted, TableStore} from './table.store';
+import {TableStore} from './table.store';
 
 @Component({
   selector: 'app-table',
@@ -34,9 +34,6 @@ import {hasVoted, TableStore} from './table.store';
           <div class="col-span-2 col-start-2 row-start-2 mt-1.5 min-w-0 @xl:col-span-1 @xl:col-start-2 @4xl:mt-2.5">
             <app-watchers [watching]="table.iWatch()" [others]="table.otherWatchers()" (switched)="table.switchRole()"/>
           </div>
-          @if (field.phase() === 'piles' && noVote()) {
-            <p class="fade col-span-2 col-start-2 row-start-3 mt-0.5 truncate text-sm text-on-table-soft @4xl:mt-1.5">No vote: {{ noVote() }}</p>
-          }
         </header>
         <app-field #field class="mx-4 mb-6 @xl:mx-6 @4xl:mb-0" (takenBack)="dock.takeBack()"/>
         @let reacting = field.phase() === 'piles' && stickers.enabled();
@@ -52,10 +49,7 @@ import {hasVoted, TableStore} from './table.store';
     :host(.aside) app-corner { opacity: 0; transition: opacity .07s ease-out; }
     header > :not(app-corner), app-field, app-dock { transition: opacity .2s ease-out; }
     :host(.aside) :is(header > :not(app-corner), app-field, app-dock) { opacity: 0; transition: opacity .15s ease-out; }
-    .fade { animation: fade .45s ease-out both; }
-    @keyframes fade { from { opacity: 0; transform: translateY(6px); } }
     @media (prefers-reduced-motion: reduce) {
-      .fade { animation: none; }
       :host :is(header > *, app-field, app-dock) { transition: none; }
     }
   `
@@ -67,6 +61,5 @@ export class TableComponent {
   protected readonly stickers = inject(StickersStore);
   protected readonly tabletop = inject(TabletopStore);
 
-  protected readonly headline = computed(() => this.table.revealed() ? resultHeadline(this.table.piles()) : votingHeadline(this.table.players()));
-  protected readonly noVote = computed(() => this.table.revealed() ? namesOf(this.table.players().filter(player => !hasVoted(player))) : '');
+  protected readonly headline = computed(() => this.table.revealed() ? resultHeadline(this.table.votePiles()) : votingHeadline(this.table.players()));
 }
