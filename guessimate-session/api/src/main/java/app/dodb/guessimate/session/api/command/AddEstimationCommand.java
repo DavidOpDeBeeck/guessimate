@@ -8,9 +8,6 @@ import java.util.List;
 
 import static java.util.Objects.requireNonNull;
 
-/**
- * {@code votingTime} is the time between the first and the last vote. Null when that isn't known, or when someone didn't vote.
- */
 public record AddEstimationCommand(String sessionId, DeckTO deck, List<String> estimates, Duration votingTime) implements Command<String> {
 
     public AddEstimationCommand {

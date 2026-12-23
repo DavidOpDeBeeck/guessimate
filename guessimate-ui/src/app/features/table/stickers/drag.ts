@@ -7,9 +7,7 @@ import {emoteSvg} from './drawings';
 import {Launch} from './flights';
 import {StickersStore} from './stickers.store';
 
-/** A sticker you let go of, `to` being where you held it: it trails your hand a little. */
 export type Dropped = Launch & { type: Emoji; fromCard: boolean; to: { x: number; y: number } };
-/** The piles, as far as a sticker in your hand is concerned. */
 export type Board = {
   size(): number;
   isOver(at: { x: number; y: number }): boolean;
@@ -19,10 +17,8 @@ export type Board = {
   giveBack(dropped: Dropped): void;
 };
 
-/** On the sheet, where one is missing from it, or on your card. */
 type Where = 'sheet' | 'gap' | 'card';
 type Pressed = { type: Emoji; where: Where; source: HTMLElement; touch: boolean; far: boolean } & Sample;
-/** What's between your fingers, in pixels of the layer it's drawn in. */
 type Held = {
   element: HTMLElement;
   art: HTMLElement;
@@ -36,29 +32,23 @@ type Held = {
   frame: number;
 };
 
-/** Under a finger the sticker floats above it, so you see where it goes. */
 const ABOVE = 46;
 
-/** A sticker in your hand: off the sheet, or off your card. The piles decide what happens when you let go. */
 @Injectable()
 export class StickerDrag {
   private readonly stickers = inject(StickersStore);
   private readonly injector = inject(EnvironmentInjector);
 
-  /** There while the result is on the table. */
   board: Board | null = null;
   readonly held = signal<{ type: Emoji; fromCard: boolean } | null>(null);
-  /** Let go of now, it would be on the card. */
   readonly over = signal(false);
 
   private pressed?: Pressed;
   private longPress = 0;
   private hand?: Held;
-  /** The click right after you let go is one we've dealt with. */
   private handled = false;
 
   constructor() {
-    // The round is over, or it's no longer yours to hold
     effect(() => {
       const held = this.held();
       if (held && (!this.stickers.canReact() || (held.fromCard && this.stickers.mine() !== held.type))) untracked(() => this.letGo());
@@ -71,7 +61,6 @@ export class StickerDrag {
     this.handled = false;
     const source = event.currentTarget as HTMLElement;
     this.pressed = {type, where, source, touch: event.pointerType !== 'mouse', far: false, x: event.clientX, y: event.clientY, t: event.timeStamp};
-    // What you drag it over doesn't react to the pointer
     source.setPointerCapture(event.pointerId);
     if (where === 'sheet') this.longPress = window.setTimeout(() => this.pressed && !this.hand && this.pickUp(this.pressed), LONG_PRESS);
     window.addEventListener('pointermove', this.move);
@@ -79,7 +68,6 @@ export class StickerDrag {
     window.addEventListener('pointercancel', this.cancel);
   }
 
-  /** Not the end of a drag, and not a tap that was already seen to. */
   isTap(event: MouseEvent) {
     return !this.handled || event.detail === 0;
   }
@@ -135,7 +123,6 @@ export class StickerDrag {
     return hand;
   }
 
-  /** It trails your hand a little and leans the way it's going; over the card it takes the size it'll have there. */
   private draw(hand: Held, ms: number) {
     const calm = prefersReducedMotion();
     const near = (rate: number) => (calm ? 1 : 1 - Math.exp(-ms / rate));
@@ -157,7 +144,6 @@ export class StickerDrag {
     const dropped = this.letGo();
     if (dropped && pressed?.far) this.board?.drop(dropped);
     else if (dropped) this.board?.tap(dropped);
-    // Right after a flick the browser takes a tap for the end of it, and gives no click
     else if (pressed?.touch && !pressed.far) pressed.source.click();
     else return;
     this.handled = true;
@@ -183,7 +169,6 @@ export class StickerDrag {
     this.over.set(false);
     if (!hand || !held) return null;
     cancelAnimationFrame(hand.frame);
-    // Not before what takes its place is there, or it blinks
     afterNextRender(() => hand.element.remove(), {injector: this.injector});
     return {...held, from: {x: hand.x, y: hand.y, size: hand.size * hand.scale}, to: hand.to, turn: hand.turn, velocity: velocityOf(hand.samples)};
   }

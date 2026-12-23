@@ -54,9 +54,6 @@ import static java.util.function.Predicate.not;
 
 public class Lobby {
 
-    /**
-     * Between everyone being in and the reveal: time to see the last card land, or to take yours back.
-     */
     static final Duration REVEAL_PAUSE = Duration.ofSeconds(3);
 
     private final LobbyState state;
@@ -166,10 +163,6 @@ public class Lobby {
         record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().calculateExpiryTime(now).orElse(null)));
     }
 
-    /**
-     * Schedules or cancels the reveal, and stops a timer that ended without votes. Returns whether to complete the
-     * estimation now.
-     */
     public boolean checkReveal(Instant now) {
         if (state.getStatus() != ESTIMATING) {
             return false;
@@ -178,7 +171,6 @@ public class Lobby {
         boolean everyoneVoted = state.isAutoReveal() && state.allEstimatorsHaveVoted();
         var revealAt = state.getRevealAt();
         if (everyoneVoted && revealAt.isPresent()) {
-            // The timer no longer matters: it would only cut the countdown short
             return !now.isBefore(revealAt.get());
         }
         if (revealAt.isPresent()) {
@@ -202,16 +194,10 @@ public class Lobby {
         record(new RevealScheduledEvent(sessionId(), now.plus(REVEAL_PAUSE)));
     }
 
-    /**
-     * Nobody voted in time: the round stays open without a timer, until the next one starts it again.
-     */
     private void stopTimer() {
         record(new EstimationStartedEvent(sessionId(), null));
     }
 
-    /**
-     * The cards on the table, or empty when there's nothing to reveal.
-     */
     public Optional<Votes> votes() {
         if (state.getStatus() != ESTIMATING) {
             return Optional.empty();

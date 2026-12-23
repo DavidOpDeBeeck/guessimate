@@ -1,7 +1,6 @@
 import {Component, input, output} from '@angular/core';
 import {ROW, ROW_NAME} from './looks';
 
-/** On or off. The whole row flips it. */
 @Component({
   selector: 'app-switch',
   host: {class: 'block'},

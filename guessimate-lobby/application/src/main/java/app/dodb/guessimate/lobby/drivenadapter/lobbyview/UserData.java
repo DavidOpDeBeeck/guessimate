@@ -24,9 +24,6 @@ public record UserData(
         return Optional.ofNullable(estimate);
     }
 
-    /**
-     * Empty without an estimate, or for one from before the time was saved.
-     */
     public Optional<Instant> getVotedAt() {
         return Optional.ofNullable(votedAt);
     }
@@ -39,9 +36,6 @@ public record UserData(
         return Optional.ofNullable(role);
     }
 
-    /**
-     * Empty for someone who connected before there were card backs to choose.
-     */
     public Optional<String> getCardBack() {
         return Optional.ofNullable(cardBack);
     }

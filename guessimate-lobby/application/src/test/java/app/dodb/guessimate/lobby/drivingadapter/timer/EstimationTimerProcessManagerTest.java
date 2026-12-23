@@ -25,9 +25,6 @@ class EstimationTimerProcessManagerTest {
     @Mock
     private CommandGateway commandGateway;
 
-    /**
-     * Events are handled on the lobby's own thread. Sending a lobby command from there would wait for itself.
-     */
     @Test
     void sendsCommandFromAnotherThread_evenWhenAlreadyExpired() throws Exception {
         var sender = new CompletableFuture<Thread>();

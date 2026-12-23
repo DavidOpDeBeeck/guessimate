@@ -11,9 +11,6 @@ import java.util.List;
 
 public interface LobbyMetricsViewSpringRepository extends JpaRepository<LobbyMetricsView, String> {
 
-    /**
-     * A lobby has no status until its first estimation ends or is started again, and is choosing until then.
-     */
     @Query("""
         SELECT new app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview.LobbyMetricsViewJpaRepository$Totals(
             COUNT(CASE WHEN m.connectedUserCount > 0 THEN 1 END),
@@ -24,9 +21,6 @@ public interface LobbyMetricsViewSpringRepository extends JpaRepository<LobbyMet
         """)
     Totals findTotals();
 
-    /**
-     * In seconds, as created_at is in UTC without saying so, and the database would take it for the server's own time.
-     */
     @Query(value = """
         SELECT CAST(FLOOR(GREATEST(:now - EXTRACT(EPOCH FROM created_at), 0) / 604800) AS INT) AS "weeksAgo", COUNT(*) AS "lobbies"
         FROM lobby_metrics_view

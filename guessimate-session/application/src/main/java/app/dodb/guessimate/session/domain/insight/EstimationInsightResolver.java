@@ -12,9 +12,6 @@ public interface EstimationInsightResolver {
 
     List<EstimationInsight> resolve(Estimation current, Set<Estimation> previous);
 
-    /**
-     * The rounds just before this one, the latest first.
-     */
     static List<Estimation> latest(Set<Estimation> previous, int count) {
         return previous.stream()
             .sorted(comparing(Estimation::getTimestamp).reversed())

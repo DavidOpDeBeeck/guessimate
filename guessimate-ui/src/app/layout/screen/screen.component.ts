@@ -7,11 +7,9 @@ import {close, comeIn, cover, open, swap} from './screen-motion';
 
 export type ScreenData = {
   title: string;
-  /** Only for screen readers. */
   titleHidden?: boolean;
 };
 
-/** History, settings, profile and the debug log open on this one screen over the table, with one way back. The round goes on underneath. */
 @Component({
   selector: 'app-screen',
   imports: [RouterOutlet],
@@ -29,7 +27,6 @@ export type ScreenData = {
           <h2 class="shrink-0 pt-4 font-bricolage text-3xl font-semibold tracking-tight @xl:pt-2 @xl:text-4xl">{{ screen.title }}</h2>
         }
       }
-      <!-- Fading out where it scrolls -->
       <div #page tabindex="-1" class="-mx-5 flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-4 pb-5 outline-none [mask-image:linear-gradient(to_bottom,transparent,#000_16px,#000_calc(100%-20px),transparent)] @xl:-mx-8 @xl:px-8">
         <router-outlet #outlet="outlet" (activate)="opened(outlet.activatedRoute)"/>
       </div>
@@ -55,10 +52,8 @@ export class ScreenComponent {
   protected readonly primary = PRIMARY;
   protected readonly screen = signal<ScreenData | null>(null);
 
-  /** The browser's previous step is the table, so going back to it doesn't have to add one. */
   private readonly tableIsPreviousStep = this.openedFromTable() || !!history.state?.tableIsPreviousStep;
   private closing = false;
-  /** The address of its page. */
   private path = '';
 
   constructor() {
@@ -68,7 +63,6 @@ export class ScreenComponent {
     });
     this.markStep();
     const opener = document.activeElement as HTMLElement | null;
-    // The table is out of reach until this is gone, so focus goes back just after.
     inject(DestroyRef).onDestroy(() =>
       afterNextRender(() => opener?.focus({preventScroll: true}), {injector: this.injector})
     );
@@ -76,7 +70,6 @@ export class ScreenComponent {
 
   protected opened({snapshot}: ActivatedRoute): void {
     const first = !this.screen();
-    // Another page took the step's place
     if (!first) this.markStep();
     this.path = snapshot.routeConfig!.path!;
     this.screen.set(snapshot.data as ScreenData);
@@ -87,7 +80,6 @@ export class ScreenComponent {
     }, {injector: this.injector});
   }
 
-  /** Any way out: the button, Escape, or the browser's own. It has to be before the page is gone. */
   private leaving(url: string): void {
     const table = this.router.serializeUrl(this.table);
     if (url === table) close(this.host, this.path);
@@ -95,7 +87,6 @@ export class ScreenComponent {
   }
 
   protected escape(): void {
-    // Something else covers the table and this screen, such as a lost connection
     if (!this.host.closest('[inert]')) {
       this.close();
     }
@@ -113,7 +104,6 @@ export class ScreenComponent {
     }
   }
 
-  /** Kept with the browser's step itself, so it's still known after a refresh. */
   private markStep(): void {
     if (this.tableIsPreviousStep) {
       history.replaceState({...history.state, tableIsPreviousStep: true}, '');

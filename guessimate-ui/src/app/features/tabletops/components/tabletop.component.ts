@@ -2,12 +2,9 @@ import {afterNextRender, Component, computed, DestroyRef, ElementRef, inject, in
 import {TabletopAnimations} from '../services/tabletop-animations';
 import {TabletopStore} from '../services/tabletop.store';
 
-/** What lies at the edge stays this close to the sides, and is only there when the cards leave that much free. In pixels. */
 const EDGE = 136;
-/** On less than this there's only the table. */
 const SMALLEST = {width: 896, height: 640};
 
-/** The table itself, under everything on it. */
 @Component({
   selector: 'app-tabletop',
   host: {class: 'pointer-events-none absolute inset-0 -z-10 block', 'aria-hidden': 'true'},
@@ -31,7 +28,6 @@ const SMALLEST = {width: 896, height: 640};
   `
 })
 export class TabletopComponent {
-  /** How much of its width the cards take, from the middle. */
   taken = input.required<number>();
 
   protected readonly tabletop = inject(TabletopStore);

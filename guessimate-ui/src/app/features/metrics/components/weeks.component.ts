@@ -2,16 +2,11 @@ import {Component, computed, input} from '@angular/core';
 import {compact, count, plural} from '../models/numbers';
 import {NumberCardComponent} from './number-card.component';
 
-/** Where the piles will lie. */
 const EMPTY = Array<number>(8).fill(0);
-/** The most cards in a pile, or you can't tell them apart. */
 const MOST = 12;
-/** A few cards aren't spread out as if they were many, in pixels. */
 const APART = 9;
-/** How big a number is written, by how long the longest one is. */
 const WRITTEN = [.5, .5, .5, .42, .35];
 
-/** A pile of cards for each week, as thick as its number, which is on the top card. The last one still grows. */
 @Component({
   selector: 'app-weeks',
   imports: [NumberCardComponent],
@@ -45,7 +40,6 @@ const WRITTEN = [.5, .5, .5, .42, .35];
   `
 })
 export class WeeksComponent {
-  /** How many new tables, the last seven days at the end. Null as long as they aren't known. */
   weeks = input.required<number[] | null>();
 
   protected readonly piles = computed(() => {
@@ -68,7 +62,6 @@ export class WeeksComponent {
   });
   protected readonly size = computed(() => WRITTEN[Math.max(...this.piles().map(pile => pile.written.length))]);
 
-  /** Nobody stacks them quite straight. */
   protected lean(pile: number, card: number) {
     return ((pile * 7 + card * 5) % 5 - 2) * .6;
   }
