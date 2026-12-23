@@ -118,20 +118,6 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     @Test
-    void withoutTrick_isAGlide() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new TrickThrowsEnabledEvent(SESSION_ID_VALUE)
-        );
-
-        send(new SetEstimateCommand(ESTIMATE_VALUE, null));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP));
-    }
-
-    @Test
     void whenEstimateNotInDeck() {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),

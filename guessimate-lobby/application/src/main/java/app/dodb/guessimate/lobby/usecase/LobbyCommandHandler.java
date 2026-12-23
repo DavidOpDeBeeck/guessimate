@@ -45,6 +45,7 @@ import java.time.Instant;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toSet;
 
 @Component
@@ -144,7 +145,7 @@ public class LobbyCommandHandler {
     }
 
     private void doWithLobby(SessionId sessionId, Consumer<Lobby> consumer) {
-        doWithLobby(sessionId, consumer, lobby -> null);
+        doWithLobby(sessionId, consumer, identity());
     }
 
     private <T> T doWithLobby(SessionId sessionId, Consumer<Lobby> consumer, Function<Lobby, T> resultProvider) {

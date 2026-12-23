@@ -10,7 +10,7 @@
 | `guessimate-ui` | The Angular web app. |
 
 The lobby listens to `SessionCreatedEvent` to make a lobby for each session. At a reveal it sends `AddEstimationCommand`
-to the session, which picks the badges and keeps the round.
+to the session, which picks the badges and keeps the round. Its `Turnout` says whether everyone voted, and if so how quickly.
 
 ## Layers
 
@@ -78,6 +78,8 @@ The same types are in the events, the domain, the database and the web app, so e
 At a reveal the votes move from the seats to the round. So the cards stay on the table until the next round, whoever leaves,
 starts watching or picks another deck, and someone who joins sees the same as everyone else.
 
+Nothing in these can be missing: what may not be there has a case for that, and a record refuses null.
+
 In JSON `type` says which case it is, such as `{"type": "PLAYING", "vote": {"type": "NOT_VOTED"}}`.
 
 ### One lobby at a time
@@ -109,8 +111,8 @@ Every 15 seconds the server removes who is no longer connected, and tells the re
 
 1. Add the command and the event in `guessimate-lobby/api`, to the `permits` of `WebSocketCommand`, `LobbyEvent` and
    `WebSocketEvent`, and to the lists in `GuessimateLobbyDrivingAdapterConfiguration`.
-   The API knows nothing about JSON: the names of the cases of a sealed type, such as `RoundTimer`, are in
-   `LobbyJacksonModule`, for everything that writes JSON.
+   Both API projects know nothing about JSON: the names of the cases of a sealed type, such as `RoundTimer`, are in
+   `LobbyJacksonModule` and `SessionJacksonModule`, for everything that writes JSON.
 2. Name the event in `EventStoreConfiguration`.
 3. Add the rule to `Lobby`, and the case to `LobbyCommandHandler`, `LobbyState` and `LobbyData`, which is what's saved.
    For a new field, give older rows theirs in a [new changeset](#database).

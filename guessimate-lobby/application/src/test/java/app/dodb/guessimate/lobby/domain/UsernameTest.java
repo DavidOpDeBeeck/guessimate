@@ -2,7 +2,6 @@ package app.dodb.guessimate.lobby.domain;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,7 +37,6 @@ class UsernameTest {
     }
 
     @ParameterizedTest
-    @NullSource
     @ValueSource(strings = {"", "  ", "                 name"})
     void limitedFrom_whenBlankWithinMaximumLength_isEmpty(String text) {
         assertThat(Username.limitedFrom(text)).isEmpty();
