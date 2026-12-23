@@ -1,6 +1,6 @@
 import {computed, effect, inject, Injectable, linkedSignal, signal} from '@angular/core';
 import {rank} from '../../shared/estimation/outcome';
-import {LobbyInfo, TimerDuration, Trick, UserInfo} from '../session/models/session.model';
+import {LobbyInfo, RoundTimer, TimerDuration, Trick, UserInfo} from '../session/models/session.model';
 import {SessionStore} from '../session/services/session.store';
 
 export type Player = { userId: string; username: string; self: boolean; cardBack: string | null; card: string | null };
@@ -112,7 +112,7 @@ export class TableStore {
 
   readonly timerSeconds = computed(() => SECONDS[this.lobby().configuration.timerDuration]);
   private readonly timeUpAt = linkedSignal<{ at: string | null; seconds: number; away: boolean }, number | null>({
-    source: () => ({at: this.lobby().timerExpiresAt, seconds: this.timerSeconds(), away: this.session.disconnected()}),
+    source: () => ({at: endOf(this.lobby().timer), seconds: this.timerSeconds(), away: this.session.disconnected()}),
     computation: ({at, seconds}, previous) => {
       if (!at || !seconds) return null;
       if (previous?.source.at === at && previous.source.seconds === seconds) return previous.value;
@@ -250,3 +250,5 @@ export class TableStore {
 const idOfSelf = (lobby: LobbyInfo) => lobby.users.find(user => user.self)?.userId;
 
 const toPlayer = (user: UserInfo): Player => ({userId: user.userId, username: user.username, self: user.self, cardBack: user.cardBack, card: user.estimate});
+
+const endOf = (timer: RoundTimer) => timer.type === 'RUNNING' ? timer.expiresAt : null;

@@ -1,6 +1,7 @@
 package app.dodb.guessimate.lobby.usecase;
 
 import app.dodb.guessimate.lobby.api.event.LobbyEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.domain.Lobby;
 import app.dodb.guessimate.lobby.domain.LobbyState;
 import app.dodb.guessimate.lobby.usecase.stubs.LobbyRepositoryStub;
@@ -32,7 +33,7 @@ public abstract class CommandHandlerTestBase {
     }
 
     protected void given(LobbyEvent... events) {
-        var lobbyState = new LobbyState(SESSION_ID, aDeckTO(), null, false, null, DISABLED, false, false, null, null, null, ESTIMATING, new ArrayList<>());
+        var lobbyState = new LobbyState(SESSION_ID, aDeckTO(), null, false, null, DISABLED, false, false, null, new RoundTimer.Off(), null, ESTIMATING, new ArrayList<>());
         stream(events).forEach(lobbyState::apply);
         lobbyRepository.stubLobby(SESSION_ID, new Lobby(lobbyState));
     }

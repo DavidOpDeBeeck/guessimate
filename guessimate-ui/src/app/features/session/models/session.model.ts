@@ -61,11 +61,13 @@ export type LobbyInfo = {
   previousEstimationId: string;
   status: SessionStatus;
   users: UserInfo[];
-  timerExpiresAt: string | null;
+  timer: RoundTimer;
   revealAt: string | null;
 }
 
 export type SessionStatus = "ESTIMATING" | "ESTIMATION_COMPLETED"
+
+export type RoundTimer = { type: 'OFF' } | { type: 'RUNNING'; expiresAt: string };
 
 export type UserRole = "ESTIMATOR" | "OBSERVER"
 
@@ -120,7 +122,7 @@ export type UsernameSetEvent = WebsocketMessage<'UsernameSetEvent', { userId: st
 export type CardBackSetEvent = WebsocketMessage<'CardBackSetEvent', { userId: string; cardBack: string; }>;
 export type EstimateSetEvent = WebsocketMessage<'EstimateSetEvent', { userId: string; estimate: string; trick: Trick; }>;
 export type EstimateClearedEvent = WebsocketMessage<'EstimateClearedEvent', { userId: string; }>;
-export type EstimationStartedEvent = WebsocketMessage<'EstimationStartedEvent', { timerExpiresAt: string | null }>;
+export type EstimationStartedEvent = WebsocketMessage<'EstimationStartedEvent', { timer: RoundTimer }>;
 export type EstimationCompletedEvent = WebsocketMessage<'EstimationCompletedEvent', { estimationId: string }>;
 export type DeckSetEvent = WebsocketMessage<'DeckSetEvent', { deck: Deck }>;
 export type TabletopSetEvent = WebsocketMessage<'TabletopSetEvent', { tabletop: string }>;
