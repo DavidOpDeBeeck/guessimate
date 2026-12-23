@@ -1,27 +1,21 @@
-// How the card you had leaves its seat when you throw another one: they trade places and pass each other in the air.
 import {Air, clamp, Point, Pose} from './flight';
 
 export type Leave = {
-  /** How long before the new card touches the table it sets off, at the latest. So it's back about when the new one lies still. */
   before: number;
   duration: number;
-  /** `to`: where it ends up, which may still be moving. */
   at: (t: number, to: Pose) => Air;
 };
 
 type Leaving = {
   from: Pose;
   to: Pose;
-  /** Where the new card comes from. */
   thrownFrom: Point;
-  /** Of a card on its seat. */
   height: number;
 };
 
 const inOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 const outCubic = (t: number) => 1 - (1 - t) ** 3;
 const mix = (e: number, a: number, b: number) => a + (b - a) * e;
-/** A point on the curve from a to d, pulled towards b and then c. */
 const cubic = (e: number, a: number, b: number, c: number, d: number) => {
   const u = 1 - e;
   return u ** 3 * a + 3 * u * u * e * b + 3 * u * e * e * c + e ** 3 * d;
@@ -29,7 +23,6 @@ const cubic = (e: number, a: number, b: number, c: number, d: number) => {
 
 export function leaveOf({from, to, thrownFrom, height}: Leaving): Leave {
   const distance = Math.hypot(to.x - from.x, to.y - from.y);
-  // On the other side of the way the new one comes
   const side = Math.sign(to.x - thrownFrom.x) || 1;
   const aside = side * clamp(distance * 0.3, 60, 130);
   const hop = height * 0.08;

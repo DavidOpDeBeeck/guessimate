@@ -27,7 +27,6 @@ public class LobbyViewEventHandler {
         switch (event) {
             case LobbyCreatedEvent e -> repository.save(new LobbyView(e.sessionId(), new LobbyData(e.configuration(), Round.fresh(), List.of())));
             case KeepAliveEvent _ -> {
-                // Changes nothing, so there's nothing to save
             }
             default -> repository.findById(event.sessionId()).ifPresent(view -> {
                 view.apply(event);

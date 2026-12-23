@@ -6,9 +6,6 @@ import java.util.Optional;
 
 import static java.util.Objects.requireNonNull;
 
-/**
- * The drawing on a card back, as SVG.
- */
 public record FindCardBackDrawingQuery(String cardBack) implements Query<Optional<String>> {
 
     public FindCardBackDrawingQuery {

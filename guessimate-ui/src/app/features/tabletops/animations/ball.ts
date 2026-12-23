@@ -1,17 +1,13 @@
 import {FRAMES} from './rolling';
 import {move, Point, Stage} from './stage';
 
-/** The middle of each ball, and its edge in the shade. */
 export const COLOURS = [['#ff5a3c', '#b32c14'], ['#ffc02e', '#b97a06'], ['#2c7a6b', '#123f37'], ['#2b2d33', '#0a0a0c'], ['#3f6fc9', '#1b3a78'], ['#f08a7a', '#ad4334'], ['#8a5bb8', '#4a2a6e']] as const;
 const IVORY = '#fbf7ee';
 export const WHITE = [IVORY, '#a89f8c'] as const;
 
-/** A direction on a ball: to the right, down, and towards you. */
 type Direction = [number, number, number];
-/** Which way the number on it goes, from left to right and from top to bottom. */
 type Face = [right: Direction, down: Direction];
 
-/** How each ball lies at every moment, reckoned from where it stops with its number upright: back to the start, and on until it's gone. */
 export function facesOf(points: Point[], still: number, radius: number): Face[] {
   const faces: Face[] = [];
   faces[still] = [[1, 0, 0], [0, 1, 0]];
@@ -21,11 +17,9 @@ export function facesOf(points: Point[], still: number, radius: number): Face[] 
   return faces;
 }
 
-/** Where a direction on the ball points once it has rolled from here to there. */
 function rolled([x, y, z]: Direction, from: Point, to: Point, radius: number): Direction {
   const far = Math.hypot(to.x - from.x, to.y - from.y);
   if (far < 1e-6) return [x, y, z];
-  // It turns around the line on the table that's square to its way
   const [ax, ay] = [(from.y - to.y) / far, (to.x - from.x) / far];
   const [cos, sin] = [Math.cos(far / radius), Math.sin(far / radius)];
   const along = (ax * x + ay * y) * (1 - cos);
@@ -34,7 +28,6 @@ function rolled([x, y, z]: Direction, from: Point, to: Point, radius: number): D
 
 type Look = { radius: number; colours: readonly [string, string]; striped: boolean; value: string | null };
 
-/** One that rolls along these points. */
 export function draw(stage: Stage, points: Point[], faces: Face[], {radius, colours: [colour, shade], striped, value}: Look) {
   const options: KeyframeAnimationOptions = {duration: points.length / FRAMES * 1000, delay: 250, fill: 'none'};
   const size = 2 * radius;
@@ -50,11 +43,9 @@ export function draw(stage: Stage, points: Point[], faces: Face[], {radius, colo
 
   if (striped) [1, -1].forEach(end => cap(stage, ball, faces.map(([, [x, y, z]]) => [x * end, y * end, z * end]), radius, colour, options));
   if (value) [1, -1].forEach(side => number(stage, ball, faces, side, radius, value, options));
-  // The light on it stays where it is when it rolls
   stage.add(`${round};background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85) 0 5%,rgba(255,255,255,.28) 14%,transparent 38%),radial-gradient(circle at 42% 38%,transparent 48%,${shade} 112%)`, undefined, ball);
 }
 
-/** The number in its white spot. There's one on both sides of a ball. */
 function number(stage: Stage, ball: HTMLElement, faces: Face[], side: number, radius: number, value: string, options: KeyframeAnimationOptions) {
   const size = radius * 0.98;
   const spot = stage.add(`width:${size}px;height:${size}px;left:${radius - size / 2}px;top:${radius - size / 2}px;border-radius:50%;background:${IVORY};color:#1c1917;display:grid;place-items:center;font:700 ${radius * (value.length > 2 ? 0.4 : 0.66)}px/1 var(--font-bricolage)`, undefined, ball);
@@ -66,15 +57,12 @@ function number(stage: Stage, ball: HTMLElement, faces: Face[], side: number, ra
   }), options);
 }
 
-/** How far a white cap of a striped ball reaches, as a share of the radius. */
 const CAP = Math.SQRT1_2;
 
-/** One of the two white caps that leave the stripe between them. Seen from above that's an oval, with what lies between it and the edge of the ball when it reaches that far. */
 function cap(stage: Stage, ball: HTMLElement, tops: Direction[], radius: number, colour: string, options: KeyframeAnimationOptions) {
   const oval = `width:${2 * radius * CAP}px;height:${2 * radius * CAP}px;left:${radius * (1 - CAP)}px;top:${radius * (1 - CAP)}px;border-radius:50%`;
   const rim = stage.add(`width:${2 * radius}px;height:${2 * radius}px;left:${radius}px;transform-origin:0 50%;background:${IVORY}`, undefined, ball);
   const above = stage.add(`${oval};background:${IVORY}`, undefined, ball);
-  // On its way round the back, the oval is where the cap ends
   const below = stage.add(`${oval};background:${colour}`, undefined, ball);
   const seen = tops.map(([x, y, z]) => {
     const out = Math.hypot(x, y);

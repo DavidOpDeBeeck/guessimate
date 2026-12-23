@@ -7,10 +7,8 @@ import {count, plural} from '../models/numbers';
 
 const EVERY = 4000;
 const TOO_LONG = 10_000;
-/** Only a wait this long is worth mentioning. */
 const SLOW = 400;
 
-/** The numbers of the whole app, asked again every few seconds, and what there is to say about them. */
 @Injectable()
 export class MetricsStore {
   private readonly http = inject(HttpClient);
@@ -37,7 +35,6 @@ export class MetricsStore {
   readonly line = computed(() => {
     const metrics = this.metrics();
     if (!metrics) return this.failures() ? 'Trying again soon' : '';
-    // One that's missed is soon made up for
     if (this.failures() > 1) return 'These numbers are a little old, trying again soon';
     const {activeLobbies, choosingLobbies, connectedUsers} = metrics;
     if (!activeLobbies) return '';
@@ -49,7 +46,6 @@ export class MetricsStore {
 
   constructor() {
     timer(0, EVERY).pipe(
-      // Nobody's looking
       filter(() => !document.hidden || !this.metrics()),
       exhaustMap(() => this.http.get<LobbyMetrics>('/api/metrics').pipe(
         timeout(TOO_LONG),

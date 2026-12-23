@@ -2,7 +2,6 @@ import {TableAnimation, times} from './stage';
 
 const STEPS = 48;
 
-/** The light of the lamp above the table gets brighter for a while. */
 export const brightLamp: TableAnimation = stage => {
   const width = stage.width * (stage.phone ? 1.7 : 1.05);
   const height = stage.height * 1.15;

@@ -21,9 +21,6 @@ public interface LobbyMetricsViewSpringRepository extends JpaRepository<LobbyMet
         """)
     Totals findTotals();
 
-    /**
-     * In seconds, as created_at is in UTC without saying so, and the database would take it for the server's own time.
-     */
     @Query(value = """
         SELECT CAST(FLOOR(GREATEST(:now - EXTRACT(EPOCH FROM created_at), 0) / 604800) AS INT) AS "weeksAgo", COUNT(*) AS "lobbies"
         FROM lobby_metrics_view

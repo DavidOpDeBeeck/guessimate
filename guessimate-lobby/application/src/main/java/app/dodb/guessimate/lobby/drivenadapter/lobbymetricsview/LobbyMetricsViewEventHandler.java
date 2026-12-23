@@ -59,7 +59,6 @@ public class LobbyMetricsViewEventHandler {
                 update(event, view -> view.updateLastActivity(timestamp));
             case ReactionSetEvent _, ReactionClearedEvent _, CardBackSetEvent _, UsernameSetEvent _,
                  RevealScheduledEvent _, RevealCancelledEvent _, KeepAliveEvent _ -> {
-                // Doesn't count as activity
             }
         }
     }

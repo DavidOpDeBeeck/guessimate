@@ -32,10 +32,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED;
 
-/**
- * From one browser to the others. Commands run on the lobby's own thread, which can't see a transaction of the test, so
- * this one has none.
- */
 @IntegrationTest
 @Transactional(propagation = NOT_SUPPORTED)
 class WhoDidItIntegrationTest {

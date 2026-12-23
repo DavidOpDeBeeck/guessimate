@@ -8,18 +8,14 @@
   --font-inter: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-bricolage: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
 
-  /* The card table */
   --color-coral: #ff5a3c;
-  /* Coral as text, and under small white text */
   --color-coral-text: #d63f22;
   --color-coral-text-dark: #ff7a5f;
   --color-sunny: #ffd23f;
   --color-table: #f7f6f3;
   --color-table-dark: #121212;
-  /* A card's face at night */
   --color-paper-dark: #ecebe8;
 
-  /* What's on a screen comes in */
   --animate-page: page .28s cubic-bezier(.2, 1.1, .4, 1);
   @keyframes page {
     from {
@@ -29,7 +25,6 @@
   }
 }
 
-/* What lies straight on the table, in the colours for the one that's there. Declared as colours, so they can fade. */
 @property --on-table-soft { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --on-table-name { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --on-table-coral { syntax: '<color>'; inherits: true; initial-value: transparent; }
@@ -55,20 +50,15 @@
 
 @layer base {
   :root {
-    /* Small text, and names */
     --on-table-soft: var(--color-stone-500);
     --on-table-name: var(--color-stone-600);
-    /* What you can do and what's yours, and your empty place when it's your turn */
     --on-table-coral: var(--color-coral-text);
     --on-table-turn: var(--color-coral);
-    /* Empty places, and the line around who's still choosing */
     --on-table-line: var(--color-stone-300);
     --on-table-track: var(--color-stone-200);
     --on-table-runner: var(--color-stone-500);
-    /* What can't be used yet, and where a card was */
     --on-table-off: var(--color-stone-400);
     --on-table-faint: var(--color-stone-300);
-    /* Behind a flying card */
     --on-table-stroke: #a8a29e;
   }
 
@@ -83,7 +73,6 @@
     --on-table-faint: var(--color-stone-600);
   }
 
-  /* A drawn table by day is darker than the plain one, so all of it is a step darker too */
   [data-ink=day] {
     --on-table-soft: var(--color-stone-600);
     --on-table-coral: #b8321a;
@@ -96,7 +85,6 @@
     --on-table-stroke: var(--color-stone-500);
   }
 
-  /* One that's always dark is coloured, so all of it is lighter than on a dark page */
   [data-ink=deep] {
     --on-table-soft: var(--color-stone-300);
     --on-table-name: var(--color-stone-200);
@@ -110,7 +98,6 @@
     --on-table-stroke: var(--color-stone-300);
   }
 
-  /* Another table fades in, and what lies on it along with it */
   app-table {
     transition: .6s ease-in-out;
     transition-property: color, --on-table-soft, --on-table-name, --on-table-coral, --on-table-turn, --on-table-line, --on-table-track, --on-table-runner, --on-table-off, --on-table-faint, --on-table-stroke;
@@ -129,25 +116,21 @@ html {
   @apply bg-table text-stone-900;
 }
 
-/* Written like this, as the build only then puts it in the page itself: it's dark before the stylesheet is there */
 .dark {
   @apply bg-table-dark text-stone-100;
 }
 
-/* Where the keyboard is. Not coral, as that's what's chosen. */
 @layer base {
   :focus-visible {
     @apply rounded-lg outline-3 outline-offset-3 outline-stone-900 dark:outline-white;
   }
 }
 
-/* A copy of something only goes away: nothing on it starts again */
 [data-copy], [data-copy] * {
   animation: none !important;
   transition: none !important;
 }
 
-/* It's a table, not a page of text: holding or dragging never selects anything, except what you type */
 html {
   @apply select-none;
   -webkit-touch-callout: none;

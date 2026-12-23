@@ -1,6 +1,5 @@
 import {between, either, Point, svg, TableAnimation} from './stage';
 
-/** It darts over the water, hangs still in the air for a moment, and darts on. */
 export const dragonfly: TableAnimation = stage => {
   const {width, height, dark, scale} = stage;
   const [body, light, wing] = dark ? ['#1f7c86', '#54b5b8', '#a9d6da'] : ['#177e8c', '#5cc4c6', '#ffffff'];
@@ -22,7 +21,6 @@ export const dragonfly: TableAnimation = stage => {
     const at = (t: number, p: Point, a: number, easing = 'linear') => ({offset: Math.min(1, t / total), transform: `translate(${(p.x + dx).toFixed(1)}px,${(p.y + dy).toFixed(1)}px) rotate(${a.toFixed(1)}deg) scale(${size})`, easing});
     const hangs = i < stops.length - 1;
     const next = hangs ? Math.atan2(stops[i + 1]!.y - to.y, stops[i + 1]!.x - to.x) * 180 / Math.PI : turn;
-    // The short way round to where it's going next
     const turned = turn + ((next - turn + 540) % 360 + 360) % 360 - 180;
     return [
       at(before, from, turn, 'cubic-bezier(.3,0,.2,1)'),

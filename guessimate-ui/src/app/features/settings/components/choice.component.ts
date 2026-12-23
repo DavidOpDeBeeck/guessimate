@@ -3,7 +3,6 @@ import {ROW, ROW_NAME} from './looks';
 
 export type Option<T> = { value: T; label: string };
 
-/** A few words to choose from, side by side. */
 @Component({
   selector: 'app-choice',
   host: {class: 'block'},

@@ -12,20 +12,14 @@ import {showTag} from './tag';
 export type Placed = Spot & { by: string; self: boolean; type: Emoji; tilt: number; n: number };
 
 const TILTS = [-14, 9, -5, 16, -10, 4];
-/** Until the cards lie still in their piles: they set off this far apart. */
 const GATHER = 620;
 const GATHER_EVERY = 45;
-/** Faster than this (px/ms) it's thrown, slower it's let go of. Over the card it takes a bit more. */
 const FLICK = 0.2;
 const SLIDE = 0.6;
-/** How long a thrown sticker would go on. */
 const REACH = 220;
-/** Just beside the card still counts. */
 const NEAR = 20;
-/** How straight at the card a throw has to go that would miss it: within some 45 degrees. */
 const TOWARDS = 0.68;
 
-/** The stickers on the piles: each on its owner's card, or on the winning pile when they have none. Once it's down it stays there. Create it with the piles it's for. */
 export class PlacedStickers implements Board {
   private readonly table = inject(TableStore);
   private readonly stickers = inject(StickersStore);
@@ -34,20 +28,15 @@ export class PlacedStickers implements Board {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   private readonly gathered = signal(false);
-  /** Also while they're turned off, so everyone's is where it was when they're back on. */
   private readonly all: Signal<Placed[]>;
   private readonly shown = computed(() => this.gathered() && this.stickers.enabled() ? this.all() : []);
 
   private before: { me?: string; on: boolean; shown: Placed[] } = {on: false, shown: []};
-  /** What flies now, by whose it is and which. */
   private readonly airborne = new Map<string, HTMLElement>();
-  /** Yours, on its way out of your hand. */
   private launch: Launch | null = null;
   private readonly layer = document.createElement('div');
 
-  /** Yours is on top of its pile, also when the server knows you as someone new since you were cut off. */
   private readonly myCard = computed(() => this.fans().find(fan => fan.mine)?.cards.at(-1));
-  /** The card yours goes on, or the front one of the pile. */
   readonly target = computed(() => this.myCard() ?? this.fans()[0]?.cards.at(-1));
 
   constructor(private readonly fans: Signal<Fan[]>) {
@@ -58,7 +47,6 @@ export class PlacedStickers implements Board {
           const now = out.find(each => each.by === sticker.by);
           return now && fans.some(fan => fan.cards.includes(sticker.on)) ? [{...sticker, type: now.type}] : [];
         });
-        // Where you put yourself, it stays
         const chosen = this.stickers.place();
         const place = chosen && fans.some(fan => fan.cards.includes(chosen.on)) ? chosen : null;
         for (const sticker of out) {
@@ -73,7 +61,6 @@ export class PlacedStickers implements Board {
       },
     });
 
-    // The cards only travel to their piles when you were there for the reveal
     const travelling = untracked(() => this.table.sawReveal()) && !prefersReducedMotion();
     const wait = travelling ? GATHER + GATHER_EVERY * untracked(() => this.table.votes()) : 0;
     const gathering = window.setTimeout(() => this.gathered.set(true), wait);
@@ -87,7 +74,6 @@ export class PlacedStickers implements Board {
       this.layer.remove();
     });
 
-    // Runs before the change is drawn
     effect(() => {
       if (!fans().length) return;
       const now = {me: this.table.me()?.userId, on: this.stickers.enabled(), shown: this.shown()};
@@ -99,7 +85,6 @@ export class PlacedStickers implements Board {
     return this.shown().filter(sticker => sticker.on === card);
   }
 
-  /** Says whose it is and does its thing again. */
   play(sticker: Placed) {
     const element = this.elementOf(sticker);
     if (!element) return;
@@ -109,9 +94,6 @@ export class PlacedStickers implements Board {
     this.answer(sticker);
   }
 
-  // Out of your hand
-
-  /** How large a sticker is on the card it goes on. */
   size() {
     return stickerSize(this.reach()[0]?.offsetWidth ?? 0);
   }
@@ -120,12 +102,10 @@ export class PlacedStickers implements Board {
     return this.reach().some(card => this.beside(card, at) < NEAR);
   }
 
-  /** Someone can be quicker than the sticker on its way. */
   grab(type: Emoji) {
     this.catchUp(this.mineOf(type));
   }
 
-  /** You let go of it: it goes on the card, or back to the sheet. */
   drop({type, fromCard, to, ...launch}: Dropped) {
     const spot = this.gathered() ? this.aim(to, launch.velocity, fromCard) : null;
     if (!spot && !fromCard) return this.goHome(type, launch.from, launch.turn);
@@ -134,7 +114,6 @@ export class PlacedStickers implements Board {
     else this.stickers.tap(type);
   }
 
-  /** You didn't mean to: it's where it was. */
   giveBack({type, fromCard, from, turn}: Dropped) {
     const spot = this.all().find(sticker => sticker.self);
     if (!fromCard || !spot) return this.goHome(type, from, turn);
@@ -142,13 +121,11 @@ export class PlacedStickers implements Board {
     this.stickers.put(type, {on: spot.on, x: spot.x, y: spot.y});
   }
 
-  /** Only a tap that took long. */
   tap({type, from, turn}: Dropped) {
     this.launch = {from, turn, velocity: {x: 0, y: 0}};
     this.stickers.tap(type);
   }
 
-  /** Where it comes down, or nothing when that's not on your card. */
   private aim(at: { x: number; y: number }, velocity: { x: number; y: number }, fromCard: boolean): Spot | null {
     const cards = this.reach();
     if (!cards.length) return null;
@@ -157,7 +134,6 @@ export class PlacedStickers implements Board {
     if (over && speed < SLIDE) return this.settle(over, at, true);
     if (speed < FLICK) return null;
 
-    // On along its way: on the card as near as it gets to how far it would go, or else where it passes closest
     let hit: { card: HTMLElement; point: { x: number; y: number }; off: number } | null = null;
     let miss = {point: at, off: Infinity};
     for (let far = 0; far < 2400; far += 8) {
@@ -168,7 +144,6 @@ export class PlacedStickers implements Board {
       const beside = this.beside(cards[0]!, point);
       if (beside < miss.off) miss = {point, off: beside};
     }
-    // Yours, thrown off your card
     if (fromCard && over && (!hit || hit.off > NEAR * 2)) return null;
     if (hit) return this.settle(hit.card, hit.point, false);
     if (over) return this.settle(over, at, false);
@@ -184,20 +159,17 @@ export class PlacedStickers implements Board {
     return nearSpot(this.fans().find(fan => fan.cards.includes(on))!, wish, this.all().filter(sticker => !sticker.self), dropped);
   }
 
-  /** The cards yours can go on, the front one first. */
   private reach() {
     const mine = this.myCard();
     const ids = mine ? [mine] : [...this.fans()[0]?.cards ?? []].reverse();
     return ids.map(id => this.cardOf(id)).filter(card => card !== undefined);
   }
 
-  /** How far a place is from a card, negative on it. */
   private beside(card: HTMLElement, point: { x: number; y: number }) {
     const {x, y} = this.onCard(card, point);
     return Math.max(Math.abs(x) - card.offsetWidth / 2, Math.abs(y) - card.offsetHeight / 2);
   }
 
-  /** From the middle of the card, along its sides. */
   private onCard(card: HTMLElement, point: { x: number; y: number }) {
     const {middle, angle} = this.poseOf(card);
     const dx = point.x - middle.x;
@@ -205,22 +177,17 @@ export class PlacedStickers implements Board {
     return {x: dx * Math.cos(angle) + dy * Math.sin(angle), y: dy * Math.cos(angle) - dx * Math.sin(angle)};
   }
 
-  // On the cards and off
-
   private follow(now: PlacedStickers['before'], travelled: boolean) {
     const before = this.before;
     this.before = now;
-    // What was there when you came in, came back or turned them on, is just there
     const cameIn = before.me !== now.me && !(before.me === undefined && travelled);
     if (cameIn || (now.on && !before.on && before.me !== undefined)) return;
     const missing = (from: Placed[], other: Placed[]) => from.filter(sticker => !other.some(each => each.by === sticker.by && each.type === sticker.type && each.n === sticker.n));
     const came = missing(now.shown, before.shown);
-    // Moved, it hasn't left
     const gone = missing(before.shown, now.shown).filter(sticker => !came.some(each => each.by === sticker.by && each.type === sticker.type));
     if (!gone.length && !came.length) return;
     const launch = this.launch;
     this.launch = null;
-    // Either the one that comes is out of your hand, or the one that goes
     const comes = came.some(sticker => sticker.self);
     const left = gone.map(sticker => ({sticker, from: (sticker.self && !comes && launch?.from) || this.takeOff(sticker)}));
     const calm = prefersReducedMotion() || document.hidden;
@@ -230,7 +197,6 @@ export class PlacedStickers implements Board {
     }, {injector: this.injector});
   }
 
-  /** Where it is now, in the air or on its card. */
   private takeOff(sticker: Placed): Point | null {
     return this.catchUp(sticker) ?? this.placeOn(sticker);
   }
@@ -254,7 +220,6 @@ export class PlacedStickers implements Board {
     place.animate([{transform: 'scale(1)'}, {transform: 'scale(1.16)'}, {transform: 'scale(1)'}], {duration: 220, delay: duration, easing: 'ease-out'});
   }
 
-  /** Yours comes out of your hand or from the sheet, someone's who's watching from their name. It's pressed on, and the card answers. */
   private arrive(sticker: Placed, calm: boolean, launch: Launch | null) {
     const element = this.elementOf(sticker);
     const to = this.placeOn(sticker);
@@ -262,7 +227,6 @@ export class PlacedStickers implements Board {
     if (!sticker.self) showTag(element);
     if (calm) return;
     const from = launch?.from ?? this.catchUp(sticker) ?? (sticker.self ? pointOf(this.placeOnSheet(sticker.type), this.origin()) : this.nameOf(sticker));
-    // Let go of right there it's only pressed on
     const there = !!from && Math.hypot(from.x - to.x, from.y - to.y) < 3;
     const travel = !from || there ? 0 : this.send(sticker, launch && Math.hypot(launch.velocity.x, launch.velocity.y) >= FLICK
       ? toss(this.air(), sticker.type, launch, to, 1.35, sticker.tilt)
@@ -274,15 +238,11 @@ export class PlacedStickers implements Board {
       {transform: 'scale(1.1)', offset: 0.62},
       {transform: 'none'},
     ], {duration: 370, delay: travel, easing: 'ease-out'});
-    // Out of sight while its double is still on the way
     if (travel) element.animate([{opacity: 0}, {opacity: 0}], {duration: travel});
-    // Its own move comes right after it's pressed on
     replay(element, contact + 190);
-    // Unless it's gone again by then
     setTimeout(() => element.isConnected && this.answer(sticker), contact);
   }
 
-  /** What the card does. */
   private answer(sticker: Placed) {
     const at = this.placeOn(sticker);
     const parts = [...this.host.querySelectorAll<HTMLElement>('[data-pile-card], [data-stickers-on]')]
@@ -295,7 +255,6 @@ export class PlacedStickers implements Board {
     return flight;
   }
 
-  /** Takes it out of the air, if it's there. */
   private catchUp(sticker: Which): Point | null {
     const element = this.airborne.get(keyOf(sticker));
     this.airborne.delete(keyOf(sticker));
@@ -305,9 +264,6 @@ export class PlacedStickers implements Board {
     return point;
   }
 
-  // Finding things
-
-  /** Over everything on the table, cut off at its edge. */
   private air() {
     if (!this.layer.isConnected) this.root()?.querySelector('[data-air]')?.append(this.layer);
     return this.layer;
@@ -330,7 +286,6 @@ export class PlacedStickers implements Board {
     return [...this.host.querySelectorAll<HTMLElement>('[data-pile-card]')].find(card => card.dataset['pileCard'] === id);
   }
 
-  /** Its middle and its angle. */
   private poseOf(card: HTMLElement) {
     const origin = this.origin();
     const box = card.getBoundingClientRect();
@@ -346,7 +301,6 @@ export class PlacedStickers implements Board {
     return this.root()?.querySelector<HTMLElement>(`[data-react="${type}"] app-emote`) ?? null;
   }
 
-  /** Someone who's watching has their name at the top, or is one of the few that didn't fit there. */
   private nameOf({by}: Placed): Point | null {
     const names = [...this.root()?.querySelectorAll<HTMLElement>(`[data-watcher="${by}"], [data-more-watchers~="${by}"]`) ?? []];
     const name = names.find(each => each.offsetWidth);
@@ -356,7 +310,6 @@ export class PlacedStickers implements Board {
     return {...point, x: Math.min(point.x, line.right - this.origin().x), size: 18};
   }
 
-  /** Its place on the card, whether it's there now or not. */
   private placeOn({on, x, y}: Spot): Point | null {
     const card = this.cardOf(on);
     if (!card) return null;
@@ -371,7 +324,6 @@ export class PlacedStickers implements Board {
   }
 }
 
-/** Whose it is, and which. */
 type Which = Pick<Placed, 'by' | 'type'>;
 
 const keyOf = ({by, type}: Which) => `${by} ${type}`;

@@ -14,28 +14,23 @@ export type CardBack = {
   name: string;
 }
 
-/** The addresses of a drawing. Without a light one everyone sees the dark one. */
 export type Drawing = { light: string | null; dark: string };
 
 export type Tabletop = {
   id: string;
   name: string;
   surface: Drawing;
-  /** What a card goes on. `outline`: its edge, around a card of 100 by 140. `text`: what's on it is light, whatever the rest of the table has. */
   placemat: (Drawing & { outline: string; text: 'light' | null }) | null;
-  /** Lies at the edge, over anything that moves, when the cards leave room for it. */
   overlay: Drawing | null;
   animations: TabletopAnimationNames;
 }
 
-/** `ambient`: now and then one of these. */
 export type TabletopAnimationNames = { ambient: string[]; cardLanded: string | null; consensus: string | null };
 
 export type TimerDuration = 'DISABLED' | 'FIVE_SECONDS' | 'TEN_SECONDS' | 'THIRTY_SECONDS';
 
 export type Emoji = 'THUMBS_UP' | 'CONFETTI' | 'HEART' | 'FIRE' | 'LIGHTNING';
 
-/** How a card was thrown. A tap is a glide. */
 export type Trick = 'GLIDE' | 'SPIN' | 'FLOAT' | 'CURVE' | 'FLIP' | 'SLAM' | 'LOOP' | 'ZIGZAG' | 'BOOMERANG' | 'BANK' | 'SLINGSHOT' | 'COIN' | 'DROP' | 'WARP';
 
 export type Estimation = {
@@ -67,18 +62,14 @@ export type LobbyInfo = {
   users: UserInfo[];
 }
 
-/** Where the round stands. */
 export type Round = { type: 'VOTING'; timer: RoundTimer; countdown: Countdown } | { type: 'REVEALED'; estimationId: string };
 
-/** How long there is to vote. When it runs out, the cards are revealed. */
 export type RoundTimer = { type: 'OFF' } | { type: 'RUNNING'; expiresAt: string };
 
-/** Runs while everyone has voted. When it ends, the cards are revealed. */
 export type Countdown = { type: 'NOT_STARTED' } | { type: 'RUNNING'; revealAt: string };
 
 export type UserRole = "ESTIMATOR" | "OBSERVER"
 
-/** What you do when you come in. When it's off, you choose for yourself. */
 export type AutoJoin = 'DISABLED' | UserRole;
 
 export type UserInfo = {
@@ -90,10 +81,8 @@ export type UserInfo = {
   self: boolean;
 }
 
-/** What someone does at the table. Undecided: just connected, and hasn't said yet. */
 export type Seat = { type: 'UNDECIDED' } | { type: 'WATCHING' } | { type: 'PLAYING'; vote: Vote };
 
-/** `trick`: only if you were there when it was thrown, as the server doesn't keep it. */
 export type Vote = { type: 'NOT_VOTED' } | { type: 'VOTED'; estimate: string; trick?: Trick };
 
 export type Reaction = { type: 'NONE' } | { type: 'GIVEN'; emoji: Emoji };
@@ -156,10 +145,8 @@ export type ReactionSetEvent = WebsocketMessage<'ReactionSetEvent', { userId: st
 export type ReactionClearedEvent = WebsocketMessage<'ReactionClearedEvent', { userId: string }>;
 export type LobbyInfoSetEvent = WebsocketMessage<'LobbyInfoSetEvent', LobbyInfo>;
 
-/** `SERVER`: nobody in particular, such as when a timer ends. */
 export type Actor = { type: 'PERSON'; userId: string } | { type: 'SERVER' };
 
-/** How the server sends every event. */
 export type SentEvent = { by: Actor; event: SessionWebSocketEvents };
 
 export type SessionWebSocketEvents = KeepAliveEvent

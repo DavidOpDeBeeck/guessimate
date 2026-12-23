@@ -1,7 +1,6 @@
 import {Countdown, LobbyConfiguration, LobbyInfo, SessionWebSocketEvents, UserInfo, Vote} from '../models/session.model';
 import {NO_REACTION, NOT_VOTED, seatOf} from '../models/votes';
 
-/** The lobby after an event. */
 export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): LobbyInfo {
   switch (event.type) {
     case 'LobbyInfoSetEvent':
@@ -28,7 +27,6 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'ReactionClearedEvent':
       return withUser(lobby, event.userId, {reaction: NO_REACTION});
     case 'EstimationStartedEvent':
-      // The same round can also get another timer. That doesn't stop a countdown.
       return {...lobby, round: {type: 'VOTING', timer: event.timer, countdown: lobby.round.type === 'VOTING' ? lobby.round.countdown : {type: 'NOT_STARTED'}}};
     case 'EstimationCompletedEvent':
       return {...lobby, round: {type: 'REVEALED', estimationId: event.estimationId}};
@@ -59,7 +57,6 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'KeepAliveEvent':
       return lobby;
     default:
-      // After an update the server can say something this page doesn't know yet
       event satisfies never;
       return lobby;
   }
@@ -70,13 +67,11 @@ export const withUser = (lobby: LobbyInfo, userId: string, change: Partial<UserI
   users: lobby.users.map(user => user.userId === userId ? {...user, ...change} : user)
 });
 
-/** Only who plays has a vote. */
 const withVote = (lobby: LobbyInfo, userId: string, vote: Vote): LobbyInfo => ({
   ...lobby,
   users: lobby.users.map(user => user.userId === userId && user.seat.type === 'PLAYING' ? {...user, seat: {...user.seat, vote}} : user)
 });
 
-/** Only while there's voting. */
 const withCountdown = (lobby: LobbyInfo, countdown: Countdown): LobbyInfo =>
   lobby.round.type === 'VOTING' ? {...lobby, round: {...lobby.round, countdown}} : lobby;
 

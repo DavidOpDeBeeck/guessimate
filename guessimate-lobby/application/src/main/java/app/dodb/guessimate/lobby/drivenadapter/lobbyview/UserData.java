@@ -15,9 +15,6 @@ public record UserData(String userId, String username, String cardBack, Seat sea
         requireNonNull(reaction);
     }
 
-    /**
-     * Someone who has just connected.
-     */
     public UserData(String userId, String username, String cardBack) {
         this(userId, username, cardBack, new Seat.Undecided(), new Reaction.None());
     }
