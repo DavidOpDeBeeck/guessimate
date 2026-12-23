@@ -37,8 +37,6 @@ subprojects {
         implementation(platform(libs.findLibrary("spring-boot-dependencies").get()))
         implementation(libs.findLibrary("jakarta-inject-api").get())
 
-        "testFixturesImplementation"(platform(libs.findLibrary("spring-boot-dependencies").get()))
-
         testRuntimeOnly(libs.findLibrary("junit-platform-launcher").get())
         testImplementation(libs.findLibrary("smd-spring-boot-starter-test").get())
         testImplementation(libs.findLibrary("spring-boot-starter-test").get())
