@@ -3,6 +3,7 @@ package app.dodb.guessimate.session.domain;
 import app.dodb.guessimate.session.api.event.EstimationAddedEvent;
 import app.dodb.guessimate.session.api.event.EstimationRemovedEvent;
 import app.dodb.guessimate.session.api.event.SessionCreatedEvent;
+import app.dodb.guessimate.session.api.event.SessionEvent;
 import app.dodb.guessimate.session.domain.deck.Deck;
 
 import java.util.HashSet;
@@ -21,11 +22,16 @@ public class SessionState {
         this.estimations = requireNonNull(estimations);
     }
 
-    void apply(SessionCreatedEvent event) {
-        // do nothing
+    public void apply(SessionEvent event) {
+        switch (event) {
+            case SessionCreatedEvent _ -> {
+            }
+            case EstimationAddedEvent e -> add(e);
+            case EstimationRemovedEvent e -> remove(new EstimationId(e.estimationId()));
+        }
     }
 
-    void apply(EstimationAddedEvent event) {
+    private void add(EstimationAddedEvent event) {
         var estimation = new Estimation(
             new EstimationId(event.estimationId()),
             event.timestamp(),
@@ -38,8 +44,7 @@ public class SessionState {
         estimations.add(estimation);
     }
 
-    void apply(EstimationRemovedEvent event) {
-        var estimationId = new EstimationId(event.estimationId());
+    private void remove(EstimationId estimationId) {
         estimations.removeIf(estimation -> estimation.getEstimationId().equals(estimationId));
     }
 
