@@ -9,7 +9,6 @@ import {StickerSheetComponent} from './stickers/sheet.component';
 import {StickersStore} from './stickers/stickers.store';
 import {TableStore} from './table.store';
 
-/** The card table: what's happening, the seats, and the bottom edge with your hand and the deck. It fits the page, so what flies in from outside never makes it scroll. */
 @Component({
   selector: 'app-table',
   imports: [CornerComponent, DockComponent, FieldComponent, LogoComponent, StickerSheetComponent, WatchersComponent],
@@ -17,13 +16,11 @@ import {TableStore} from './table.store';
   host: {class: 'relative isolate flex min-h-0 flex-1 flex-col'},
   template: `
     <main class="min-h-0 flex-1 overflow-y-auto">
-      <!-- As wide as the window, so what flies is cut off at its real edge. What's on it is at most 100rem wide. -->
       <div data-felt class="relative flex h-full min-h-[29rem] flex-col overflow-clip px-[max(0px,calc(50%-50rem))]">
         <header class="relative z-20 grid min-h-21 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start items-start gap-x-2.5 px-4 pt-3 pb-1.5 @4xl:min-h-27 @4xl:gap-x-8 @4xl:px-6 @4xl:pt-4">
           <app-logo class="mt-0.5 mr-1 @4xl:-mr-3"/>
           <h1 class="col-start-2 row-start-1 line-clamp-3 min-h-[3.15rem] font-bricolage text-[1.45rem] leading-[1.08] font-semibold tracking-tight text-balance @max-[24rem]:text-xl @xl:line-clamp-2 @xl:min-h-0 @xl:text-4xl @6xl:line-clamp-1 @6xl:pb-1 @6xl:text-5xl">{{ headline() }}</h1>
           <app-corner class="col-start-3 row-span-2 row-start-1" [username]="table.me()?.username ?? ''"/>
-          <!-- Where it's narrow it runs on under settings and you -->
           <div class="col-span-2 col-start-2 row-start-2 mt-1.5 min-w-0 @xl:col-span-1 @xl:col-start-2 @4xl:mt-2.5">
             <app-watchers [watching]="table.iWatch()" [others]="table.otherWatchers()" (switched)="table.switchRole()"/>
           </div>
@@ -34,12 +31,10 @@ import {TableStore} from './table.store';
         <app-field #field class="mx-4 mb-6 @xl:mx-6 @4xl:mb-0" (takenBack)="dock.takeBack()"/>
         @let reacting = field.phase() === 'piles' && stickers.enabled();
         <app-dock #dock [seat]="field.mySeat" [air]="air" [handAway]="reacting">
-          <!-- Always there, so it can come up as your cards go down and back -->
           <app-sticker-sheet [shown]="reacting"/>
         </app-dock>
       </div>
     </main>
-    <!-- What flies: over everything, cut off at the table's edge -->
     <div #air data-air class="pointer-events-none fixed inset-0 z-50 overflow-clip" aria-hidden="true"></div>
   `,
   styles: `

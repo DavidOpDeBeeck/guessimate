@@ -6,7 +6,6 @@ import {CardBackPickerComponent} from '../../card-backs/components/card-back-pic
 import {UserRole} from '../models/session.model';
 import {SessionStore} from '../services/session.store';
 
-/** Before you sit down: your name on a label across your card, which card, and whether you play or watch. Covers the table. */
 @Component({
   selector: 'app-join',
   imports: [CardBackDirective, CardBackPickerComponent, ReplayDirective],
@@ -17,7 +16,6 @@ import {SessionStore} from '../services/session.store';
     class: 'absolute inset-0 z-50 flex flex-col bg-table/90 backdrop-blur-md dark:bg-table-dark/90',
   },
   styles: [`
-    /* Another card: it turns over */
     .turn { animation: turn .38s cubic-bezier(.3,1.3,.5,1); }
     @keyframes turn { from { transform: rotateY(-90deg) scale(.94); } }
     @media (prefers-reduced-motion: reduce) { .turn { animation: none; } }
@@ -40,7 +38,6 @@ import {SessionStore} from '../services/session.store';
       <p role="alert" class="h-5 shrink-0 text-center text-sm text-stone-500 dark:text-stone-400">
         @if (store.joinFailed()) { No connection. Try again. }
       </p>
-      <!-- Only dims when getting in takes a while -->
       <div [class]="'flex shrink-0 gap-3 pt-3 pb-5 transition-opacity @xl:pb-8 ' + (store.joining() ? 'pointer-events-none opacity-50 delay-300' : '')">
         <button type="submit" [class]="primary + ' h-12 flex-1 text-base'">Take a seat</button>
         <button type="button" (click)="join('OBSERVER')" class="h-12 flex-1 cursor-pointer rounded-full border border-stone-200 bg-white text-base font-semibold transition hover:border-stone-400 active:scale-[.97] dark:border-stone-800 dark:bg-stone-900 dark:hover:border-stone-600">Just watch</button>
@@ -54,7 +51,6 @@ export class JoinComponent {
   protected readonly primary = PRIMARY;
   protected readonly name = signal((localStorage.getItem('username') ?? '').trim().slice(0, 16));
   protected readonly long = computed(() => this.name().length > 11);
-  /** Only while it does, or it would turn over once more on its way to the table. */
   protected readonly turning = signal(false);
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
 

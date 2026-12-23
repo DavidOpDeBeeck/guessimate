@@ -6,7 +6,6 @@ import {DeckPickerComponent} from '../components/deck-picker.component';
 import {SwitchComponent} from '../components/switch.component';
 import {DeckService} from '../services/deck.service';
 
-/** For the whole table: every option in view, and they change along when someone else changes them. */
 @Component({
   selector: 'app-settings-page',
   imports: [ChoiceComponent, DeckPickerComponent, SwitchComponent],

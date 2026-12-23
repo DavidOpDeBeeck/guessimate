@@ -6,7 +6,6 @@ import {EmoteComponent} from './emote.component';
 import {Placed} from './placed-stickers';
 import {keepInside} from './tag';
 
-/** The stickers on one card. Lies over the whole fan at the card's own place and angle, so nothing hides a sticker and it goes along when its card moves. */
 @Component({
   selector: 'app-card-stickers',
   imports: [EmoteComponent],
@@ -42,7 +41,6 @@ export class CardStickersComponent {
     return `${EMOJIS.find(emoji => emoji.type === sticker.type)!.label}, ${this.owner(sticker)}`;
   }
 
-  /** Those that are there from the start don't all move at once. */
   protected wait({by}: Placed) {
     return `${by.charCodeAt(0) * 7 % 30 / 10}s`;
   }

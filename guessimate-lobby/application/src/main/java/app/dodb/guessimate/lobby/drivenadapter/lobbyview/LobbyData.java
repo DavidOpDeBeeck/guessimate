@@ -50,7 +50,6 @@ public record LobbyData(
 ) {
 
     public LobbyData {
-        // Lobbies saved before there was a choice have none
         trickThrows = trickThrows == null || trickThrows;
     }
 

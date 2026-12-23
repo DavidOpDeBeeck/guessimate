@@ -18,7 +18,6 @@ export type TimerDuration = 'DISABLED' | 'FIVE_SECONDS' | 'TEN_SECONDS' | 'THIRT
 
 export type Emoji = 'THUMBS_UP' | 'CONFETTI' | 'HEART' | 'FIRE' | 'LIGHTNING';
 
-/** How a card was thrown. A tap is a glide. */
 export type Trick = 'GLIDE' | 'SPIN' | 'FLOAT' | 'CURVE' | 'FLIP' | 'SLAM' | 'LOOP' | 'ZIGZAG' | 'BOOMERANG' | 'BANK' | 'SLINGSHOT' | 'COIN' | 'DROP' | 'WARP';
 
 export type Estimation = {
@@ -48,7 +47,6 @@ export type LobbyInfo = {
   status: SessionStatus;
   users: UserInfo[];
   timerExpiresAt: string | null;
-  /** Everyone's in, and then the cards turn over by themselves. */
   revealAt: string | null;
 }
 
@@ -60,11 +58,9 @@ export type UserInfo = {
   userId: string;
   username: string;
   role: UserRole | null;
-  /** Null for who was here before there was a choice. */
   cardBack: string | null;
   self: boolean;
   estimate: string | null;
-  /** Only if you were there when it was thrown: the server doesn't keep it. */
   trick?: Trick;
   reaction: Emoji | null;
 }

@@ -2,7 +2,6 @@ import {Component} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {CardBackDirective} from './card-back.directive';
 
-/** Two cards: the way home. */
 @Component({
   selector: 'app-logo',
   imports: [CardBackDirective, RouterLink],

@@ -4,7 +4,6 @@ import {EMOJIS} from './drawings';
 import {EmoteComponent} from './emote.component';
 import {StickersStore} from './stickers.store';
 
-/** The stickers you can put on your card, in your hand's place after the reveal. It comes up from under the table once your cards are down, and goes down before they come back. */
 @Component({
   selector: 'app-sticker-sheet',
   imports: [EmoteComponent, ReplayDirective],
@@ -16,7 +15,6 @@ import {StickersStore} from './stickers.store';
     .place:focus-visible { outline: 3px solid var(--color-coral); }
     .place app-emote { width: var(--st); transform-origin: 25% 90%; transition: transform .3s cubic-bezier(.3,1.6,.5,1), filter .2s; }
     .gap { color: #d8d0c1; }
-    /* It comes loose at one side */
     @media (hover: hover) { .place:enabled:hover app-emote:not(.gap) { transform: translateY(-9%) rotate(-9deg) scale(1.1); filter: drop-shadow(0 7px 5px rgba(40,25,10,.2)); } }
     .total { animation: total .3s cubic-bezier(.3,1.7,.5,1); }
     @keyframes total { from { transform: scale(.5); } }
@@ -41,7 +39,6 @@ import {StickersStore} from './stickers.store';
   template: `
     <div [class]="'absolute inset-0 flex items-end justify-center pb-[calc(var(--hand)*.24)] transition ' + (shown() && !stickers.canReact() ? 'opacity-45 grayscale' : '')">
       <div class="sheet pointer-events-auto" style="--i:0" role="group" aria-label="Stickers">
-        <!-- Under them; it comes up together with the stickers on it -->
         <span class="rise backing"><span class="paper"></span><span class="fold"></span></span>
         @for (emoji of EMOJIS; track emoji.type; let i = $index) {
           @let out = stickers.mine() === emoji.type;
@@ -65,7 +62,6 @@ import {StickersStore} from './stickers.store';
   `
 })
 export class StickerSheetComponent {
-  /** Out of sight otherwise, ready to come up. */
   shown = input.required<boolean>();
 
   protected readonly stickers = inject(StickersStore);
