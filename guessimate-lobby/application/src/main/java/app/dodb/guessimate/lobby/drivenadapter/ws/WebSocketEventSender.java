@@ -11,25 +11,19 @@ import app.dodb.smd.api.event.EventHandler;
 import app.dodb.smd.api.event.ProcessingGroup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.DisposableBean;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronization;
 
 import java.util.Optional;
-import java.util.concurrent.ExecutorService;
 
 import static app.dodb.guessimate.lobby.drivenadapter.GuessimateLobbyDrivenAdapterConfiguration.WEB_SOCKET_SENDER;
-import static java.util.concurrent.Executors.newSingleThreadExecutor;
-import static org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization;
 
 @Component
 @ProcessingGroup(WEB_SOCKET_SENDER)
-public class WebSocketEventSender implements DisposableBean {
+public class WebSocketEventSender {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WebSocketEventSender.class);
 
     private final WebSocketContextManager contextManager;
-    private final ExecutorService executor = newSingleThreadExecutor();
 
     public WebSocketEventSender(WebSocketContextManager contextManager) {
         this.contextManager = contextManager;
@@ -38,20 +32,11 @@ public class WebSocketEventSender implements DisposableBean {
     @EventHandler
     public void on(WebSocketEvent event, Actor actor) {
         var message = new SentEvent(actor, event);
-        registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                executor.execute(() -> send(message));
-            }
-        });
-    }
-
-    private void send(SentEvent message) {
-        if (message.event() instanceof LobbyInfoSetEvent snapshot) {
+        if (event instanceof LobbyInfoSetEvent snapshot) {
             sendAndSubscribe(message, snapshot);
             return;
         }
-        contextManager.getContextsBySessionId(message.event().sessionId()).forEach(context -> send(context, message));
+        contextManager.getContextsBySessionId(event.sessionId()).forEach(context -> send(context, message));
     }
 
     private void sendAndSubscribe(SentEvent message, LobbyInfoSetEvent snapshot) {
@@ -72,10 +57,5 @@ public class WebSocketEventSender implements DisposableBean {
         } catch (RuntimeException e) {
             LOGGER.warn("Could not send {} to user {}", message.event().getClass().getSimpleName(), context.userId(), e);
         }
-    }
-
-    @Override
-    public void destroy() {
-        executor.shutdown();
     }
 }

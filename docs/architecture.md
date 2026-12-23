@@ -40,7 +40,7 @@ transaction unless it says otherwise:
 | `lobby_view`, `session_view` | Save the current state. Commands load from it and queries read it. |
 | `lobby_metrics_view` | Counts for the metrics page, through SMD's durable delivery: in a transaction of its own, at most a few seconds later, and again until it works. |
 | `estimation_timer_process_manager` | Completes a round when its timer or countdown ends. |
-| `web_socket_sender` | Sends to the browsers, after the commit. |
+| `web_socket_sender` | Sends to the browsers, in order, on a thread of its own. |
 
 ### How we use SMD
 
@@ -54,7 +54,7 @@ The [SMD skill](../.claude/skills/smd/SKILL.md) says how to work with it. It des
 | `Get<Thing>Query` | `Find<Thing>Query` |
 | Flyway | [Liquibase](#database) |
 | `@Aggregate`, loaded from its events | `Lobby` and `Session` load from their view. Existing ones have no stored events, and a lobby has too many. |
-| Sending to others goes through durable delivery | `web_socket_sender` sends after the commit, in order. Whoever misses something gets the whole lobby on reconnecting. |
+| Sending to others goes through durable delivery | `web_socket_sender` sends right away, in order, without waiting for the commit. Whoever misses something gets the whole lobby on reconnecting. |
 
 The event store is off, because nothing reads from it. `smd.event-store.enabled` turns it on. It then stores every event
 but `KeepAliveEvent` and `LobbyInfoSetEvent`.
@@ -94,6 +94,11 @@ Every event goes out as a `SentEvent`, which says who did it, such as
 SMD: a person, or the server when a timer ends. A command doesn't say who sent it. The WebSocket handler does, with the
 ID the server made up for the connection, so nobody can act as someone else. SMD stores the principal under its class name,
 so don't move or rename `Actor` and its cases.
+
+Sending doesn't wait for the commit, so an event can reach a browser just before it's saved. When a browser loads something
+because of an event, it tries again until it's there, as `fetchHistoryWith` in `session.store.ts` does for a new round. If
+saving still fails after an event was sent, browsers show it until they reconnect. That's rare, as the lobby checks a
+command before it records anything.
 
 Every 15 seconds the server removes who is no longer connected, and tells the rest that it's still there.
 

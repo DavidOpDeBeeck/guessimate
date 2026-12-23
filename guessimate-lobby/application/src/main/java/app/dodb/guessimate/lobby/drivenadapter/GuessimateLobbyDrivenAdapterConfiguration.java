@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 import static app.dodb.smd.api.event.delivery.EventSelector.eventType;
+import static java.util.concurrent.Executors.newSingleThreadExecutor;
 
 @Configuration
 @ComponentScan
@@ -33,6 +34,6 @@ public class GuessimateLobbyDrivenAdapterConfiguration {
         return spec -> spec
             .processingGroup(LOBBY_VIEW).sync()
             .processingGroup(LOBBY_METRICS_VIEW).medium(durableDelivery.dispatcher("guessimate." + LOBBY_METRICS_VIEW).selecting(NOT_A_SIGN_OF_LIFE))
-            .processingGroup(WEB_SOCKET_SENDER).sync();
+            .processingGroup(WEB_SOCKET_SENDER).async().fireAndForget(newSingleThreadExecutor());
     }
 }
