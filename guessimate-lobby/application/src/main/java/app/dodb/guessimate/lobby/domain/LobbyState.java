@@ -234,9 +234,6 @@ public class LobbyState {
         return deck;
     }
 
-    /**
-     * Empty as long as nobody has chosen one.
-     */
     public Optional<String> getTabletop() {
         return ofNullable(tabletop);
     }

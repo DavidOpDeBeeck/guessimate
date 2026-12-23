@@ -3,7 +3,6 @@ import {firstName} from '../../../shared/ui/looks';
 import {IconComponent} from '../../../shared/ui/icon.component';
 import {UserInfo} from '../../session/models/session.model';
 
-/** Who's watching, and Watch too or Play again beside them. With nobody watching only Watch is left. */
 @Component({
   selector: 'app-watchers',
   imports: [IconComponent],
@@ -13,7 +12,6 @@ import {UserInfo} from '../../session/models/session.model';
     'aria-label': 'Watching'
   },
   styles: `
-    /* You slip in before the others */
     .you { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns .3s cubic-bezier(.3,1.1,.4,1), opacity .25s; }
     .you > span { overflow: hidden; white-space: pre; }
     .you.in { grid-template-columns: 1fr; opacity: 1; }
@@ -25,7 +23,6 @@ import {UserInfo} from '../../session/models/session.model';
         <app-icon class="mr-1.5 size-[1.15rem] @4xl:mr-2 @4xl:size-[1.4rem]" name="watch"/>
         <span class="you text-stone-900 dark:text-white" [class.in]="watching()" [attr.aria-hidden]="!watching()"><span>You{{ others().length ? ', ' : '' }}</span></span>
         @for (some of [first(2), first(6)]; track $index) {
-          <!-- A sticker of theirs comes from their name -->
           <span [class]="'truncate ' + ($index ? 'hidden @xl:block' : '@xl:hidden')">
             @for (user of some.names; track user.userId) {<span [attr.data-watcher]="user.userId">{{ user.name }}</span>}
             @if (some.more.length) {<span [attr.data-more-watchers]="some.more.join(' ')">{{ ' +' + some.more.length }}</span>}
@@ -49,7 +46,6 @@ export class WatchersComponent {
 
   protected everyone = computed(() => [...(this.watching() ? ['You'] : []), ...this.others().map(user => user.username)].join(', '));
 
-  /** The first few names, and how many more there are. */
   protected first(most: number) {
     const shown = this.others().slice(0, most);
     return {

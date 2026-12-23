@@ -9,7 +9,6 @@ export class ThemeService {
 
   private readonly STORAGE_KEY = 'theme';
   readonly theme = signal<ThemePreference>('dark');
-  /** What that comes down to now. */
   readonly dark = signal(true);
 
   constructor() {
