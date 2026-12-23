@@ -21,14 +21,15 @@ What people can do in Guessimate. Keep it to one line per promise, and update it
 - At the table others see that you have a card, not which one. The debug log does show it.
 - How you drag and let go decides how the card flies, and everyone sees it fly the same way.
 - Anyone can reveal once there's a card on the table, and anyone can start a new round.
-- With auto reveal, the cards turn over three seconds after the last player's card. Taking a card back or someone sitting
+- With auto reveal, the cards turn over a second after the last player's card. Taking a card back or someone sitting
   down stops the countdown. Another card starts it again.
 - With a timer of 5, 10 or 30 seconds, the cards turn over when it runs out. Without any card, the round stays open
   and the timer stops.
 
 ## After the reveal
 
-- The cards gather into piles, the most votes first.
+- The cards turn over above their seat and glide into piles, the most votes first. The title and History show the result
+  once every card is open.
 - Who didn't vote stays visible: their empty places slide together into a last pile, "No vote", with the names below.
 - A round gets at most two badges: one about the votes, such as Consensus or Outlier, and one about the session, such as
   On fire. Tapping a badge says what it means.

@@ -1,6 +1,7 @@
 import {afterNextRender, computed, DestroyRef, effect, ElementRef, inject, Injector, linkedSignal, Signal, signal, untracked} from '@angular/core';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {Emoji} from '../../session/models/session.model';
+import {gatheredAfter} from '../motion/reveal';
 import {TableStore} from '../table.store';
 import {act} from './acts';
 import {Board, Dropped, StickerDrag} from './drag';
@@ -11,8 +12,6 @@ import {StickersStore} from './stickers.store';
 export type Placed = Spot & { by: string; self: boolean; type: Emoji; tilt: number; n: number };
 
 const TILTS = [-14, 9, -5, 16, -10, 4];
-const GATHER = 620;
-const GATHER_EVERY = 45;
 const FLICK = 0.2;
 const SLIDE = 0.6;
 const REACH = 220;
@@ -61,7 +60,7 @@ export class PlacedStickers implements Board {
     });
 
     const travelling = untracked(() => this.table.sawReveal()) && !prefersReducedMotion();
-    const wait = travelling ? GATHER + GATHER_EVERY * untracked(() => this.table.inRound().length) : 0;
+    const wait = travelling ? gatheredAfter(untracked(() => this.table.inRound().length)) : 0;
     const gathering = window.setTimeout(() => this.gathered.set(true), wait);
     if (!wait) this.gathered.set(true);
 

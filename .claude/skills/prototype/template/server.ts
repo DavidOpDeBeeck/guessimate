@@ -9,7 +9,7 @@ import {Person, Scene} from './types';
 const YOU = 'you';
 const SERVER: Actor = {type: 'SERVER'};
 /** From everyone being in until the cards turn over. */
-const PAUSE = 3000;
+const PAUSE = 1000;
 const SECONDS = {DISABLED: 0, FIVE_SECONDS: 5, TEN_SECONDS: 10, THIRTY_SECONDS: 30};
 const DECKS: Deck[] = [
   {name: 'Modified Fibonacci', cards: ['0', '0.5', '1', '2', '3', '5', '8', '13']},

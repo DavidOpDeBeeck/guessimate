@@ -9,33 +9,31 @@ import {BARE, fitSeats, pileShapes, pilesWidth, SEAT, Size, WITH_PLACEMATS} from
 import {airFrames, flightOf, Pose, RUSH, touchdown} from '../motion/flight';
 import {land} from '../motion/landing';
 import {Leave, leaveOf} from '../motion/leave';
+import {LIFT, openAfter, Side, turnToPile} from '../motion/reveal';
 import {trail} from '../motion/trail';
 import {hasVoted, Player, TableStore} from '../table.store';
 import {PilesComponent} from './piles.component';
 import {ThinkingComponent} from './thinking.component';
 
-type Phase = 'seats' | 'flipping' | 'piles';
-
-const FLIP_EVERY = 110;
-const LOOK = 900;
+type Phase = 'seats' | 'piles';
+type Start = { place: Pose; width: number; side: Side };
 
 @Component({
   selector: 'app-field',
   imports: [CardBackDirective, PilesComponent, PlacematComponent, ThinkingComponent],
   host: {class: 'relative block min-h-0 min-w-0 flex-1', role: 'region', 'aria-label': 'Table'},
   styles: `
-    .seat { perspective: 800px; }
     .light-text { --on-table-turn: #ffc2b2; --on-table-runner: var(--color-stone-100); }
-    .card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3,1.3,.5,1); }
-    .face-up .card { transform: rotateY(180deg); }
-    .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: calc(var(--card) * .14); }
-    .front { transform: rotateY(180deg); }
+    [data-card] { transition: translate var(--lift) ease-in-out, scale var(--lift) ease-in-out; }
+    .name { transition: opacity .25s; }
+    .lifted [data-card] { translate: 0 -8px; scale: 1.07; }
+    .lifted .name { opacity: 0; }
     .vacant [data-card] { visibility: hidden; }
     .vacant::before { content: ''; position: absolute; inset: 0; border: 2px dashed var(--on-table-line); border-radius: calc(var(--card) * .14); }
     .deal { animation: deal .45s cubic-bezier(.2,1.4,.4,1); }
     @keyframes deal { from { transform: translateY(-18px) rotate(-8deg) scale(.8); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) {
-      .card { transition: none; }
+      [data-card], .name { transition: none; }
       .deal { animation: none; }
     }
   `,
@@ -43,29 +41,28 @@ const LOOK = 900;
     @if (phase() === 'piles') {
       <app-piles [field]="size()"/>
     } @else {
-      <ul class="absolute inset-0 m-auto flex flex-wrap content-center justify-center pt-(--around)" [style]="fit()">
+      <ul class="absolute inset-0 m-auto flex flex-wrap content-center justify-center pt-(--around)" [class.lifted]="lifted()" [style]="fit()" [style.--lift.ms]="LIFT">
         @for (player of table.players(); track player.userId) {
           @let vote = player.vote;
           @let mat = placemat();
           @let canTakeBack = player.self && vote.type === 'VOTED' && table.canPlay();
-          @let faceUp = vote.type === 'VOTED' && (player.self || phase() === 'flipping');
           <li [attr.data-seat]="player.userId" class="relative flex w-[calc(var(--card)+var(--pad))] flex-col items-center gap-[calc(var(--around)+4px)]">
-            <app-placemat [gone]="phase() === 'flipping'" [style.transform]="'rotate(' + tilt(player) + 'deg)'"/>
+            <app-placemat [gone]="lifted()" [style.transform]="'rotate(' + tilt(player) + 'deg)'"/>
             <div [class]="'seat relative h-[calc(var(--card)*1.4)] w-(--card) ' + (canTakeBack ? 'cursor-pointer' : '')"
-                 [class.face-up]="faceUp"
                  [class.light-text]="mat.type === 'LAID' && mat.lightText && !table.revealed()"
                  [attr.data-my-slot]="player.self ? '' : null"
                  [attr.title]="canTakeBack ? 'Take it back' : null"
                  (click)="player.self && takenBack.emit()"
                  [style.transform]="'rotate(' + tilt(player) + 'deg)'">
               @if (vote.type === 'VOTED') {
-                <div [class]="player.self ? 'card' : 'card deal'" data-card [style.transition-delay]="flipDelay(player) + 'ms'">
-                  <div class="face" [appCardBack]="player.cardBack"></div>
-                  @if (faceUp) {
-                    <div class="face front grid place-items-center border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.42)] font-semibold dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900">
+                <div data-card [class]="'relative size-full ' + (player.self ? '' : 'deal')">
+                  @if (player.self) {
+                    <div class="absolute inset-0 grid place-items-center rounded-[calc(var(--card)*.14)] border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.42)] font-semibold dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900">
                       <span class="absolute top-[6%] left-[9%] text-[max(9px,calc(var(--card)*.15))] leading-none text-stone-400">{{ vote.estimate }}</span>
                       {{ vote.estimate }}
                     </div>
+                  } @else {
+                    <div class="absolute inset-0" [appCardBack]="player.cardBack"></div>
                   }
                 </div>
               } @else if (!table.revealed() && !player.self) {
@@ -80,7 +77,7 @@ const LOOK = 900;
                 </div>
               }
             </div>
-            <span [class]="'h-5 w-full truncate text-center text-xs leading-5 @xl:text-sm @xl:leading-5 ' + (player.self ? 'font-semibold text-on-table-coral' : 'text-on-table-name')" [title]="player.username">
+            <span [class]="'name h-5 w-full truncate text-center text-xs leading-5 @xl:text-sm @xl:leading-5 ' + (player.self ? 'font-semibold text-on-table-coral' : 'text-on-table-name')" [title]="player.username">
               {{ player.self ? 'You' : player.username }}
             </span>
           </li>
@@ -98,10 +95,15 @@ export class FieldComponent {
   private readonly injector = inject(Injector);
 
   readonly phase = signal<Phase>('seats');
+  protected readonly lifted = computed(() => this.phase() === 'seats' && !prefersReducedMotion() &&
+    (this.table.revealed() || (this.table.reveal().type === 'RUNNING' && !this.table.moving())));
+  private liftedAt = 0;
   private gathering = 0;
+  private opening = 0;
   private readonly rushes = new Set<() => void>();
   private readonly waiting = new Map<string, { element: HTMLElement; leaves: number }>();
 
+  protected readonly LIFT = LIFT;
   protected readonly placemat = this.tabletop.placemat;
   protected readonly onPlacemat = computed(() => this.placemat().type === 'LAID');
   protected readonly size = signal<Size>({width: 0, height: 0});
@@ -128,7 +130,7 @@ export class FieldComponent {
     });
     inject(DestroyRef).onDestroy(() => {
       observer.disconnect();
-      clearTimeout(this.gathering);
+      this.stopReveal();
     });
 
     let before = new Map<string, Vote>();
@@ -145,7 +147,7 @@ export class FieldComponent {
     });
 
     effect(() => {
-      if (this.table.completed()) untracked(() => this.rushes.forEach(rush => rush()));
+      if (this.table.cutShort()) untracked(() => this.rushes.forEach(rush => rush()));
     });
 
     const seated = computed(() => this.table.players().map(player => player.userId).join());
@@ -154,13 +156,17 @@ export class FieldComponent {
       untracked(() => this.moveOver());
     });
 
+    effect(() => {
+      if (this.lifted()) this.liftedAt = performance.now();
+    });
+
     let first = true;
     effect(() => {
       const revealed = this.table.revealed();
       untracked(() => {
-        if (!revealed) this.show('seats');
-        else if (first || !this.table.sawReveal()) this.show('piles');
-        else if (this.phase() === 'seats') this.turnOver();
+        if (!revealed) this.toSeats();
+        else if (first || !this.table.sawReveal() || prefersReducedMotion()) this.toPiles();
+        else if (this.phase() === 'seats') this.gathering = window.setTimeout(() => this.gather(), Math.max(0, this.liftedAt + LIFT - performance.now()));
         first = false;
       });
     });
@@ -168,33 +174,50 @@ export class FieldComponent {
 
   readonly mySeat = () => this.host.querySelector<HTMLElement>('[data-my-slot]');
 
-  private show(phase: Phase) {
-    clearTimeout(this.gathering);
-    this.phase.set(phase);
+  private toSeats() {
+    this.stopReveal();
+    this.phase.set('seats');
   }
 
-  private turnOver() {
-    if (prefersReducedMotion()) return this.show('piles');
-    this.show('flipping');
-    this.gathering = window.setTimeout(() => this.gather(), this.table.votes() * FLIP_EVERY + LOOK);
+  private toPiles() {
+    this.stopReveal();
+    this.phase.set('piles');
+    this.table.openCards();
+  }
+
+  private stopReveal() {
+    clearTimeout(this.gathering);
+    clearTimeout(this.opening);
   }
 
   private gather() {
-    const before = this.places('.seat');
-    this.show('piles');
+    const starts = this.starts();
+    this.phase.set('piles');
     afterNextRender(() => {
-      this.host.querySelectorAll<HTMLElement>('[data-pile-card]').forEach((card, i) => {
-        const from = before.get(card.dataset['pileCard']!);
-        if (!from) return;
-        const to = card.getBoundingClientRect();
-        const x = from.left + from.width / 2 - to.left - to.width / 2;
-        const y = from.top + from.height / 2 - to.top - to.height / 2;
-        card.animate(
-          [{transform: `translate(${x}px, ${y}px) scale(${from.width / to.width})`}, {transform: getComputedStyle(card).transform}],
-          {duration: 620, delay: i * 45, easing: 'cubic-bezier(.25,1.25,.4,1)', fill: 'backwards'}
-        );
+      const cards = [...this.host.querySelectorAll<HTMLElement>('[data-pile-card]')];
+      const places = cards.map(card => poseOf(card, card));
+      cards.forEach((card, i) => {
+        const start = starts.get(card.dataset['pileCard']!);
+        if (start) turnToPile(card, {...start.place, scale: start.width / card.offsetWidth}, places[i]!, start.side, i, cards.length);
       });
+      this.opening = window.setTimeout(() => this.table.openCards(), openAfter(cards.length));
     }, {injector: this.injector});
+  }
+
+  private starts() {
+    const starts = new Map<string, Start>();
+    for (const {userId, self, vote, cardBack} of this.table.players()) {
+      const seat = this.host.querySelector<HTMLElement>(`[data-seat="${userId}"] .seat`);
+      if (!seat) continue;
+      const card = seat.querySelector<HTMLElement>('[data-card]');
+      const lift = card ? Number.parseFloat(getComputedStyle(card).scale) || 1 : 1;
+      starts.set(userId, {
+        place: poseOf(card ?? seat, seat),
+        width: seat.offsetWidth * lift,
+        side: vote.type === 'VOTED' && !self ? {type: 'FACE_DOWN', cardBack} : {type: 'FACE_UP'},
+      });
+    }
+    return starts;
   }
 
   private moveOver() {
@@ -216,11 +239,10 @@ export class FieldComponent {
     }, {injector: this.injector});
   }
 
-  private places(inside?: string) {
+  private places() {
     const places = new Map<string, DOMRect>();
     this.host.querySelectorAll<HTMLElement>('[data-seat]').forEach(seat => {
-      const element = inside ? seat.querySelector(inside) : seat;
-      if (element) places.set(seat.dataset['seat']!, element.getBoundingClientRect());
+      places.set(seat.dataset['seat']!, seat.getBoundingClientRect());
     });
     return places;
   }
@@ -242,7 +264,7 @@ export class FieldComponent {
       const from = {x: around.left + around.width / 2 + (hash(userId) % 5 - 2) * 40, y: table.getBoundingClientRect().bottom + box.height / 2, rotation: 0, scale: 1.1};
       const side = from.x > at.x ? -1 : 1;
       const {offsetWidth: width, offsetHeight: height} = seat;
-      const trick = this.table.completed() ? 'GLIDE' : thrown;
+      const trick = this.table.cutShort() ? 'GLIDE' : thrown;
       const flight = flightOf({
         trick,
         from,
@@ -287,7 +309,7 @@ export class FieldComponent {
         arrives(RUSH);
       };
       this.rushes.add(rush);
-      if (this.table.completed()) rush();
+      if (this.table.cutShort()) rush();
       const landed = () => {
         endTrail();
         endTwin?.();
@@ -303,9 +325,7 @@ export class FieldComponent {
   private catchUp(seat: HTMLElement): Pose | null {
     const flying = seat.getAnimations().some(animation => animation.id === 'flight' && animation.playState === 'running');
     if (!flying) return null;
-    const box = seat.getBoundingClientRect();
-    const {a, b} = new DOMMatrix(getComputedStyle(seat).transform);
-    return {x: box.left + box.width / 2, y: box.top + box.height / 2, rotation: (Math.atan2(b, a) * 180) / Math.PI, scale: 1};
+    return poseOf(seat, seat);
   }
 
   private flyOut(felt: HTMLElement, {at, duration}: Leave, to: Pose, wait: number, {width, height}: Size, cardBack: string | null) {
@@ -348,13 +368,15 @@ export class FieldComponent {
     };
   }
 
-  protected flipDelay(player: Player) {
-    return this.phase() === 'flipping' ? this.table.players().filter(hasVoted).indexOf(player) * FLIP_EVERY : 0;
-  }
-
   protected tilt(player: Player) {
     return tiltOf(player.userId);
   }
+}
+
+function poseOf(element: HTMLElement, tilted: HTMLElement): Pose {
+  const {left, top, width, height} = element.getBoundingClientRect();
+  const {a, b} = new DOMMatrix(getComputedStyle(tilted).transform);
+  return {x: left + width / 2, y: top + height / 2, rotation: (Math.atan2(b, a) * 180) / Math.PI, scale: 1};
 }
 
 const hash = (text: string) => [...text].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 7);

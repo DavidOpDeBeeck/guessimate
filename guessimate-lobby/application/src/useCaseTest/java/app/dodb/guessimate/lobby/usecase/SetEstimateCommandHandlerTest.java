@@ -68,7 +68,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
         assertThat(smd.getEvents())
             .containsExactly(
                 new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
-                new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(3)));
+                new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(1)));
     }
 
     @Test
@@ -78,7 +78,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
             new AutoRevealEnabledEvent(SESSION_ID_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
             new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
-            new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(1))
+            new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusMillis(400))
         );
 
         send(new SetEstimateCommand(ANOTHER_ESTIMATE_VALUE, GLIDE));
@@ -86,7 +86,7 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
         assertThat(smd.getEvents())
             .containsExactly(
                 new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ANOTHER_ESTIMATE_VALUE, GLIDE, TIMESTAMP),
-                new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(3)));
+                new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(1)));
     }
 
     @Test

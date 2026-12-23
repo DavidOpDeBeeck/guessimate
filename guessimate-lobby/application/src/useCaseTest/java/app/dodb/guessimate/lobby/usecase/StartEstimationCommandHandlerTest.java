@@ -75,7 +75,7 @@ class StartEstimationCommandHandlerTest extends CommandHandlerTestBase {
             new AutoRevealEnabledEvent(SESSION_ID_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
             new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
-            new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(3))
+            new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(1))
         );
 
         send(new StartEstimationCommand());

@@ -59,7 +59,7 @@ import static java.util.function.Predicate.not;
 
 public class Lobby {
 
-    static final Duration REVEAL_PAUSE = Duration.ofSeconds(3);
+    static final Duration REVEAL_PAUSE = Duration.ofSeconds(1);
 
     private final LobbyState state;
     private final List<Event> events = new ArrayList<>();

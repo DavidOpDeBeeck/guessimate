@@ -346,7 +346,7 @@ export class HandComponent {
     let course = {from: 0, since: performance.now(), duration: flight.duration};
     const step = (now: number) => {
       const reached = () => course.from + (1 - course.from) * clamp((now - course.since) / course.duration, 0, 1);
-      if (this.table.completed() && course.since + course.duration - now > RUSH) {
+      if (this.table.cutShort() && course.since + course.duration - now > RUSH) {
         course = {from: reached(), since: now, duration: RUSH};
         endTrail();
       }

@@ -70,7 +70,7 @@ export class TabletopAnimations {
     const ambient = this.current?.ambient;
     if (!ambient) return;
     this.timer = window.setTimeout(() => {
-      const busy = this.table.moving() || this.table.secondsLeft() !== null || this.stages.size;
+      const busy = this.table.moving() || this.table.revealing() || this.table.secondsLeft() !== null || this.stages.size;
       this.wait(busy || !this.play(ambient()) ? LATER : NEXT);
     }, low + Math.random() * (high - low));
   }

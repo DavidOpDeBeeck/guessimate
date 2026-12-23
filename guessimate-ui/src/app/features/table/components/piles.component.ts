@@ -13,7 +13,7 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
   const angle = (i / 18) * Math.PI * 2;
   const reach = 70 + (i % 3) * 30;
   const color = ['bg-coral', 'bg-sunny', 'bg-stone-900', 'bg-coral', 'bg-sunny', 'bg-stone-400'][i % 6];
-  const style = `--x:${Math.round(Math.cos(angle) * reach)}px;--y:${Math.round(Math.sin(angle) * reach - 30)}px;--turn:${(i % 2 ? 1 : -1) * (180 + i * 20)}deg;--delay:${350 + (i % 4) * 40}ms`;
+  const style = `--x:${Math.round(Math.cos(angle) * reach)}px;--y:${Math.round(Math.sin(angle) * reach - 30)}px;--turn:${(i % 2 ? 1 : -1) * (180 + i * 20)}deg;--delay:${650 + (i % 4) * 40}ms`;
   return {color, style};
 });
 
@@ -29,10 +29,10 @@ const EMPTY_OTHERS = `${EMPTY} border-on-table-line text-on-table-faint`;
   styles: `
     .fade { animation: fade .45s ease-out both; }
     @keyframes fade { from { opacity: 0; transform: translateY(6px); } }
-    .you { position: absolute; left: 8%; bottom: calc(100% - 1px); z-index: -1; border-radius: calc(var(--card) * .06) calc(var(--card) * .06) 0 0; padding: .22em .75em .18em; font-weight: 600; line-height: 1.15; font-size: max(9px, calc(var(--card) * .095)); white-space: nowrap; transform-origin: 50% 100%; animation: you .3s .7s cubic-bezier(.3,1.5,.5,1) backwards; }
+    .you { position: absolute; left: 8%; bottom: calc(100% - 1px); z-index: -1; border-radius: calc(var(--card) * .06) calc(var(--card) * .06) 0 0; padding: .22em .75em .18em; font-weight: 600; line-height: 1.15; font-size: max(9px, calc(var(--card) * .095)); white-space: nowrap; transform-origin: 50% 100%; animation: you .3s .8s cubic-bezier(.3,1.5,.5,1) backwards; }
     @keyframes you { from { transform: scaleY(0); } }
     .under { clip-path: polygon(-5% -5%, calc(var(--step) + 70% * tan(3deg)) -5%, calc(var(--step) - 70% * tan(3deg)) 105%, -5% 105%); }
-    .under.slid { animation: under .2s .5s ease-in backwards; }
+    .under.slid { animation: under .2s .7s ease-in backwards; }
     @keyframes under { from { clip-path: polygon(-5% -5%, 105% -5%, 105% 105%, -5% 105%); } }
     .open { outline: 2px solid color-mix(in srgb, var(--color-coral) 45%, transparent); transition: scale .2s cubic-bezier(.3,1.5,.5,1); }
     .open.aimed { outline: 3px solid var(--color-coral); scale: 1.035; }
@@ -53,7 +53,7 @@ const EMPTY_OTHERS = `${EMPTY} border-on-table-line text-on-table-faint`;
         <div class="flex flex-col items-center" [style.width.px]="pile.column" [style.padding-top.px]="room().top" [style.--card]="pile.width + 'px'">
           <div class="relative h-[calc(var(--card)*1.4)]" [style.width.px]="pile.fanned">
             @for (card of pile.cards; track card.userId; let i = $index) {
-              <div [attr.data-pile-card]="card.userId" [class.open]="drag.held() && stickers.target() === card.userId" [class.aimed]="drag.over()"
+              <div [attr.data-pile-card]="card.userId" [attr.data-estimate]="pile.type === 'VOTES' ? pile.card : null" [class.open]="drag.held() && stickers.target() === card.userId" [class.aimed]="drag.over()"
                    [class.under]="pile.type === 'NO_VOTE' && !$last" [class.slid]="table.sawReveal()" [style.--step.%]="PILE.step * 100"
                    [class]="'absolute bottom-0 grid h-[calc(var(--card)*1.4)] w-(--card) place-items-center rounded-[calc(var(--card)*.14)] ' + lookOf(pile, card)"
                    [style.left.px]="i * pile.width * PILE.step" [style.transform]="fan(i, pile)">
@@ -82,7 +82,7 @@ const EMPTY_OTHERS = `${EMPTY} border-on-table-line text-on-table-faint`;
               }
             }
           </div>
-          <div class="fade flex w-full flex-col items-center pt-2 text-center @xl:gap-0.5 @xl:pt-3" [style.height.px]="room().label" [style.animation-delay]="300 + p * 80 + 'ms'">
+          <div class="fade flex w-full flex-col items-center pt-2 text-center @xl:gap-0.5 @xl:pt-3" [style.height.px]="room().label" [style.animation-delay]="400 + p * 80 + 'ms'">
             <span [class]="'font-bricolage text-sm font-semibold ' + (pile.type === 'NO_VOTE' ? 'text-on-table-name' : '')">{{ labelOf(pile) }}</span>
             <span class="line-clamp-1 text-xs text-on-table-soft @xl:line-clamp-2">{{ names(pile) }}</span>
           </div>
