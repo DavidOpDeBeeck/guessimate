@@ -18,7 +18,7 @@ What people can do in Guessimate. Keep it to one line per promise, and update it
 ## A round
 
 - You throw a card, throw another one instead, or take it back, until the reveal.
-- Others see that you have a card, not which one.
+- At the table others see that you have a card, not which one. The debug log does show it.
 - How you drag and let go decides how the card flies, and everyone sees it fly the same way.
 - Anyone can reveal once there's a card on the table, and anyone can start a new round.
 - With auto reveal, the cards turn over three seconds after the last player's card. Taking a card back or someone sitting
