@@ -162,9 +162,6 @@ public class Lobby {
         }
     }
 
-    /**
-     * Nobody voted in time: the round stays open without a timer, until the next one starts it again.
-     */
     private void stopTimer() {
         record(new EstimationStartedEvent(sessionId(), null));
     }

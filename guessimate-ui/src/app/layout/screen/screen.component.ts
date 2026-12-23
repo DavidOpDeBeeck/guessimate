@@ -5,11 +5,9 @@ import {PRIMARY} from '../../shared/ui/looks';
 
 export type ScreenData = {
   title: string;
-  /** Only for screen readers. */
   titleHidden?: boolean;
 };
 
-/** History, settings, profile and the debug log open on this one screen over the table, with one way back. The round goes on underneath. */
 @Component({
   selector: 'app-screen',
   imports: [RouterOutlet],
@@ -27,11 +25,9 @@ export type ScreenData = {
   `],
   template: `
     <div class="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-5 @xl:px-8 @xl:pt-4">
-      <!-- Tracked, so a new title moves in along with its page -->
       @for (screen of titled(); track screen.title) {
         <h2 class="shrink-0 pt-4 font-bricolage text-3xl font-semibold tracking-tight motion-safe:animate-page @xl:pt-2 @xl:text-4xl">{{ screen.title }}</h2>
       }
-      <!-- Fading out where it scrolls -->
       <div #page tabindex="-1" class="-mx-5 flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-4 pb-5 outline-none [mask-image:linear-gradient(to_bottom,transparent,#000_16px,#000_calc(100%-20px),transparent)] @xl:-mx-8 @xl:px-8">
         <router-outlet #outlet="outlet" (activate)="opened($any(outlet.activatedRouteData))"/>
       </div>
@@ -58,14 +54,12 @@ export class ScreenComponent {
   protected readonly screen = signal<ScreenData | null>(null);
   protected readonly titled = computed(() => [this.screen()].filter(screen => screen !== null && !screen.titleHidden) as ScreenData[]);
 
-  /** The browser's previous step is the table, so going back to it doesn't have to add one. */
   private readonly tableIsPreviousStep = this.openedFromTable() || !!history.state?.tableIsPreviousStep;
   private closing = false;
 
   constructor() {
     this.markStep();
     const opener = document.activeElement as HTMLElement | null;
-    // The table is out of reach until this is gone, so focus goes back just after.
     inject(DestroyRef).onDestroy(() =>
       afterNextRender(() => opener?.focus({preventScroll: true}), {injector: this.injector})
     );
@@ -73,7 +67,6 @@ export class ScreenComponent {
 
   protected opened(screen: ScreenData): void {
     if (this.screen()) {
-      // Another page took the step's place
       this.markStep();
     }
     this.screen.set(screen);
@@ -81,7 +74,6 @@ export class ScreenComponent {
   }
 
   protected escape(): void {
-    // Something else covers the table and this screen, such as a lost connection
     if (!this.host.closest('[inert]')) {
       this.close();
     }
@@ -99,7 +91,6 @@ export class ScreenComponent {
     }
   }
 
-  /** Kept with the browser's step itself, so it's still known after a refresh. */
   private markStep(): void {
     if (this.tableIsPreviousStep) {
       history.replaceState({...history.state, tableIsPreviousStep: true}, '');

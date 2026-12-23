@@ -54,7 +54,6 @@ export type UserInfo = {
   userId: string;
   username: string;
   role: UserRole | null;
-  /** Null for who was here before there was a choice. */
   cardBack: string | null;
   self: boolean;
   estimate: string | null;

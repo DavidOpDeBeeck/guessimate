@@ -1,6 +1,5 @@
 import {afterNextRender, Component, ElementRef, viewChild} from '@angular/core';
 
-/** The seat of someone still choosing: a line runs along its edge, in step for everyone. */
 @Component({
   selector: 'app-thinking',
   host: {class: 'relative block size-full', role: 'img', 'aria-label': 'Still choosing'},
@@ -21,7 +20,6 @@ export class ThinkingComponent {
   private readonly runner = viewChild.required<ElementRef<SVGRectElement>>('runner');
 
   constructor() {
-    // They all run off the page's own clock, whenever they began
     afterNextRender(() => this.runner().nativeElement.getAnimations().forEach(run => run.startTime = 0));
   }
 }

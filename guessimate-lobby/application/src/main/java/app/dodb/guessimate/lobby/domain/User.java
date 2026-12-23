@@ -53,9 +53,6 @@ public class User {
         return ofNullable(role);
     }
 
-    /**
-     * Empty for someone who connected before there were card backs to choose.
-     */
     public Optional<String> cardBack() {
         return ofNullable(cardBack);
     }

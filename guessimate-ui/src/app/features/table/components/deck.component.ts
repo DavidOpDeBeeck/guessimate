@@ -7,21 +7,16 @@ import {ReplayDirective} from '../../../shared/ui/replay.directive';
 const MOST = 8;
 const TILTS = [-6, 5, -2, 8, -7, 3, 6, -4];
 const SHIFTS = [-4, 3, -1, 5, -5, 2, 4, -3];
-/** From here on the clock's number is on red. */
 const HURRY = 5;
-/** Two taps on what looks like one button: the second would end what the first began. */
 const DOUBLE_TAP = 500;
 
-/** How much of the pile has gone after this much of the round, both from 0 to 1. It holds back a bit and hurries in the last seconds, so there's still a strip of it when the last one starts, however long the round. */
 const gone = (time: number, seconds: number) => .7 * time + .3 * time ** (seconds * .6);
-/** That same course from here to the end of the round, for the animation. */
 const paceFrom = (time: number, seconds: number) => {
   const from = gone(time, seconds);
   const steps = Array.from({length: 61}, (_, i) => (gone(time + (1 - time) * i / 60, seconds) - from) / (1 - from));
   return `linear(${steps.map(step => step.toFixed(4)).join()})`;
 };
 
-/** The face-down cards stack up as people vote, and the pile runs out along with the round clock. Tap it to reveal, and then for a new round. */
 @Component({
   selector: 'app-deck',
   imports: [CardBackDirective, ReplayDirective],
@@ -33,10 +28,7 @@ const paceFrom = (time: number, seconds: number) => {
     @keyframes drop { from { translate: 0 var(--fall, -40px); opacity: 0; scale: 1.15; } to { translate: 0 0; opacity: 1; scale: 1; } }
     .ready { animation: ready 1.8s ease-in-out infinite; }
     @keyframes ready { 0%, 100% { transform: none; } 10% { transform: translateY(-5px) rotate(-2deg); } 20% { transform: none; } 28% { transform: translateY(-2px) rotate(1deg); } 36% { transform: none; } }
-    /* What's left of the time: the top goes first. Safari only redraws what's inside this box, so all cards have to fit in it, also fanned out. */
-    /* A card that comes in meanwhile lands on the spot: falling from above, it would be cut off. */
     .left { --fall: 0; animation: left var(--ms) var(--pace) both; }
-    /* From the top corners of the pile to its bottom ones, so the cards run out during all of the time */
     @keyframes left { from { clip-path: inset(calc(var(--top) + var(--from) * (100% - var(--bottom) - var(--top))) 0 0); } to { clip-path: inset(calc(100% - var(--bottom)) 0 0); } }
     .faded { animation: faded .3s; }
     @keyframes faded { from { opacity: 0; } }
@@ -44,7 +36,6 @@ const paceFrom = (time: number, seconds: number) => {
     @keyframes pop { from { scale: 1.3; } }
     .tag { animation: tag .35s cubic-bezier(.3,1.7,.5,1) both; }
     @keyframes tag { from { transform: scale(.4) rotate(8deg); } to { transform: rotate(8deg); } }
-    /* Stuck on once the cards lie there */
     .sticker { animation: sticker .35s .3s cubic-bezier(.3,1.7,.5,1) both; }
     @keyframes sticker { from { scale: .4; opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .drop, .ready, .tag, .sticker, .pop, .faded { animation: none; } }
@@ -78,14 +69,12 @@ const paceFrom = (time: number, seconds: number) => {
             <span class="absolute inset-0 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700"></span>
           }
           @if (seconds !== null) {
-            <!-- Where the pile was, so you still see how many cards there are. Plain shapes, as they are cheap to draw -->
             <span class="absolute inset-0 opacity-15">
               @for (card of stack(); track card.id) {
                 <span class="card faded absolute inset-0 rounded-[14%/10%] border-2 border-stone-300 bg-stone-500" [style]="card.place"></span>
               }
             </span>
           }
-          <!-- The pile is the round clock: it runs out from the top, on any table and any back -->
           <span [appReplay]="clock()" [class]="'pointer-events-none absolute -inset-x-20 -top-5 -bottom-8 ' + (clock() ? 'left' : '')" [style]="clock()" [style.--top.px]="16 - rise()" [style.--bottom.px]="stack().length ? 29 : 32">
             <span class="absolute inset-x-20 top-5 bottom-8">
               @for (card of stack(); track card.id) {
@@ -107,7 +96,6 @@ const paceFrom = (time: number, seconds: number) => {
           }
           @if (table.canReveal()) {
             @let left = table.votesRemaining();
-            <!-- On the corner of the top card, clear of the number on it -->
             <span [appReplay]="left" [style.top.px]="-rise() - 13"
                   [class]="'tag absolute -right-3 z-10 rounded-md px-1.5 py-0.5 font-bricolage text-[11px] font-semibold whitespace-nowrap tabular-nums shadow-[0_2px_6px_-2px_rgba(0,0,0,.3)] @4xl:-right-7 ' +
                            (left ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-sunny text-stone-900')">{{ left ? left + ' left' : 'All in' }}</span>
@@ -117,7 +105,6 @@ const paceFrom = (time: number, seconds: number) => {
           {{ table.canReveal() ? 'Tap to reveal' : 'Cards land here' }}
         </span>
         @if (table.lobby().configuration.autoReveal) {
-          <!-- It keeps its room, so nothing moves -->
           <span [class.invisible]="!table.canReveal()" class="-mt-1 text-xs whitespace-nowrap text-stone-500 @4xl:-mt-2.5 dark:text-stone-400">or when everyone’s in</span>
         }
       </button>
@@ -134,9 +121,7 @@ export class DeckComponent {
   protected readonly allIn = computed(() => this.table.canReveal() && !this.table.votesRemaining());
 
   private readonly size = computed(() => Math.min(MOST, this.table.votes()));
-  /** How far each card lies above the one below; closer together in a tall stack, so it never reaches the seats. */
   private readonly step = computed(() => Math.min(3, 12 / Math.max(1, this.size() - 1)));
-  /** How far the top card lies above the bottom one. */
   protected readonly rise = computed(() => Math.max(0, this.size() - 1) * this.step());
   protected readonly stack = computed(() => this.table.thrown().slice(-MOST).map(({userId, cardBack}, i) => ({
     id: userId,
@@ -144,7 +129,6 @@ export class DeckComponent {
     place: `--x:${SHIFTS[i]}px;--y:${-i * this.step()}px;--r:${TILTS[i]}deg;--fan:${(i - (this.size() - 1) / 2) * 11}deg`
   })));
 
-  /** How much of the time has gone and what's left, for the animation to carry on from. Only changes with the clock itself. */
   protected readonly clock = computed(() => {
     const at = this.table.expiresAt();
     if (at === null) return '';
@@ -159,7 +143,6 @@ export class DeckComponent {
   private changed = 0;
 
   constructor() {
-    // A round can also end by itself, right under your finger
     effect(() => {
       this.table.revealed();
       this.changed = performance.now();
