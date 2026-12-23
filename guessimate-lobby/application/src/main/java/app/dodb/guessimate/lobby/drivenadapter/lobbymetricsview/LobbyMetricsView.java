@@ -54,15 +54,6 @@ public class LobbyMetricsView implements Serializable {
         this.estimationsCompleted = 0;
     }
 
-    private LobbyMetricsView(Builder builder) {
-        this.sessionId = requireNonNull(builder.sessionId);
-        this.createdAt = requireNonNull(builder.createdAt);
-        this.lastActivity = builder.lastActivity != null ? builder.lastActivity : builder.createdAt;
-        this.connectedUserCount = builder.connectedUserCount;
-        this.status = requireNonNull(builder.status);
-        this.estimationsCompleted = builder.estimationsCompleted;
-    }
-
     void apply(UserConnectedEvent event, Instant timestamp) {
         connectedUserCount++;
         lastActivity = requireNonNull(timestamp);
@@ -86,73 +77,5 @@ public class LobbyMetricsView implements Serializable {
 
     void updateLastActivity(Instant timestamp) {
         this.lastActivity = requireNonNull(timestamp);
-    }
-
-    public String getSessionId() {
-        return sessionId;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public int getConnectedUserCount() {
-        return connectedUserCount;
-    }
-
-    public LobbyStatus getStatus() {
-        return status;
-    }
-
-    public Instant getLastActivity() {
-        return lastActivity;
-    }
-
-    public int getEstimationsCompleted() {
-        return estimationsCompleted;
-    }
-
-    public static final class Builder {
-
-        private String sessionId;
-        private Instant createdAt;
-        private Instant lastActivity;
-        private int connectedUserCount;
-        private LobbyStatus status = ESTIMATING;
-        private int estimationsCompleted;
-
-        public Builder sessionId(String sessionId) {
-            this.sessionId = sessionId;
-            return this;
-        }
-
-        public Builder createdAt(Instant createdAt) {
-            this.createdAt = createdAt;
-            return this;
-        }
-
-        public Builder lastActivity(Instant lastActivity) {
-            this.lastActivity = lastActivity;
-            return this;
-        }
-
-        public Builder connectedUserCount(int connectedUserCount) {
-            this.connectedUserCount = connectedUserCount;
-            return this;
-        }
-
-        public Builder status(LobbyStatus status) {
-            this.status = status;
-            return this;
-        }
-
-        public Builder estimationsCompleted(int estimationsCompleted) {
-            this.estimationsCompleted = estimationsCompleted;
-            return this;
-        }
-
-        public LobbyMetricsView build() {
-            return new LobbyMetricsView(this);
-        }
     }
 }

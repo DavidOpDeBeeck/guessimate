@@ -1,9 +1,9 @@
 package app.dodb.guessimate.lobby.drivingadapter;
 
-import app.dodb.guessimate.lobby.IntegrationTest;
 import app.dodb.guessimate.lobby.api.Actor;
 import app.dodb.guessimate.lobby.api.command.ConnectUserToLobbyCommand;
 import app.dodb.guessimate.lobby.api.event.Round;
+import app.dodb.guessimate.lobby.application.GuessimateLobbyConfiguration;
 import app.dodb.guessimate.lobby.drivenadapter.lobbyview.LobbyData;
 import app.dodb.guessimate.lobby.drivenadapter.lobbyview.LobbyView;
 import app.dodb.guessimate.lobby.drivenadapter.lobbyview.LobbyViewSpringRepository;
@@ -11,8 +11,9 @@ import app.dodb.smd.api.command.CommandGateway;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,23 +22,22 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
 
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.aLobbyConfiguration;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.NEW_LOBBY;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static java.util.stream.Collectors.toMap;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED;
 
-@IntegrationTest
-@Transactional(propagation = NOT_SUPPORTED)
+@EnableAutoConfiguration
+@SpringBootTest(classes = GuessimateLobbyConfiguration.class)
 @TestPropertySource(properties = "spring.datasource.hikari.maximum-pool-size=" + ManyPeopleAtOnceIntegrationTest.CONNECTIONS)
 class ManyPeopleAtOnceIntegrationTest {
 
     static final int CONNECTIONS = 3;
 
     @Inject
-    CommandGateway commandGateway;
+    private CommandGateway commandGateway;
     @Inject
-    LobbyViewSpringRepository repository;
+    private LobbyViewSpringRepository repository;
 
     private List<String> sessionIds = List.of();
 
@@ -47,12 +47,12 @@ class ManyPeopleAtOnceIntegrationTest {
     }
 
     @Test
-    void inOneLobby() throws Exception {
+    void send_everyoneJoinsOneLobby_nobodyIsLost() throws Exception {
         connectAllAtOnce(1, 60);
     }
 
     @Test
-    void acrossSeveralLobbies() throws Exception {
+    void send_everyoneJoinsSeveralLobbies_nobodyIsLost() throws Exception {
         connectAllAtOnce(20, 10);
     }
 
@@ -89,6 +89,6 @@ class ManyPeopleAtOnceIntegrationTest {
     }
 
     private static LobbyView anEmptyLobby(String sessionId) {
-        return new LobbyView(sessionId, new LobbyData(aLobbyConfiguration(), Round.fresh(), List.of()));
+        return new LobbyView(sessionId, new LobbyData(NEW_LOBBY, Round.fresh(), List.of()));
     }
 }
