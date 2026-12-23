@@ -17,16 +17,16 @@ public class ConsensusEstimationInsightResolver implements EstimationInsightReso
 
     @Override
     public List<EstimationInsight> resolve(Estimation current, Set<Estimation> previous) {
-        return current.isConsensus() ? resolveConsensus(previous) : emptyList();
+        return current.isConsensus() ? resolveConsensus(current, previous) : emptyList();
     }
 
-    private static List<EstimationInsight> resolveConsensus(Set<Estimation> previous) {
-        if (previous.size() < HOT_STREAK_COUNT) {
+    private static List<EstimationInsight> resolveConsensus(Estimation current, Set<Estimation> previous) {
+        if (!current.isAgreement() || previous.size() < HOT_STREAK_COUNT) {
             return List.of(CONSENSUS);
         }
 
         boolean hotStreak = latest(previous, HOT_STREAK_COUNT).stream()
-            .allMatch(Estimation::isConsensus);
+            .allMatch(Estimation::isAgreement);
 
         return hotStreak ? List.of(CONSENSUS, CONSENSUS_HOT_STREAK) : List.of(CONSENSUS);
     }
