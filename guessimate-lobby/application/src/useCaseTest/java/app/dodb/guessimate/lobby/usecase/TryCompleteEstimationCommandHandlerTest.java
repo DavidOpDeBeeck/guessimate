@@ -242,4 +242,18 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
         assertThat(smd.getEvents())
             .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE)));
     }
+
+    @Test
+    void whenTimerExpiresAfterTheCommand() {
+        smd.stubTimestamp(TIMESTAMP.minusSeconds(60));
+        given(
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
+            new EstimationStartedEvent(SESSION_ID_VALUE, TIMESTAMP.minusSeconds(30))
+        );
+
+        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
+
+        assertThat(smd.getEvents()).isEmpty();
+    }
 }
