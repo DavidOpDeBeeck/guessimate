@@ -15,7 +15,7 @@ class AnimalBasedUsernameGeneratorIntegrationTest {
 
     @Test
     void generate_returnsNonEmptyUsername() {
-        String username = usernameGenerator.generate();
+        var username = usernameGenerator.generate().value();
 
         assertThat(username).isNotBlank();
     }
