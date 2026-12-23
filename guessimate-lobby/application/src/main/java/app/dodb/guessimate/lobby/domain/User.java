@@ -48,9 +48,6 @@ public class User {
         return ofNullable(estimate);
     }
 
-    /**
-     * When they picked the card they have now. Empty without a card, or if they picked it before the time was saved.
-     */
     public Optional<Instant> votedAt() {
         return ofNullable(votedAt);
     }
@@ -63,9 +60,6 @@ public class User {
         return ofNullable(role);
     }
 
-    /**
-     * Empty for someone who connected before there were card backs to choose.
-     */
     public Optional<String> cardBack() {
         return ofNullable(cardBack);
     }

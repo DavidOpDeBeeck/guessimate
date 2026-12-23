@@ -15,7 +15,6 @@ import {BOX} from './looks';
         @if (chosen) {
           <app-chosen/>
         }
-        <!-- The whole deck, held like a hand: each card's number in its corner -->
         <span class="flex pl-[11px]">
           @for (card of deck.cards; track card; let i = $index) {
             <span class="-ml-[11px] block h-11 w-7 rounded-md border border-stone-200 bg-white pt-1 pl-0.5 text-left font-bricolage text-[10px] leading-none font-semibold text-stone-900 shadow-[-2px_1px_4px_-2px_rgba(0,0,0,.35)] @max-[24rem]:-ml-[13px] @max-[24rem]:text-[9px] dark:border-stone-300 dark:bg-paper-dark"

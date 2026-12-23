@@ -5,7 +5,6 @@ import {count} from '../models/numbers';
 import {NumberCardComponent} from './number-card.component';
 
 const TILTS = [-2.5, 1.5, -1, 2, -1.5, 1, -2, 2.5];
-/** Where the cards will lie. */
 const EMPTY = ['', '', '', ''];
 
 const CONFETTI = Array.from({length: 24}, (_, i) => {
@@ -16,7 +15,6 @@ const CONFETTI = Array.from({length: 24}, (_, i) => {
   return {color, style};
 });
 
-/** A big number with a card for each digit. Only the digits that change turn over. */
 @Component({
   selector: 'app-total',
   imports: [NumberCardComponent],
@@ -40,7 +38,6 @@ const CONFETTI = Array.from({length: 24}, (_, i) => {
   template: `
     <div class="digits relative flex justify-center" [style.--n]="digits().length">
       <span class="sr-only">{{ spoken() }}</span>
-      <!-- Counted from the right, so each keeps its card when there's one more -->
       @for (digit of digits(); track digit.place; let i = $index) {
         <div [class]="'digit ' + (digit.startsGroup ? 'ml-[calc(var(--gap)*1.6)]' : '')" [style.--i]="i" aria-hidden="true">
           @if (digit.value) {
@@ -62,7 +59,6 @@ const CONFETTI = Array.from({length: 24}, (_, i) => {
   `
 })
 export class TotalComponent {
-  /** Null as long as it isn't known. */
   total = input.required<number | null>();
 
   protected readonly TILTS = TILTS;

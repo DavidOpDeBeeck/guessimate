@@ -1,7 +1,6 @@
 import {Component, inject} from '@angular/core';
 import {TabletopStore} from '../services/tabletop.store';
 
-/** The table itself, under everything on it. */
 @Component({
   selector: 'app-tabletop',
   host: {class: 'pointer-events-none absolute inset-0 -z-10 block', 'aria-hidden': 'true'},
