@@ -40,7 +40,8 @@ In text people see, write about what they can do at the table, not about how it'
 - Check whether something may happen before recording an event. State changes only by applying the event.
 - Inject through the constructor into `final` fields.
 - Names: `SetEstimateCommand`, `EstimateSetEvent`, `FindSessionByIdQuery`, `LobbyCommandHandler`, `UserId`.
-- A comment says why, in a line or two. Leave out what the code already says.
+- Don't write code comments, also not in tests, templates, styles or settings. Let names say it. What someone must know
+  to change it safely goes in the [docs](#docs).
 
 ## Web app
 
