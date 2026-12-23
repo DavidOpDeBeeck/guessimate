@@ -29,7 +29,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @EnableAutoConfiguration
 @SpringBootTest(classes = GuessimateLobbyConfiguration.class)
-@TestPropertySource(properties = "spring.datasource.hikari.maximum-pool-size=" + ManyPeopleAtOnceIntegrationTest.CONNECTIONS)
+@TestPropertySource(properties = {
+    "spring.datasource.hikari.maximum-pool-size=" + ManyPeopleAtOnceIntegrationTest.CONNECTIONS,
+    "guessimate.sign-of-life=-"
+})
 class ManyPeopleAtOnceIntegrationTest {
 
     static final int CONNECTIONS = 3;
