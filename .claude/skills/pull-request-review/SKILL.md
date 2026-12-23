@@ -29,8 +29,8 @@ Unresolved problems block merging. [Merge](#merge) only when asked.
   says how it was tested.
 - **Scope.** Keep what the description promises. Keep a second feature too, but flag it if the description missed it.
   Check all callers.
-- **Remove** unrelated refactors, moves, renames, formatting churn, dead or duplicate code and tests,
-  stale names and comments, debug output, TODOs and unused dependencies. Look for abstractions wider than
+- **Remove** code comments, unrelated refactors, moves, renames, formatting churn, dead or duplicate code and tests,
+  stale names, debug output, TODOs and unused dependencies. Look for abstractions wider than
   needed, such as a class or helper with one caller, unused options or needless public visibility.
   Suggest unrelated bug fixes separately.
 
