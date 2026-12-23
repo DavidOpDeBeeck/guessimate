@@ -24,6 +24,7 @@ import app.dodb.guessimate.lobby.api.command.UserActionCommand;
 import app.dodb.guessimate.lobby.domain.Lobby;
 import app.dodb.guessimate.lobby.domain.SessionId;
 import app.dodb.guessimate.lobby.domain.UserId;
+import app.dodb.guessimate.lobby.domain.Username;
 import app.dodb.guessimate.lobby.port.CardBackRepository;
 import app.dodb.guessimate.lobby.port.LobbyRepository;
 import app.dodb.guessimate.lobby.port.TabletopRepository;
@@ -35,18 +36,14 @@ import app.dodb.smd.api.command.CommandHandler;
 import app.dodb.smd.api.event.EventPublisher;
 import app.dodb.smd.api.metadata.time.TimeProvider;
 import app.dodb.smd.api.query.QueryGateway;
-import org.apache.logging.log4j.util.Strings;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
-import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
 @Component
 public class LobbyCommandHandler {
-
-    private static final int MAX_USERNAME_LENGTH = 16;
 
     private final QueryGateway queryGateway;
     private final CommandGateway commandGateway;
@@ -105,7 +102,7 @@ public class LobbyCommandHandler {
             Instant now = timeProvider.now();
             switch (command.command()) {
                 case SetUserRoleCommand(var role) -> lobby.setUserRole(userId, role);
-                case SetUsernameCommand(var username) -> limitUsername(username).ifPresent(name -> lobby.setUserName(userId, name));
+                case SetUsernameCommand(var username) -> Username.limitedFrom(username).ifPresent(name -> lobby.setUserName(userId, name));
                 case SetCardBackCommand(var cardBack) -> cardBackRepository.findById(cardBack).ifPresent(found -> lobby.setCardBack(userId, found.id()));
                 case SetEstimateCommand(var estimate, var trick) -> lobby.setEstimate(userId, estimate, trick, now);
                 case ClearEstimateCommand() -> lobby.clearEstimate(userId);
@@ -149,9 +146,9 @@ public class LobbyCommandHandler {
         return result;
     }
 
-    private String determineUsername(ConnectUserToLobbyCommand command) {
+    private Username determineUsername(ConnectUserToLobbyCommand command) {
         return command.username()
-            .flatMap(LobbyCommandHandler::limitUsername)
+            .flatMap(Username::limitedFrom)
             .orElseGet(usernameGenerator::generate);
     }
 
@@ -160,19 +157,5 @@ public class LobbyCommandHandler {
             .flatMap(cardBackRepository::findById)
             .orElseGet(cardBackRepository::getDefault)
             .id();
-    }
-
-    private static Optional<String> limitUsername(String username) {
-        return Optional.ofNullable(username)
-            .map(LobbyCommandHandler::firstCharacters)
-            .filter(Strings::isNotBlank);
-    }
-
-    private static String firstCharacters(String username) {
-        if (username.length() <= MAX_USERNAME_LENGTH) {
-            return username;
-        }
-        boolean cutsEmojiInHalf = Character.isHighSurrogate(username.charAt(MAX_USERNAME_LENGTH - 1));
-        return username.substring(0, cutsEmojiInHalf ? MAX_USERNAME_LENGTH - 1 : MAX_USERNAME_LENGTH);
     }
 }

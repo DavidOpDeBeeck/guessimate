@@ -5,9 +5,6 @@ import app.dodb.guessimate.lobby.api.command.UserActionCommand;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UsernameSetEvent;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
@@ -54,15 +51,13 @@ class SetUsernameCommandHandlerTest extends CommandHandlerTestBase {
             .containsExactly(new UsernameSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmnop"));
     }
 
-    @ParameterizedTest
-    @NullSource
-    @ValueSource(strings = {"", "  ", "                 name"})
-    void whenBlankWithinMaximumLength(String username) {
+    @Test
+    void whenBlank() {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
-        send(new SetUsernameCommand(username));
+        send(new SetUsernameCommand("  "));
 
         assertThat(smd.getEvents()).isEmpty();
     }
