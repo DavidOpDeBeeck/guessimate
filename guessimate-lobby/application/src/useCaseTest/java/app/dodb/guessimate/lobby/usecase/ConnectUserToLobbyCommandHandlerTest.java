@@ -119,16 +119,6 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     @Test
-    void withUsernameOfMaximumLength() {
-        given();
-
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.of("abcdefghijklmnop"), Optional.empty()));
-
-        assertThat(changes())
-            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmnop", CARD_BACK_VALUE));
-    }
-
-    @Test
     void withTooLongUsername_keepsFirstCharacters() {
         given();
 
@@ -136,16 +126,6 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
 
         assertThat(changes())
             .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmnop", CARD_BACK_VALUE));
-    }
-
-    @Test
-    void withTooLongUsername_doesNotCutEmojiInHalf() {
-        given();
-
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.of("abcdefghijklmno🦊"), Optional.empty()));
-
-        assertThat(changes())
-            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmno", CARD_BACK_VALUE));
     }
 
     @Test

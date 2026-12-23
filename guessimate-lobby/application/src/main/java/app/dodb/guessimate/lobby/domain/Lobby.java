@@ -73,8 +73,8 @@ public class Lobby {
         record(new LobbyCreatedEvent(sessionId.value(), configuration));
     }
 
-    public void connect(UserId userId, String username, String cardBack) {
-        record(new UserConnectedEvent(sessionId(), userId.value(), username, cardBack));
+    public void connect(UserId userId, Username username, String cardBack) {
+        record(new UserConnectedEvent(sessionId(), userId.value(), username.value(), cardBack));
         switch (configuration().autoJoin()) {
             case DISABLED -> {
             }
@@ -101,11 +101,11 @@ public class Lobby {
         record(new UserRoleSetEvent(sessionId(), userId.value(), role));
     }
 
-    public void setUserName(UserId userId, String username) {
+    public void setUserName(UserId userId, Username username) {
         if (state.findUserBy(userId).username().equals(username)) {
             return;
         }
-        record(new UsernameSetEvent(sessionId(), userId.value(), username));
+        record(new UsernameSetEvent(sessionId(), userId.value(), username.value()));
     }
 
     public void setCardBack(UserId userId, String cardBack) {
@@ -312,7 +312,7 @@ public class Lobby {
             state.getUsers().stream()
                 .map(user -> new UserInfo(
                     user.userId().value(),
-                    user.username(),
+                    user.username().value(),
                     user.cardBack(),
                     user.seat(),
                     user.reaction(),

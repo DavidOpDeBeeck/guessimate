@@ -78,9 +78,9 @@ public class LobbyState {
             case RevealCancelledEvent _ -> round = round.withCountdown(new Countdown.NotStarted());
             case EstimationCompletedEvent e -> round = new Round.Revealed(e.estimationId());
 
-            case UserConnectedEvent e -> users.add(new User(new UserId(e.userId()), e.username(), e.cardBack()));
+            case UserConnectedEvent e -> users.add(new User(new UserId(e.userId()), new Username(e.username()), e.cardBack()));
             case UserDisconnectedEvent e -> users.remove(findUserBy(new UserId(e.userId())));
-            case UsernameSetEvent e -> update(e.userId(), user -> user.withUsername(e.username()));
+            case UsernameSetEvent e -> update(e.userId(), user -> user.withUsername(new Username(e.username())));
             case CardBackSetEvent e -> update(e.userId(), user -> user.withCardBack(e.cardBack()));
             case UserRoleSetEvent e -> update(e.userId(), user -> user.withSeat(Seat.of(e.role())));
             case EstimateSetEvent e -> update(e.userId(), user -> user.withSeat(user.seat().withVote(new Vote.Voted(e.estimate(), e.votedAt()))));

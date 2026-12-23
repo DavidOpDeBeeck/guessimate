@@ -5,7 +5,7 @@ import app.dodb.guessimate.lobby.api.event.Seat;
 
 import static java.util.Objects.requireNonNull;
 
-public record User(UserId userId, String username, String cardBack, Seat seat, Reaction reaction) {
+public record User(UserId userId, Username username, String cardBack, Seat seat, Reaction reaction) {
 
     public User {
         requireNonNull(userId);
@@ -15,11 +15,11 @@ public record User(UserId userId, String username, String cardBack, Seat seat, R
         requireNonNull(reaction);
     }
 
-    public User(UserId userId, String username, String cardBack) {
+    public User(UserId userId, Username username, String cardBack) {
         this(userId, username, cardBack, new Seat.Undecided(), new Reaction.None());
     }
 
-    public User withUsername(String username) {
+    public User withUsername(Username username) {
         return new User(userId, username, cardBack, seat, reaction);
     }
 
