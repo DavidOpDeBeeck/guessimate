@@ -1,7 +1,7 @@
 import {computed, DestroyRef, inject, Injectable, signal} from '@angular/core';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {Router} from '@angular/router';
-import {catchError, EMPTY, forkJoin, retry, Subject, Subscription, switchMap, timeout} from 'rxjs';
+import {catchError, EMPTY, filter, forkJoin, Observable, retry, Subject, Subscription, switchMap, throwIfEmpty, timeout, timer} from 'rxjs';
 import {environment} from '../../../../environments/environment';
 import {Retry} from '../../../websocket/services/retry';
 import {WebSocketConnection} from '../../../websocket/services/websocket-connection';
@@ -52,14 +52,14 @@ export class SessionStore {
     event: event => this.receive(event),
     lost: silent => this.lost(silent)
   });
-  private readonly historyChanged = new Subject<void>();
+  private readonly historyChanged = new Subject<Observable<Estimation[]>>();
   private loading: Subscription | undefined;
   private sessionId = '';
   private chosen: { username: string; role: UserRole } = {username: '', role: 'OBSERVER'};
 
   constructor() {
     const history = this.historyChanged.pipe(
-      switchMap(() => this.fetchHistory().pipe(retry({count: 3, delay: 2000}), catchError(() => EMPTY)))
+      switchMap(history => history.pipe(retry({count: 6, delay: (_, attempt) => timer(50 * 2 ** attempt)}), catchError(() => EMPTY)))
     ).subscribe(estimations => this.estimations.set(estimations));
 
     const back = () => this.back();
@@ -198,6 +198,13 @@ export class SessionStore {
     return this.http.get<Estimation[]>(`/api/sessions/${encodeURIComponent(this.sessionId)}/estimations`);
   }
 
+  private fetchHistoryWith(estimationId: string) {
+    return this.fetchHistory().pipe(
+      filter(estimations => estimations.some(estimation => estimation.estimationId === estimationId)),
+      throwIfEmpty()
+    );
+  }
+
   private connect(): void {
     const username = this.lobby()?.users.find(user => user.self)?.username || this.chosen.username;
     const cardBack = this.chosenCardBack();
@@ -212,9 +219,8 @@ export class SessionStore {
     } else {
       this.lobby.update(lobby => lobby && applyEvent(lobby, event));
     }
-    if (event.type === 'LobbyInfoSetEvent' || event.type === 'EstimationCompletedEvent') {
-      this.historyChanged.next();
-    }
+    if (event.type === 'LobbyInfoSetEvent') this.historyChanged.next(this.fetchHistory());
+    if (event.type === 'EstimationCompletedEvent') this.historyChanged.next(this.fetchHistoryWith(event.estimationId));
   }
 
   private enter(lobby: LobbyInfo): void {

@@ -1,7 +1,7 @@
 // The server, invented and in the browser: it answers the app as the real one does, and a scene can make the others do things.
 import {HttpInterceptorFn, HttpResponse} from '@angular/common/http';
 import {delay, of} from 'rxjs';
-import {CardBack, Deck, Estimation, LobbyInfo, SessionWebSocketCommands, SessionWebSocketEvents, Tabletop, Trick, UserInfo} from '../app/features/session/models/session.model';
+import {CardBack, Deck, Estimation, LobbyInfo, RoundTimer, SessionWebSocketCommands, SessionWebSocketEvents, Tabletop, Trick, UserInfo} from '../app/features/session/models/session.model';
 import {applyEvent} from '../app/features/session/services/lobby-events';
 import {Person, Scene} from './types';
 
@@ -82,7 +82,7 @@ export class InventedServer {
       previousEstimationId: this.history[0]?.estimationId ?? '',
       status: 'ESTIMATING',
       users,
-      timerExpiresAt: null,
+      timer: {type: 'OFF'},
       revealAt: null,
     };
     if (scene.revealed) this.complete();
@@ -233,7 +233,7 @@ export class InventedServer {
     const allIn = status === 'ESTIMATING' && configuration.autoReveal && players.length > 0 && players.every(user => user.estimate);
     if (revealAt && !allIn) {
       this.say({type: 'RevealCancelledEvent'});
-      this.endAt(this.lobby.timerExpiresAt);
+      this.endAt(endOf(this.lobby.timer));
     } else if (allIn && (!revealAt || again)) {
       const at = new Date(Date.now() + PAUSE).toISOString();
       this.say({type: 'RevealScheduledEvent', revealAt: at});
@@ -244,7 +244,7 @@ export class InventedServer {
   private startClock() {
     const seconds = SECONDS[this.lobby.configuration.timerDuration];
     const at = seconds ? new Date(Date.now() + seconds * 1000).toISOString() : null;
-    this.say({type: 'EstimationStartedEvent', timerExpiresAt: at});
+    this.say({type: 'EstimationStartedEvent', timer: at ? {type: 'RUNNING', expiresAt: at} : {type: 'OFF'}});
     this.endAt(at);
   }
 
@@ -254,7 +254,7 @@ export class InventedServer {
     this.timer = window.setTimeout(() => {
       this.complete();
       // Nobody voted in time: the round stays open without a clock
-      if (this.lobby.status === 'ESTIMATING') this.say({type: 'EstimationStartedEvent', timerExpiresAt: null});
+      if (this.lobby.status === 'ESTIMATING') this.say({type: 'EstimationStartedEvent', timer: {type: 'OFF'}});
     }, Math.max(0, Date.parse(at) - Date.now()));
   }
 
@@ -285,6 +285,8 @@ export class InventedServer {
 }
 
 const idOf = (name: string) => name === 'You' ? YOU : name;
+
+const endOf = (timer: RoundTimer) => timer.type === 'RUNNING' ? timer.expiresAt : null;
 
 const user = ({name, watches, card, trick, cardBack}: Person, self = false): UserInfo => ({
   userId: self ? YOU : name,

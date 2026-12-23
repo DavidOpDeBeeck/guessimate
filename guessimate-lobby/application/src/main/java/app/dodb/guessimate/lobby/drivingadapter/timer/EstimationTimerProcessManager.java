@@ -3,6 +3,7 @@ package app.dodb.guessimate.lobby.drivingadapter.timer;
 import app.dodb.guessimate.lobby.api.command.TryCompleteEstimationCommand;
 import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.smd.api.command.CommandGateway;
 import app.dodb.smd.api.event.EventHandler;
 import app.dodb.smd.api.event.ProcessingGroup;
@@ -31,8 +32,8 @@ public class EstimationTimerProcessManager {
 
     @EventHandler
     public void on(EstimationStartedEvent event, Metadata metadata) {
-        if (event.timerExpiresAt() != null) {
-            tryToCompleteAt(event.timerExpiresAt(), event.sessionId(), metadata);
+        if (event.timer() instanceof RoundTimer.Running(var expiresAt)) {
+            tryToCompleteAt(expiresAt, event.sessionId(), metadata);
         }
     }
 

@@ -11,6 +11,7 @@ commons-collections4 = "4.5.0"
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
 commons-collections4 = { module = "org.apache.commons:commons-collections4", version.ref = "commons-collections4" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
+jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations" }
 jakarta-inject-api = { module = "jakarta.inject:jakarta.inject-api" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
