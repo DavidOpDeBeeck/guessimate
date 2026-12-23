@@ -45,7 +45,7 @@ export function stopWaiting(): void {
 }
 
 export function arriveAtJoin(join: HTMLElement): void {
-  if (prefersReducedMotion()) return;
+  if (prefersReducedMotion()) return stopWaiting();
   const card = join.querySelector<HTMLElement>('[data-card]')!;
   const tilt = getComputedStyle(card).rotate;
   const {card: last, turning} = waiting ?? {};
