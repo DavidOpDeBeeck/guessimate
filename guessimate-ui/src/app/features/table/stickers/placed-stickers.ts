@@ -6,7 +6,6 @@ import {act} from './acts';
 import {fly, peel, Point, replay} from './flights';
 import {Fan, findSpot, Spot, stickerSize} from './spots';
 import {StickersStore} from './stickers.store';
-import {showTag} from './tag';
 
 export type Placed = Spot & { by: string; self: boolean; type: Emoji; tilt: number };
 
@@ -73,7 +72,6 @@ export class PlacedStickers {
   play(sticker: Placed) {
     const element = this.elementOf(sticker);
     if (!element) return;
-    showTag(element);
     if (prefersReducedMotion()) return;
     replay(element, 0);
     this.answer(sticker);
@@ -115,7 +113,6 @@ export class PlacedStickers {
     const element = this.elementOf(sticker);
     const to = this.placeOn(sticker);
     if (!element || !to) return;
-    if (!sticker.self) showTag(element);
     if (calm) return;
     const from = this.catchUp(sticker) ?? (sticker.self ? pointOf(this.placeOnSheet(sticker.type), this.origin()) : this.nameOf(sticker));
     const travel = from ? this.send(sticker, from, to, 1.5, sticker.tilt).duration : 0;
