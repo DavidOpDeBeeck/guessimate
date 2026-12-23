@@ -110,9 +110,8 @@ A table is a folder in `guessimate-lobby/application/src/main/resources/tabletop
 ## Database
 
 PostgreSQL, with Liquibase. Each module has numbered changelogs in its own `src/main/resources/db/changelog`, listed in
-its `master-*-api.xml`. `guessimate-api` runs them all, and SMD's own tables: a copy of
-the SQL of the SMD version we use, in `db/changelog/smd`. Hibernate reads and writes the JSON columns with Jackson 2,
-while the rest of the server uses Jackson 3.
+its `master-*-api.xml`. `guessimate-api` runs them all, and SMD's own tables: a copy of the SQL of the SMD version we use,
+in `db/changelog/smd`.
 
 `created_at` in `lobby_metrics_view` is in UTC without saying so. Compare it in seconds, or the database takes it for the
 server's own time.

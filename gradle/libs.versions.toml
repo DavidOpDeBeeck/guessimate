@@ -1,5 +1,5 @@
 [versions]
-spring-boot = "4.0.6"
+spring-boot = "4.1.4"
 smd = "0.0.14"
 junit = "5.10.0"
 archunit = "1.4.1"
@@ -11,9 +11,6 @@ commons-collections4 = "4.5.0"
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
 commons-collections4 = { module = "org.apache.commons:commons-collections4", version.ref = "commons-collections4" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
-jackson2-databind = { module = "com.fasterxml.jackson.core:jackson-databind" }
-jackson2-datatype-jdk8 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jdk8" }
-jackson2-datatype-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310" }
 jakarta-inject-api = { module = "jakarta.inject:jakarta.inject-api" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
@@ -36,9 +33,6 @@ spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-start
 spring-boot-starter-websocket = { module = "org.springframework.boot:spring-boot-starter-websocket" }
 testcontainers-postgresql = { module = "org.testcontainers:postgresql", version.ref = "testcontainers" }
 tomcat-embed-websocket = { module = "org.apache.tomcat.embed:tomcat-embed-websocket" }
-
-[bundles]
-hibernate-json = ["jackson2-databind", "jackson2-datatype-jdk8", "jackson2-datatype-jsr310"]
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
