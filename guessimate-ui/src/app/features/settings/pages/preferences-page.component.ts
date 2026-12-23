@@ -9,7 +9,6 @@ import {ChoiceComponent, Option} from '../components/choice.component';
 import {ROW, ROW_NAME} from '../components/looks';
 import {SwitchComponent} from '../components/switch.component';
 
-/** Profile: what's only yours. */
 @Component({
   selector: 'app-preferences-page',
   imports: [CardBackPickerComponent, ChoiceComponent, RouterLink, SwitchComponent],
@@ -25,11 +24,9 @@ import {SwitchComponent} from '../components/switch.component';
     <app-choice label="Look" [options]="looks" [value]="themeService.theme()" (changed)="themeService.setTheme($event)"/>
     <div>
       <app-switch label="Debug log" [on]="debugService.debugMode()" (changed)="debugService.setDebugMode($event)"/>
-      <!-- Slides out from under its switch -->
       <div class="grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none"
            [class]="debugService.debugMode() ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'" [inert]="!debugService.debugMode()">
         <div class="min-h-0 overflow-hidden">
-          <!-- In this screen's place, so there's one step back to the table -->
           <a routerLink="../debug" replaceUrl [class]="textAction + ' mx-4 mt-3 mb-2'">Open the debug log</a>
         </div>
       </div>
@@ -52,11 +49,9 @@ export class PreferencesPageComponent {
   ];
 
   private readonly username = computed(() => this.store.lobby()?.users.find(user => user.self)?.username ?? '');
-  /** What's in the field, until the server has it. */
   protected readonly name = linkedSignal(() => this.username());
 
   constructor() {
-    // Escape and the browser's Back leave the field too
     inject(DestroyRef).onDestroy(() => this.saveName());
   }
 

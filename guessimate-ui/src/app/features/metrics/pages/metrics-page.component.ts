@@ -5,7 +5,6 @@ import {WeeksComponent} from '../components/weeks.component';
 import {count, plural} from '../models/numbers';
 import {MetricsStore} from '../services/metrics.store';
 
-/** Who's playing now, all rounds ever played, and the new tables of each week. */
 @Component({
   selector: 'app-metrics-page',
   imports: [LogoComponent, TotalComponent, WeeksComponent],
@@ -29,7 +28,6 @@ import {MetricsStore} from '../services/metrics.store';
 
       <section class="px-4 pb-5 @3xl:px-6 @3xl:pb-7">
         <app-weeks class="mx-auto w-full max-w-xl" [weeks]="metrics?.newLobbiesPerWeek ?? null"/>
-        <!-- As high as its two lines, also before they're there -->
         <p class="mt-3 min-h-10 text-center text-sm @3xl:min-h-12 @3xl:text-base">
           @if (week(); as week) {
             <span class="block font-bricolage font-semibold">{{ week.news }}</span>
@@ -43,7 +41,6 @@ import {MetricsStore} from '../services/metrics.store';
 export class MetricsPageComponent {
   protected readonly store = inject(MetricsStore);
 
-  /** The last seven days beside the seven before. */
   protected readonly week = computed(() => {
     const [before, now] = this.store.metrics()?.newLobbiesPerWeek.slice(-2) ?? [];
     if (before === undefined || now === undefined) return null;

@@ -1,33 +1,25 @@
 import {TabletopLook} from '../services/tabletop.service';
 
-/** Something that moves on a table. It lays out the whole moment at once, and it's gone when its last movement ends. */
 export type TableAnimation = (stage: Stage) => void;
 export type Point = { x: number; y: number };
 type Box = Point & { width: number; height: number };
-/** Somewhere along a path, and the way it's heading in degrees. */
 export type Step = Point & { turn: number };
 
-/** The same width as in the drawings of the tables: under it everything is drawn smaller. */
 const PHONE = 700;
 const TEXT = 'h1, [class*="text-on-table"], [data-seat] > span';
 
-/** The table for as long as something moves on it, between its drawing and the cards. */
 export class Stage {
   readonly width: number;
   readonly height: number;
   readonly phone: boolean;
-  /** How large things are drawn. */
   readonly scale: number;
   readonly dark: boolean;
-  /** The edge of the placemats, around a card of 100 by 140. */
   readonly outline?: string;
   private readonly root = document.createElement('div');
   private readonly animations: Animation[] = [];
   private readonly onMats: Element[] = [];
-  /** Where there's something to read straight on the table. */
   private readonly texts: Box[];
 
-  /** `seat`: where it's about, such as the one a card has just landed on. */
   constructor(private readonly host: HTMLElement, look: TabletopLook, readonly seat?: HTMLElement) {
     this.outline = look.placemat?.outline;
     this.width = host.clientWidth;
@@ -59,7 +51,6 @@ export class Stage {
     return element;
   }
 
-  /** A point that can move and turn, with things hung on it. Not without a size: then Safari leaves out its opacity. */
   joint(css = '', parent?: HTMLElement) {
     return this.add(`width:1px;height:1px;transform-origin:0 0;${css}`, undefined, parent);
   }
@@ -68,7 +59,6 @@ export class Stage {
     this.animations.push(element.animate(frames, {fill: 'both', ...options}));
   }
 
-  /** Drawn on the placemat of this seat and under its card, which is 100 by 140 there. */
   onMat(body: string): SVGSVGElement {
     const mat = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     mat.setAttribute('viewBox', '-14 -14 128 168');
@@ -83,7 +73,6 @@ export class Stage {
     return this.seat?.parentElement?.querySelector('app-placemat');
   }
 
-  /** Something that lies on the table. */
   find(selector: string) {
     return this.host.closest('app-table')!.querySelector(selector);
   }
@@ -92,7 +81,6 @@ export class Stage {
     return [...this.host.closest('app-table')!.querySelectorAll('app-placemat, [data-seat], [data-pile-card], h1, app-corner, app-watchers, app-dock')].map(element => this.boxOf(element)).filter(box => box.width);
   }
 
-  /** An open spot to lie still on, this far from the cards and the text, or as far as there's room. `x`: only on this part of the width. */
   free(room: number, x: readonly [number, number] = [0.05, 0.95]): Point {
     const taken = this.taken;
     const far = (at: Point) => Math.min(at.y - 8, this.height - at.y - 8, ...taken.map(box => Math.hypot(Math.max(box.x - at.x, 0, at.x - box.x - box.width), Math.max(box.y - at.y, 0, at.y - box.y - box.height))));
@@ -107,7 +95,6 @@ export class Stage {
     return best;
   }
 
-  /** The one that gets in the way of what's to read the least. */
   clearest<T>(make: () => T, pointsOf: (made: T) => Point[], room: number): T {
     const hits = (points: Point[]) => points.filter(({x, y}) => this.texts.some(text =>
       x > text.x - room && x < text.x + text.width + room && y > text.y - room && y < text.y + text.height + room)).length;
@@ -121,17 +108,14 @@ export class Stage {
     return best;
   }
 
-  /** When everything on it has come to an end, or was taken away. */
   async over() {
     await Promise.allSettled(this.animations.map(animation => animation.finished));
     this.root.remove();
     this.onMats.forEach(mat => mat.remove());
   }
 
-  /** Takes everything away. */
   clear() {
     const cancel = () => this.animations.forEach(animation => animation.cancel());
-    // Nothing fades while nobody sees it
     if (document.hidden) return cancel();
     const fade = this.root.animate([{opacity: 1}, {opacity: 0}], {duration: 300, fill: 'forwards'});
     fade.finished.then(cancel, cancel);
@@ -148,7 +132,6 @@ export const move = (x: number, y: number, turn = 0) => `translate(${x.toFixed(1
 
 const SAMPLES = 200;
 
-/** Steps of the same length along a bend, so what follows it keeps its speed. */
 export function follow([a, b, c, d]: [Point, Point, Point, Point], count = 36): { steps: Step[]; length: number } {
   const on = (t: number, axis: 'x' | 'y') => (1 - t) ** 3 * a[axis] + 3 * (1 - t) ** 2 * t * b[axis] + 3 * (1 - t) * t * t * c[axis] + t ** 3 * d[axis];
   const points = times(SAMPLES + 1, i => ({x: on(i / SAMPLES, 'x'), y: on(i / SAMPLES, 'y')}));
@@ -161,14 +144,12 @@ export function follow([a, b, c, d]: [Point, Point, Point, Point], count = 36): 
     while (at < SAMPLES - 1 && reached[at + 1]! < length * i / count) at++;
     const [here, next] = [points[at]!, points[at + 1]!];
     const heading = Math.atan2(next.y - here.y, next.x - here.x) * 180 / Math.PI;
-    // The short way round
     turn = turn === undefined ? heading : turn + ((heading - turn + 540) % 360 + 360) % 360 - 180;
     return {...here, turn};
   });
   return {steps, length};
 }
 
-/** Along a path, from outside the table on one side to outside it on the other. */
 export function across(stage: Stage, outside: number): [Point, Point, Point, Point] {
   const {width, height} = stage;
   const [from, to] = either() ? [-outside, width + outside] : [width + outside, -outside];

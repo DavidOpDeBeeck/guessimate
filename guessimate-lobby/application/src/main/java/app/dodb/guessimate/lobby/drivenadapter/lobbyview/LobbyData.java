@@ -52,7 +52,6 @@ public record LobbyData(
 ) {
 
     public LobbyData {
-        // Lobbies saved before there was a choice have none
         trickThrows = trickThrows == null || trickThrows;
     }
 
@@ -196,9 +195,6 @@ public record LobbyData(
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
     }
 
-    /**
-     * Empty as long as nobody has chosen one.
-     */
     public Optional<String> getTabletop() {
         return Optional.ofNullable(tabletop);
     }

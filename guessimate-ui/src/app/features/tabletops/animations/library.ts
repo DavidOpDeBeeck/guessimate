@@ -1,7 +1,6 @@
 import {TabletopLook} from '../services/tabletop.service';
 import {oneOf, Stage, TableAnimation} from './stage';
 
-/** By the names the server gives them (see `tabletop.json`), fetched only when a table has them. */
 const ANIMATIONS: Record<string, () => Promise<TableAnimation>> = {
   'autumn-leaf': () => import('./autumn-leaf').then(({autumnLeaf}) => autumnLeaf),
   'balls-collide': () => import('./lone-ball').then(({ballsCollide}) => ballsCollide),
@@ -20,7 +19,6 @@ const ANIMATIONS: Record<string, () => Promise<TableAnimation>> = {
   'window-light-wide': () => import('./window-light').then(({windowLightWide}) => windowLightWide),
 };
 
-/** Nothing for a name that isn't known here, or when it can't be fetched: the others still play. */
 const load = async (name: string | null) => {
   try {
     return await ANIMATIONS[name ?? '']?.();
@@ -30,16 +28,12 @@ const load = async (name: string | null) => {
 };
 
 export type Animations = {
-  /** Now and then the next one of these. */
   ambient?: () => TableAnimation;
-  /** Yours, on a stage with your seat. */
   cardLanded?: TableAnimation;
-  /** Everyone picked the same card. */
   consensus?: TableAnimation;
   newStage: (host: HTMLElement, seat?: HTMLElement) => Stage;
 };
 
-/** Everything that moves on this table. */
 export async function animationsOf(look: TabletopLook): Promise<Animations> {
   const {ambient, cardLanded, consensus} = look.animations;
   const [now, landed, agreed] = await Promise.all([Promise.all(ambient.map(load)), load(cardLanded), load(consensus)]);
@@ -51,7 +45,6 @@ export async function animationsOf(look: TabletopLook): Promise<Animations> {
   };
 }
 
-/** One of them each time, and another than the last if there is one. */
 function shuffled(all: TableAnimation[]) {
   if (!all.length) return undefined;
   let last: TableAnimation | undefined;
