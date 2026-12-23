@@ -2,6 +2,7 @@ package app.dodb.guessimate.lobby.drivingadapter.timer;
 
 import app.dodb.guessimate.lobby.api.command.TryCompleteEstimationCommand;
 import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.smd.api.command.CommandGateway;
 import app.dodb.smd.api.metadata.Metadata;
 import app.dodb.smd.api.metadata.principal.SimplePrincipal;
@@ -35,7 +36,7 @@ class EstimationTimerProcessManagerTest {
         });
 
         new EstimationTimerProcessManager(commandGateway).on(
-            new EstimationStartedEvent(SESSION_ID_VALUE, NOW.minusSeconds(1)),
+            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(NOW.minusSeconds(1))),
             new Metadata(SimplePrincipal.create(), NOW, null)
         );
 

@@ -3,6 +3,7 @@ package app.dodb.guessimate.lobby.drivenadapter.ws;
 import app.dodb.guessimate.lobby.IntegrationTest;
 import app.dodb.guessimate.lobby.api.event.KeepAliveEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserInfo;
 import app.dodb.guessimate.lobby.drivingadapter.ws.WebSocketContextManager;
@@ -77,7 +78,7 @@ class WebSocketEventSenderIntegrationTest {
         var user = new UserInfo("new-user", USERNAME_VALUE, null, null, null, true);
 
         eventPublisher.publish(new UserConnectedEvent(SESSION_ID_VALUE, user.userId(), user.username()));
-        eventPublisher.publish(new LobbyInfoSetEvent(SESSION_ID_VALUE, null, null, ESTIMATING, List.of(user), null));
+        eventPublisher.publish(new LobbyInfoSetEvent(SESSION_ID_VALUE, null, null, ESTIMATING, List.of(user), new RoundTimer.Off()));
         eventPublisher.publish(new KeepAliveEvent(SESSION_ID_VALUE));
 
         assertThat(messageTypes(newSession)).containsExactly("LobbyInfoSetEvent", "KeepAliveEvent");

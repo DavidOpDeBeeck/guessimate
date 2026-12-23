@@ -19,6 +19,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
@@ -63,7 +64,7 @@ public class Lobby {
             TimerDuration.DISABLED,
             true,
             null,
-            null,
+            new RoundTimer.Off(),
             ESTIMATING,
             new ArrayList<>()
         ));
@@ -137,7 +138,7 @@ public class Lobby {
     public void startEstimation(Instant now) {
         clearAllEstimates();
         clearAllReactions();
-        record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().calculateExpiryTime(now).orElse(null)));
+        record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().start(now)));
     }
 
     public void tryAutoCompleteEstimation(CommandGateway commandGateway, Instant now) {
@@ -154,7 +155,7 @@ public class Lobby {
     }
 
     private void stopTimer() {
-        record(new EstimationStartedEvent(sessionId(), null));
+        record(new EstimationStartedEvent(sessionId(), new RoundTimer.Off()));
     }
 
     public void completeEstimation(CommandGateway commandGateway) {
@@ -206,7 +207,7 @@ public class Lobby {
         }
         record(new TimerDurationSetEvent(sessionId(), duration));
         if (state.getStatus() == ESTIMATING) {
-            record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().calculateExpiryTime(now).orElse(null)));
+            record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().start(now)));
         }
     }
 
@@ -290,9 +291,7 @@ public class Lobby {
                     user.userId().equals(currentUserId)
                 ))
                 .toList(),
-            state.getTimerExpiresAt()
-                .map(Instant::toString)
-                .orElse(null)
+            state.getTimer()
         );
     }
 

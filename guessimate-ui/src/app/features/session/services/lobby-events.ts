@@ -24,7 +24,7 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'ReactionClearedEvent':
       return withUser(lobby, event.userId, {reaction: null});
     case 'EstimationStartedEvent':
-      return {...lobby, status: 'ESTIMATING', timerExpiresAt: event.timerExpiresAt};
+      return {...lobby, status: 'ESTIMATING', timer: event.timer};
     case 'EstimationCompletedEvent':
       return {...lobby, status: 'ESTIMATION_COMPLETED', previousEstimationId: event.estimationId};
     case 'DeckSetEvent':

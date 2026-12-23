@@ -15,7 +15,6 @@ import app.dodb.guessimate.lobby.port.LobbyQueryRepository;
 import app.dodb.guessimate.lobby.port.LobbyRepository;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -59,7 +58,7 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
                         user.getUserId().equals(query.userId())
                     ))
                     .toList(),
-                view.getTimerExpiresAt().map(Instant::toString).orElse(null)
+                view.getTimer()
             ));
     }
 
@@ -80,8 +79,7 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
             view.getPreviousEstimationId()
                 .map(EstimationId::new)
                 .orElse(null),
-            view.getTimerExpiresAt()
-                .orElse(null),
+            view.getTimer(),
             view.getStatus(),
             view.getUsers().stream()
                 .map(user -> new User(

@@ -14,6 +14,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
@@ -29,7 +30,6 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.JdbcTypeCode;
 
 import java.io.Serializable;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -152,8 +152,10 @@ public class LobbyView implements Serializable {
         return data.getPreviousEstimationId();
     }
 
-    public Optional<Instant> getTimerExpiresAt() {
-        return data.getTimerExpiresAt();
+    public RoundTimer getTimer() {
+        return data.getTimerExpiresAt()
+            .<RoundTimer>map(RoundTimer.Running::new)
+            .orElseGet(RoundTimer.Off::new);
     }
 
     public LobbyStatus getStatus() {

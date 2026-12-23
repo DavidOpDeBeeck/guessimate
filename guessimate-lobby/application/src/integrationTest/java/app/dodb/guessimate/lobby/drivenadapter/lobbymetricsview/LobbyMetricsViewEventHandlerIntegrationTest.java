@@ -10,6 +10,7 @@ import app.dodb.guessimate.lobby.api.event.EstimationCompletedEvent;
 import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyCreatedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
@@ -100,7 +101,7 @@ class LobbyMetricsViewEventHandlerIntegrationTest {
     void onEstimationStartedEvent_setsStatusToEstimating() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
 
-        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, Instant.now().plusSeconds(30)));
+        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(Instant.now().plusSeconds(30))));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 
@@ -111,9 +112,9 @@ class LobbyMetricsViewEventHandlerIntegrationTest {
     @Test
     void onEstimationStartedEvent_whenTimerStopped_staysEstimating() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, Instant.now()));
+        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(Instant.now())));
 
-        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, null));
+        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 
@@ -140,9 +141,9 @@ class LobbyMetricsViewEventHandlerIntegrationTest {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
 
         eventBus.publish(new EstimationCompletedEvent(SESSION_ID_VALUE, "estimation-1", List.of("1")));
-        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, null));
+        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
         eventBus.publish(new EstimationCompletedEvent(SESSION_ID_VALUE, "estimation-2", List.of("2")));
-        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, null));
+        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
         eventBus.publish(new EstimationCompletedEvent(SESSION_ID_VALUE, "estimation-3", List.of("3")));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
