@@ -2,3 +2,6 @@ spring:
   datasource:
     url: jdbc:tc:postgresql:17-alpine:///guessimate
     driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+
+guessimate:
+  sign-of-life: "* * * * * *"

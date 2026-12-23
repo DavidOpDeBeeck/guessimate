@@ -106,6 +106,7 @@ saving still fails after an event was sent, browsers show it until they reconnec
 command before it records anything.
 
 Every 15 seconds the server removes who is no longer connected, and tells the rest that it's still there.
+`guessimate.sign-of-life` changes how often. A lobby that can't be checked is logged, and doesn't stop the others.
 
 ## Adding something to the lobby
 
