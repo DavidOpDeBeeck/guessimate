@@ -2,49 +2,49 @@ package app.dodb.guessimate.lobby.usecase;
 
 import app.dodb.guessimate.lobby.api.command.CheckLobbyActivityCommand;
 import app.dodb.guessimate.lobby.api.event.KeepAliveEvent;
-import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
-import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
 import app.dodb.guessimate.lobby.domain.UserId;
 import app.dodb.guessimate.lobby.usecase.stubs.UserConnectivityCheckerStub;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
-import static org.assertj.core.api.Assertions.assertThat;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_LEFT;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.SERVER;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION;
 
 @UseCaseTest
-class CheckLobbyActivityCommandHandlerTest extends CommandHandlerTestBase {
+class CheckLobbyActivityCommandHandlerTest {
 
     @Inject
-    private UserConnectivityCheckerStub userConnectivityPort;
+    private LobbyFixture fixture;
+    @Inject
+    private UserConnectivityCheckerStub connectivity;
 
     @Test
-    void disconnectsInactiveUsers() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
-        );
+    void checkLobbyActivityCommand_someoneIsGone_disconnectsThem() {
+        connectivity.setConnected(new UserId(BEN.userId()), true);
 
-        smd.send(new CheckLobbyActivityCommand(SESSION_ID_VALUE));
-
-        assertThat(smd.getEvents())
-            .containsExactly(
-                new UserDisconnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE),
-                new KeepAliveEvent(SESSION_ID_VALUE));
+        fixture.given(ANNA_JOINED, BEN_JOINED)
+            .when(SERVER, new CheckLobbyActivityCommand(SESSION))
+            .expectEvents(ANNA_LEFT, new KeepAliveEvent(SESSION));
     }
 
     @Test
-    void keepsActiveUsers_andSendsKeepAlive() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
-        );
-        userConnectivityPort.setConnected(new UserId(USER_ID_VALUE), true);
+    void checkLobbyActivityCommand_everyoneIsThere_onlySaysTheServerIsToo() {
+        connectivity.setConnected(new UserId(ANNA.userId()), true);
 
-        smd.send(new CheckLobbyActivityCommand(SESSION_ID_VALUE));
+        fixture.given(ANNA_JOINED)
+            .when(SERVER, new CheckLobbyActivityCommand(SESSION))
+            .expectEvents(new KeepAliveEvent(SESSION));
+    }
 
-        assertThat(smd.getEvents())
-            .containsExactly(new KeepAliveEvent(SESSION_ID_VALUE));
+    @Test
+    void checkLobbyActivityCommand_emptyLobby_isIgnored() {
+        fixture.given()
+            .when(SERVER, new CheckLobbyActivityCommand(SESSION))
+            .expectNoEvents();
     }
 }

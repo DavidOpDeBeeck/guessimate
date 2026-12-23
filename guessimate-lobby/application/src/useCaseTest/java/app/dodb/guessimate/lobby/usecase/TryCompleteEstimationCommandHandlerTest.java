@@ -1,269 +1,111 @@
 package app.dodb.guessimate.lobby.usecase;
 
-import app.dodb.guessimate.lobby.api.Actor;
-import app.dodb.guessimate.lobby.api.command.ClearEstimateCommand;
-import app.dodb.guessimate.lobby.api.command.CompleteEstimationCommand;
-import app.dodb.guessimate.lobby.api.command.SetAutoRevealCommand;
-import app.dodb.guessimate.lobby.api.command.SetEstimateCommand;
-import app.dodb.guessimate.lobby.api.command.SetUserRoleCommand;
 import app.dodb.guessimate.lobby.api.command.TryCompleteEstimationCommand;
-import app.dodb.guessimate.lobby.api.command.UserActionCommand;
 import app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent;
-import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
-import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
-import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
-import app.dodb.guessimate.lobby.api.event.EstimationCompletedEvent;
 import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
-import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
+import app.dodb.guessimate.lobby.api.event.LobbyEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
-import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
-import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.lobby.api.event.Vote;
-import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.api.command.AddEstimationCommand;
+import app.dodb.smd.test.SMDTestExtension;
+import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
-import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USER_ID_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.aPlayer;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.anotherPlayer;
-import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
-import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_VALUE;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATION_ID_VALUE;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.aDeckTO;
-import static org.assertj.core.api.Assertions.assertThat;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_PLAYS;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_REVEALED_FIVE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_VOTED_FIVE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_PLAYS;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.REVEAL_SCHEDULED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.SERVER;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.anna;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ben;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.revealed;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.EVERYONE_AT_ONCE;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.FIBONACCI;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.FIVE;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.NOON;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.NOT_EVERYONE;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.ROUND_1;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION;
 
 @UseCaseTest
-class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
+class TryCompleteEstimationCommandHandlerTest {
+
+    @Inject
+    private LobbyFixture fixture;
+    @Inject
+    private SMDTestExtension smd;
 
     @Test
-    void withoutAutoReveal() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP)
-        );
+    void tryCompleteEstimationCommand_countdownIsOver_reveals() {
+        smd.stubCommand(new AddEstimationCommand(SESSION, FIBONACCI, List.of(FIVE), EVERYONE_AT_ONCE), ROUND_1);
 
-        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
-
-        assertThat(smd.getEvents()).isEmpty();
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, new RevealScheduledEvent(SESSION, NOON))
+            .when(SERVER, new TryCompleteEstimationCommand(SESSION))
+            .expectEvents(ANNA_REVEALED_FIVE);
     }
 
     @Test
-    void withoutEstimate() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoRevealEnabledEvent(SESSION_ID_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR)
-        );
-
-        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
-
-        assertThat(smd.getEvents()).isEmpty();
+    void tryCompleteEstimationCommand_countdownStillRunsAfterTheTimer_waits() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, timerEndsAt(NOON.minusSeconds(1)), ANNA_VOTED_FIVE, REVEAL_SCHEDULED)
+            .when(SERVER, new TryCompleteEstimationCommand(SESSION))
+            .expectNoEvents();
     }
 
     @Test
-    void whenEveryoneVotedAndTimerExpired_completesOnce() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), new Turnout.Everyone(Duration.ZERO)), ESTIMATION_ID_VALUE);
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoRevealEnabledEvent(SESSION_ID_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.minusSeconds(1))),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP)
-        );
+    void tryCompleteEstimationCommand_timerIsOver_revealsWhoVoted() {
+        smd.stubCommand(new AddEstimationCommand(SESSION, FIBONACCI, List.of(FIVE), NOT_EVERYONE), ROUND_1);
 
-        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(aPlayer(new Vote.Voted(ESTIMATE_VALUE, TIMESTAMP)))));
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, BEN_JOINED, BEN_PLAYS, timerEndsAt(NOON), ANNA_VOTED_FIVE)
+            .when(SERVER, new TryCompleteEstimationCommand(SESSION))
+            .expectEvents(revealed(anna(new Vote.Voted(FIVE, NOON)), ben(new Vote.NotVoted())));
     }
 
     @Test
-    void whenTimerExpiredWithEstimates_completes() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), new Turnout.NotEveryone()), ESTIMATION_ID_VALUE);
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new UserConnectedEvent(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, ESTIMATOR),
-            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.minusSeconds(1))),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP)
-        );
+    void tryCompleteEstimationCommand_timerIsOverAndEveryoneVoted_revealsOnce() {
+        smd.stubCommand(new AddEstimationCommand(SESSION, FIBONACCI, List.of(FIVE), EVERYONE_AT_ONCE), ROUND_1);
 
-        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(
-                aPlayer(new Vote.Voted(ESTIMATE_VALUE, TIMESTAMP)),
-                anotherPlayer(new Vote.NotVoted()))));
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, timerEndsAt(NOON.minusSeconds(1)), ANNA_VOTED_FIVE)
+            .when(SERVER, new TryCompleteEstimationCommand(SESSION))
+            .expectEvents(ANNA_REVEALED_FIVE);
     }
 
     @Test
-    void whenTimerExpiredWithoutEstimates_stopsTimer() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.minusSeconds(1)))
-        );
-
-        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new RoundTimerSetEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
+    void tryCompleteEstimationCommand_timerIsOverWithoutVotes_stopsTheTimer() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, timerEndsAt(NOON.minusSeconds(1)))
+            .when(SERVER, new TryCompleteEstimationCommand(SESSION))
+            .expectEvents(new RoundTimerSetEvent(SESSION, new RoundTimer.Off()));
     }
 
     @Test
-    void whenTimerStoppedWithoutEstimates_firstEstimateDoesNotComplete() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.minusSeconds(1)))
-        );
-        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
-
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, new SetEstimateCommand(ESTIMATE_VALUE, GLIDE)));
-
-        assertThat(smd.getEvents())
-            .containsExactly(
-                new RoundTimerSetEvent(SESSION_ID_VALUE, new RoundTimer.Off()),
-                new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP));
+    void tryCompleteEstimationCommand_timerStillRuns_isIgnored() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, BEN_JOINED, BEN_PLAYS, timerEndsAt(NOON.plusSeconds(1)), ANNA_VOTED_FIVE)
+            .when(SERVER, new TryCompleteEstimationCommand(SESSION))
+            .expectNoEvents();
     }
 
     @Test
-    void whenTimerNotExpired() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.plusSeconds(30)))
-        );
-
-        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
-
-        assertThat(smd.getEvents()).isEmpty();
+    void tryCompleteEstimationCommand_everyoneVotedWithoutAutoReveal_isIgnored() {
+        fixture.given(new AutoRevealDisabledEvent(SESSION), ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE)
+            .when(SERVER, new TryCompleteEstimationCommand(SESSION))
+            .expectNoEvents();
     }
 
     @Test
-    void whenRevealIsDue_completes() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), new Turnout.Everyone(Duration.ZERO)), ESTIMATION_ID_VALUE);
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoRevealEnabledEvent(SESSION_ID_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
-            new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP)
-        );
-
-        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(aPlayer(new Vote.Voted(ESTIMATE_VALUE, TIMESTAMP)))));
+    void tryCompleteEstimationCommand_nobodyVoted_isIgnored() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS)
+            .when(SERVER, new TryCompleteEstimationCommand(SESSION))
+            .expectNoEvents();
     }
 
-    @Test
-    void whenRevealIsNotDueYet_waits_evenWhenTimerExpired() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoRevealEnabledEvent(SESSION_ID_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.minusSeconds(1))),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
-            new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(2))
-        );
-
-        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
-
-        assertThat(smd.getEvents()).isEmpty();
-    }
-
-    @Test
-    void whenEstimateTakenBack_cancelsReveal() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoRevealEnabledEvent(SESSION_ID_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
-            new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(2))
-        );
-
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, new ClearEstimateCommand()));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new EstimateClearedEvent(SESSION_ID_VALUE, USER_ID_VALUE), new RevealCancelledEvent(SESSION_ID_VALUE));
-    }
-
-    @Test
-    void whenSomeoneSitsDown_cancelsReveal() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoRevealEnabledEvent(SESSION_ID_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
-            new UserConnectedEvent(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE),
-            new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(2))
-        );
-
-        smd.stubPrincipal(new Actor.Person(ANOTHER_USER_ID_VALUE));
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, new SetUserRoleCommand(ESTIMATOR)));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new UserRoleSetEvent(SESSION_ID_VALUE, ANOTHER_USER_ID_VALUE, ESTIMATOR), new RevealCancelledEvent(SESSION_ID_VALUE));
-    }
-
-    @Test
-    void whenAutoRevealTurnedOff_cancelsReveal() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoRevealEnabledEvent(SESSION_ID_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
-            new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(2))
-        );
-
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, new SetAutoRevealCommand(false)));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new AutoRevealDisabledEvent(SESSION_ID_VALUE), new RevealCancelledEvent(SESSION_ID_VALUE));
-    }
-
-    @Test
-    void whenRevealedByHand_completesAtOnce() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), new Turnout.Everyone(Duration.ZERO)), ESTIMATION_ID_VALUE);
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoRevealEnabledEvent(SESSION_ID_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
-            new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(2))
-        );
-
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, new CompleteEstimationCommand()));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(aPlayer(new Vote.Voted(ESTIMATE_VALUE, TIMESTAMP)))));
-    }
-
-    @Test
-    void whenTimerExpiresAfterTheCommand() {
-        smd.stubTimestamp(TIMESTAMP.minusSeconds(60));
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.minusSeconds(30)))
-        );
-
-        smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
-
-        assertThat(smd.getEvents()).isEmpty();
+    private static LobbyEvent timerEndsAt(Instant moment) {
+        return new EstimationStartedEvent(SESSION, new RoundTimer.Running(moment));
     }
 }

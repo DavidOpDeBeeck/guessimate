@@ -1,91 +1,61 @@
 package app.dodb.guessimate.lobby.usecase;
 
 import app.dodb.guessimate.lobby.api.command.StartEstimationCommand;
-import app.dodb.guessimate.lobby.api.command.UserActionCommand;
-import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
-import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
-import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
 import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
-import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
-import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
-import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
+import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_LIKED_IT;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_PLAYS;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_REVEALED_FIVE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_TOOK_THE_CARD_BACK;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_VOTED_FIVE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_PLAYS;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.REVEAL_SCHEDULED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ROUND_STARTED;
 import static app.dodb.guessimate.lobby.api.event.TimerDuration.THIRTY_SECONDS;
-import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
-import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_VALUE;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
-import static org.assertj.core.api.Assertions.assertThat;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.NOON;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION;
 
 @UseCaseTest
-class StartEstimationCommandHandlerTest extends CommandHandlerTestBase {
+class StartEstimationCommandHandlerTest {
+
+    @Inject
+    private LobbyFixture fixture;
 
     @Test
-    void startsEstimation() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
-        );
-
-        send(new StartEstimationCommand());
-
-        assertThat(smd.getEvents())
-            .hasSize(1)
-            .first()
-            .isInstanceOf(EstimationStartedEvent.class);
+    void startEstimationCommand_beforeTheReveal_startsOver() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, BEN_JOINED, BEN_PLAYS, ANNA_VOTED_FIVE)
+            .when(BEN, new StartEstimationCommand())
+            .expectEvents(ANNA_TOOK_THE_CARD_BACK, ROUND_STARTED);
     }
 
     @Test
-    void afterEstimationAlreadyStarted() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off())
-        );
-
-        send(new StartEstimationCommand());
-
-        assertThat(smd.getEvents())
-            .containsExactly(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
+    void startEstimationCommand_afterTheReveal_takesTheReactionsAway() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, ANNA_REVEALED_FIVE, ANNA_LIKED_IT)
+            .when(ANNA, new StartEstimationCommand())
+            .expectEvents(new ReactionClearedEvent(SESSION, ANNA.userId()), ROUND_STARTED);
     }
 
     @Test
-    void afterTimerStoppedWithoutEstimates_startsTimerAgain() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new TimerDurationSetEvent(SESSION_ID_VALUE, THIRTY_SECONDS),
-            new RoundTimerSetEvent(SESSION_ID_VALUE, new RoundTimer.Off())
-        );
-
-        send(new StartEstimationCommand());
-
-        assertThat(smd.getEvents())
-            .containsExactly(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(TIMESTAMP.plusSeconds(30))));
+    void startEstimationCommand_duringTheCountdown_startsWithoutIt() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, REVEAL_SCHEDULED)
+            .when(ANNA, new StartEstimationCommand())
+            .expectEvents(ANNA_TOOK_THE_CARD_BACK, ROUND_STARTED);
     }
 
     @Test
-    void duringTheCountdown_startsWithoutIt() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoRevealEnabledEvent(SESSION_ID_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
-            new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(1))
-        );
-
-        send(new StartEstimationCommand());
-
-        assertThat(smd.getEvents()).containsExactly(
-            new EstimateClearedEvent(SESSION_ID_VALUE, USER_ID_VALUE),
-            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
-    }
-
-    private void send(StartEstimationCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
+    void startEstimationCommand_withATimerDuration_startsTheTimer() {
+        fixture.given(ANNA_JOINED, new TimerDurationSetEvent(SESSION, THIRTY_SECONDS), new RoundTimerSetEvent(SESSION, new RoundTimer.Off()))
+            .when(ANNA, new StartEstimationCommand())
+            .expectEvents(new EstimationStartedEvent(SESSION, new RoundTimer.Running(NOON.plusSeconds(30))));
     }
 }

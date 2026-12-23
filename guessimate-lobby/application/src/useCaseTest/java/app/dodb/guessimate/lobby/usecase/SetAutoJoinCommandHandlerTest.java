@@ -1,60 +1,39 @@
 package app.dodb.guessimate.lobby.usecase;
 
 import app.dodb.guessimate.lobby.api.command.SetAutoJoinCommand;
-import app.dodb.guessimate.lobby.api.command.UserActionCommand;
 import app.dodb.guessimate.lobby.api.event.AutoJoin;
 import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
-import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
+import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
-import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
-import static org.assertj.core.api.Assertions.assertThat;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_JOINED;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION;
 
 @UseCaseTest
-class SetAutoJoinCommandHandlerTest extends CommandHandlerTestBase {
+class SetAutoJoinCommandHandlerTest {
+
+    @Inject
+    private LobbyFixture fixture;
 
     @Test
-    void setsAutoJoin() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
-        );
-
-        send(new SetAutoJoinCommand(AutoJoin.ESTIMATOR));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.ESTIMATOR));
+    void setAutoJoinCommand_changesIt() {
+        fixture.given(ANNA_JOINED)
+            .when(ANNA, new SetAutoJoinCommand(AutoJoin.ESTIMATOR))
+            .expectEvents(new AutoJoinUpdatedEvent(SESSION, AutoJoin.ESTIMATOR));
     }
 
     @Test
-    void whenSameAutoJoin() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.ESTIMATOR)
-        );
-
-        send(new SetAutoJoinCommand(AutoJoin.ESTIMATOR));
-
-        assertThat(smd.getEvents()).isEmpty();
+    void setAutoJoinCommand_disabled_turnsItOff() {
+        fixture.given(ANNA_JOINED, new AutoJoinUpdatedEvent(SESSION, AutoJoin.ESTIMATOR))
+            .when(ANNA, new SetAutoJoinCommand(AutoJoin.DISABLED))
+            .expectEvents(new AutoJoinUpdatedEvent(SESSION, AutoJoin.DISABLED));
     }
 
     @Test
-    void toNull() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.ESTIMATOR)
-        );
-
-        send(new SetAutoJoinCommand(AutoJoin.DISABLED));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.DISABLED));
-    }
-
-    private void send(SetAutoJoinCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
+    void setAutoJoinCommand_same_isIgnored() {
+        fixture.given(ANNA_JOINED, new AutoJoinUpdatedEvent(SESSION, AutoJoin.ESTIMATOR))
+            .when(ANNA, new SetAutoJoinCommand(AutoJoin.ESTIMATOR))
+            .expectNoEvents();
     }
 }
