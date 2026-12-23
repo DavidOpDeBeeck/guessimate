@@ -1,3 +1,5 @@
+-- The browsers that were connected are gone once the server starts again. Who is still listed only waits to be signed off,
+-- so their seat, vote and reaction don't matter any more.
 UPDATE lobby_view
 SET data = jsonb_build_object(
     'configuration', jsonb_build_object(
