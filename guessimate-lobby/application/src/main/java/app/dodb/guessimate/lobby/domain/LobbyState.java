@@ -72,7 +72,7 @@ public class LobbyState {
     }
 
     void apply(UserConnectedEvent event) {
-        users.add(new User(new UserId(event.userId()), event.username()));
+        users.add(new User(new UserId(event.userId()), new Username(event.username())));
     }
 
     void apply(UserDisconnectedEvent event) {
@@ -92,7 +92,7 @@ public class LobbyState {
 
     void apply(UsernameSetEvent event) {
         var user = findUserBy(new UserId(event.userId()));
-        user.setUsername(event.username());
+        user.setUsername(new Username(event.username()));
     }
 
     void apply(EstimateSetEvent event) {

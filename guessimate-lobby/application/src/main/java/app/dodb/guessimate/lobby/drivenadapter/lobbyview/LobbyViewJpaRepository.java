@@ -11,6 +11,7 @@ import app.dodb.guessimate.lobby.domain.LobbyState;
 import app.dodb.guessimate.lobby.domain.SessionId;
 import app.dodb.guessimate.lobby.domain.User;
 import app.dodb.guessimate.lobby.domain.UserId;
+import app.dodb.guessimate.lobby.domain.Username;
 import app.dodb.guessimate.lobby.port.LobbyQueryRepository;
 import app.dodb.guessimate.lobby.port.LobbyRepository;
 import org.springframework.stereotype.Component;
@@ -84,7 +85,7 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
             view.getUsers().stream()
                 .map(user -> new User(
                     new UserId(user.getUserId()),
-                    user.getUsername(),
+                    new Username(user.getUsername()),
                     user.getEstimate().orElse(null),
                     user.getReaction().orElse(null),
                     user.getRole().orElse(null)

@@ -71,8 +71,8 @@ public class Lobby {
         record(new LobbyCreatedEvent(sessionId.value()));
     }
 
-    public void connect(UserId userId, String username) {
-        record(new UserConnectedEvent(sessionId(), userId.value(), username));
+    public void connect(UserId userId, Username username) {
+        record(new UserConnectedEvent(sessionId(), userId.value(), username.value()));
         state.getAutoJoinRole().ifPresent(userRole -> setUserRole(userId, userRole));
     }
 
@@ -100,12 +100,12 @@ public class Lobby {
         }
     }
 
-    public void setUserName(UserId userId, String username) {
+    public void setUserName(UserId userId, Username username) {
         var user = state.findUserBy(userId);
         if (user.hasUsername(username)) {
             return;
         }
-        record(new UsernameSetEvent(sessionId(), userId.value(), username));
+        record(new UsernameSetEvent(sessionId(), userId.value(), username.value()));
     }
 
     public void setEstimate(UserId userId, String estimate) {
@@ -284,7 +284,7 @@ public class Lobby {
             state.getUsers().stream()
                 .map(user -> new UserInfo(
                     user.userId().value(),
-                    user.username(),
+                    user.username().value(),
                     user.estimate().orElse(null),
                     user.reaction().orElse(null),
                     user.role().orElse(null),
