@@ -18,7 +18,6 @@ import {
 } from '../models/session.model';
 import {applyEvent, withUser} from './lobby-events';
 
-/** Fetching the session, choosing how you join, getting in, in the lobby, and out of it because the connection dropped. */
 type Phase = 'loading' | 'choosing' | 'joining' | 'in' | 'out';
 
 @Injectable()
@@ -32,20 +31,13 @@ export class SessionStore {
   readonly estimations = signal<Estimation[]>([]);
 
   private readonly phase = signal<Phase>('loading');
-  /** The session exists and its history is in. */
   readonly ready = computed(() => this.phase() !== 'loading');
-  /** You've said who you are, and you're in the lobby. */
   readonly joined = computed(() => this.phase() === 'in' || this.phase() === 'out');
-  /** You were in the lobby and the connection dropped. */
   readonly disconnected = computed(() => this.phase() === 'out');
-  /** You've chosen, and the server hasn't let you in yet. */
   readonly joining = computed(() => this.phase() === 'joining');
-  /** The last time you chose, there was no connection. */
   readonly joinFailed = signal(false);
-  /** The server can't be reached, so whether the session exists isn't known. */
   readonly unreachable = signal(false);
 
-  /** The tries to get the session, or to get back into the lobby. */
   readonly retry = new Retry(() => this.ready() ? this.connect() : this.load());
 
   private readonly connection = new WebSocketConnection<SessionWebSocketCommands, SessionWebSocketEvents>({
@@ -88,7 +80,6 @@ export class SessionStore {
     this.load();
   }
 
-  /** Only now do the others see you. Without a name the server picks an animal. */
   join(username: string, role: UserRole): void {
     if (this.phase() !== 'choosing') return;
     this.chosen = {username: username.trim(), role};
@@ -182,7 +173,6 @@ export class SessionStore {
     return this.http.get<Estimation[]>(`/api/sessions/${encodeURIComponent(this.sessionId)}/estimations`);
   }
 
-  /** With the name you have now, which may not be the one you joined with. */
   private connect(): void {
     const username = this.lobby()?.users.find(user => user.self)?.username || this.chosen.username;
     const query = username ? `?${new URLSearchParams({username})}` : '';
@@ -196,7 +186,6 @@ export class SessionStore {
     } else {
       this.lobby.update(lobby => lobby && applyEvent(lobby, event));
     }
-    // The lobby may also come with a round that ended before you were in it
     if (event.type === 'LobbyInfoSetEvent' || event.type === 'EstimationCompletedEvent') {
       this.historyChanged.next();
     }
@@ -205,7 +194,6 @@ export class SessionStore {
   private enter(lobby: LobbyInfo): void {
     const self = lobby.users.find(user => user.self);
     if (this.phase() === 'joining' && self) {
-      // The table may have given you a role by itself, but what you chose wins
       lobby = withUser(lobby, self.userId, {role: this.chosen.role});
       this.setUserRole(this.chosen.role);
     }
@@ -222,7 +210,6 @@ export class SessionStore {
       return;
     }
     this.phase.set('out');
-    // It has been gone for a while already, such as after the laptop slept: no countdown before the first try
     if (phase === 'in' && silent) {
       this.retry.now();
     } else {
@@ -230,7 +217,6 @@ export class SessionStore {
     }
   }
 
-  /** Back online, or back on this tab, maybe after the laptop slept. */
   private back(): void {
     if (this.disconnected() || this.unreachable()) {
       this.retry.soon();

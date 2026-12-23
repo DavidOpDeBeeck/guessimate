@@ -4,7 +4,6 @@ import {PRIMARY} from '../../../shared/ui/looks';
 import {LONGEST_WAIT} from '../../../websocket/services/retry';
 import {SessionStore} from '../services/session.store';
 
-/** Lost connection, counting down to the next try in cards. Covers the table and whatever screen is open. */
 @Component({
   selector: 'app-offline',
   imports: [CardBackDirective],
@@ -19,7 +18,6 @@ import {SessionStore} from '../services/session.store';
     :host { animation: over .25s ease-out; }
     @keyframes over { from { opacity: 0; } }
 
-    /* A second, a card */
     .off { animation: off .5s cubic-bezier(.4,0,.9,.6) forwards; }
     @keyframes off { 30% { opacity: 1; } to { transform: translate(150px, -30px) rotate(32deg); opacity: 0; } }
     .turning { animation: turning .7s ease-in-out infinite; }
@@ -53,7 +51,6 @@ import {SessionStore} from '../services/session.store';
         </div>
       </div>
       <div class="shrink-0 pt-2 pb-5 @xl:pb-8">
-        <!-- Not disabled for real, or the keyboard would lose its place -->
         <button type="button" (click)="reconnect()" [attr.aria-disabled]="retry.asked()" [class]="primary + ' h-12 w-full text-base ' + (retry.asked() ? waiting : '')">Reconnect</button>
       </div>
     </div>
@@ -64,9 +61,7 @@ export class OfflineComponent {
   private readonly store = inject(SessionStore);
   protected readonly retry = this.store.retry;
   protected readonly primary = PRIMARY;
-  /** A card each, the highest on top, so the one that leaves flies off over the next */
   protected readonly seconds = Array.from({length: LONGEST_WAIT}, (_, i) => i + 1);
-  /** As a disabled one looks */
   protected readonly waiting = 'cursor-not-allowed! translate-y-0! bg-stone-300! shadow-none! dark:bg-stone-700! dark:text-stone-400!';
   protected readonly title = () => this.store.joined() ? 'Lost connection' : 'No connection';
 

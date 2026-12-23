@@ -8,19 +8,15 @@
   --font-inter: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-bricolage: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
 
-  /* The card table */
   --color-coral: #ff5a3c;
   --color-coral-hover: #f2492b;
-  /* Coral as text, readable on the table */
   --color-coral-text: #d63f22;
   --color-coral-text-dark: #ff7a5f;
   --color-sunny: #ffd23f;
   --color-table: #f7f6f3;
   --color-table-dark: #121212;
-  /* A card's face at night */
   --color-paper-dark: #ecebe8;
 
-  /* What's on a screen comes in */
   --animate-page: page .28s cubic-bezier(.2, 1.1, .4, 1);
   @keyframes page {
     from {
@@ -34,7 +30,6 @@ html, body {
   @apply w-full h-full bg-table font-inter text-stone-900 dark:bg-table-dark dark:text-stone-100
 }
 
-/* It's a table, not a page of text: holding or dragging never selects anything, except what you type */
 html {
   @apply select-none;
   -webkit-touch-callout: none;

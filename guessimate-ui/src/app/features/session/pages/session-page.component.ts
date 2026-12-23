@@ -8,7 +8,6 @@ import {JoinComponent} from '../components/join.component';
 import {OfflineComponent} from '../components/offline.component';
 import {SessionStore} from '../services/session.store';
 
-/** The table is always there. History, settings, preferences and the debug log are child routes that open a screen over it. */
 @Component({
   selector: 'app-session-page',
   imports: [RouterOutlet, TableComponent, JoinComponent, OfflineComponent],
@@ -45,7 +44,6 @@ export class SessionPageComponent {
     ).subscribe(sessionId => this.store.initialize(sessionId));
   }
 
-  /** What covered the table lets it through again. */
   protected uncover({target, animationComplete}: AnimationCallbackEvent): void {
     const cover = target as HTMLElement;
     cover.inert = true;
@@ -53,7 +51,6 @@ export class SessionPageComponent {
 
     const card = cover.querySelector<HTMLElement>('[data-card]');
     const role = this.store.lobby()?.users.find(user => user.self)?.role;
-    // With a screen open the table is out of sight
     if (card && role && !this.route.snapshot.firstChild) flyToTable(card, this.page, role);
   }
 }

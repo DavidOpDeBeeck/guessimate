@@ -4,7 +4,6 @@ import {PRIMARY} from '../../../shared/ui/looks';
 import {UserRole} from '../models/session.model';
 import {SessionStore} from '../services/session.store';
 
-/** Before you sit down: your name on a label across your card, and whether you play or watch. Covers the table. */
 @Component({
   selector: 'app-join',
   imports: [CardBackDirective],
@@ -29,7 +28,6 @@ import {SessionStore} from '../services/session.store';
       <p role="alert" class="h-5 shrink-0 text-center text-sm text-stone-500 dark:text-stone-400">
         @if (store.joinFailed()) { No connection. Try again. }
       </p>
-      <!-- Only dims when getting in takes a while -->
       <div [class]="'flex shrink-0 gap-3 pt-3 pb-5 transition-opacity @xl:pb-8 ' + (store.joining() ? 'pointer-events-none opacity-50 delay-300' : '')">
         <button type="submit" [class]="primary + ' h-12 flex-1 text-base'">Take a seat</button>
         <button type="button" (click)="join('OBSERVER')" class="h-12 flex-1 cursor-pointer rounded-full border border-stone-200 bg-white text-base font-semibold transition hover:border-stone-400 active:scale-[.97] dark:border-stone-800 dark:bg-stone-900 dark:hover:border-stone-600">Just watch</button>

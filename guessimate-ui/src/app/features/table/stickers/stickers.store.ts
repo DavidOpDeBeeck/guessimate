@@ -3,21 +3,17 @@ import {Emoji} from '../../session/models/session.model';
 import {SessionStore} from '../../session/services/session.store';
 import {TableStore} from '../table.store';
 
-/** Without an answer after this long, your sticker comes back. */
 const PATIENCE = 5000;
 
-/** Who has which sticker out. Yours is on the table before the server says so, and goes back when it says no. */
 @Injectable()
 export class StickersStore {
   private readonly session = inject(SessionStore);
   private readonly table = inject(TableStore);
 
   readonly enabled = computed(() => this.table.lobby().configuration.reactionsEnabled);
-  /** Without a role the server doesn't listen. */
   readonly canReact = computed(() => this.enabled() && this.table.revealed() && !!this.table.me()?.role && !this.session.disconnected());
 
   private readonly answered = computed(() => this.table.me()?.reaction ?? null);
-  /** Which one you want out while the server hasn't answered yet, and what it last said. */
   private readonly asked = signal<{ wanted: Emoji | null; before: Emoji | null; round: string } | null>(null);
   private patience = 0;
   readonly mine = computed(() => {
@@ -52,11 +48,9 @@ export class StickersStore {
     });
   }
 
-  /** Puts this one out instead of the one you had, or takes it back. */
   tap(type: Emoji) {
     if (!this.canReact()) return;
     const wanted = this.mine() === type ? null : type;
-    // One question at a time: the same reaction again means taking it off, so the server's answer has to be in first
     if (this.asked()) this.asked.update(asked => asked && {...asked, wanted});
     else this.ask(wanted);
   }

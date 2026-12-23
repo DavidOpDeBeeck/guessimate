@@ -10,7 +10,6 @@ import {STICKER} from '../../../shared/ui/looks';
 const CARD_TILTS = [-2.5, 1.5, -1, 2, -1.5, 1, -2, 2.5];
 const STICKER_TILTS = ['-rotate-6', 'rotate-3', '-rotate-2'];
 
-/** Past rounds: each as its result card and a small hand with counts. */
 @Component({
   selector: 'app-history-page',
   imports: [CardBackDirective],
@@ -36,7 +35,6 @@ const STICKER_TILTS = ['-rotate-6', 'rotate-3', '-rotate-2'];
                 }
               </div>
             </div>
-            <!-- The time sits in the same corner of every row; insights stack under it -->
             <div class="flex min-w-16 shrink-0 flex-col items-end gap-2 @xl:w-40">
               <time [attr.datetime]="round.timestamp" class="text-xs leading-7 whitespace-nowrap text-stone-500 tabular-nums dark:text-stone-400">{{ ago(round.timestamp) }}</time>
               @for (insight of round.insights; track insight.label; let k = $index) {

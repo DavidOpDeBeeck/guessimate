@@ -1,4 +1,3 @@
-// The trail behind a flying card: short comic strokes streaming off its back, along its path.
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {STROKE} from './landing';
 
@@ -7,10 +6,8 @@ const THICK = 4;
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 
-/** Follows the card frame by frame and leaves its strokes in `layer`. Call what it returns once the card lands. */
 export function trail(card: HTMLElement, layer: HTMLElement, duration: number): () => void {
   if (prefersReducedMotion()) return () => undefined;
-  // The last ones are gone before it lands, or they'd lie on the card
   const until = performance.now() + duration - 100;
   let last: { x: number; y: number; t: number } | undefined;
   let due = 0;
@@ -28,7 +25,6 @@ export function trail(card: HTMLElement, layer: HTMLElement, duration: number): 
         due = EVERY;
         const way = {x: (now.x - last.x) / far, y: (now.y - last.y) / far};
         const width = Math.min(card.offsetWidth, card.offsetHeight);
-        // Three side by side, one after the other
         const across = (++count % 3 / 2 - 0.5) * width * 0.95 + between(-4, 4);
         const x = now.x - way.x * width * 0.45 - way.y * across;
         const y = now.y - way.y * width * 0.45 + way.x * across;
