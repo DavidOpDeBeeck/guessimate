@@ -1,15 +1,7 @@
 package app.dodb.guessimate.lobby.api.event;
 
-import com.fasterxml.jackson.annotation.JsonSubTypes;
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
-
 import static java.util.Objects.requireNonNull;
 
-@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
-@JsonSubTypes({
-    @JsonSubTypes.Type(value = Round.Voting.class, name = "VOTING"),
-    @JsonSubTypes.Type(value = Round.Revealed.class, name = "REVEALED")
-})
 public sealed interface Round {
 
     record Voting(RoundTimer timer, Countdown countdown) implements Round {

@@ -1,16 +1,7 @@
 package app.dodb.guessimate.lobby.api.event;
 
-import com.fasterxml.jackson.annotation.JsonSubTypes;
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
-
 import static java.util.Objects.requireNonNull;
 
-@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
-@JsonSubTypes({
-    @JsonSubTypes.Type(value = Seat.Undecided.class, name = "UNDECIDED"),
-    @JsonSubTypes.Type(value = Seat.Watching.class, name = "WATCHING"),
-    @JsonSubTypes.Type(value = Seat.Playing.class, name = "PLAYING")
-})
 public sealed interface Seat {
 
     record Undecided() implements Seat {

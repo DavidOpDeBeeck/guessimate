@@ -1,17 +1,9 @@
 package app.dodb.guessimate.lobby.api.event;
 
-import com.fasterxml.jackson.annotation.JsonSubTypes;
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
-
 import java.time.Instant;
 
 import static java.util.Objects.requireNonNull;
 
-@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
-@JsonSubTypes({
-    @JsonSubTypes.Type(value = Countdown.NotStarted.class, name = "NOT_STARTED"),
-    @JsonSubTypes.Type(value = Countdown.Running.class, name = "RUNNING")
-})
 public sealed interface Countdown {
 
     record NotStarted() implements Countdown {
