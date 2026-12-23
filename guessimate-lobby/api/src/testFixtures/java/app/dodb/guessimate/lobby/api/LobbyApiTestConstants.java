@@ -2,7 +2,9 @@ package app.dodb.guessimate.lobby.api;
 
 import app.dodb.guessimate.lobby.api.event.AutoJoin;
 import app.dodb.guessimate.lobby.api.event.LobbyConfiguration;
+import app.dodb.guessimate.lobby.api.event.Player;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
+import app.dodb.guessimate.lobby.api.event.Vote;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_TABLETOP_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.TABLETOP_VALUE;
@@ -22,5 +24,13 @@ public class LobbyApiTestConstants {
 
     public static LobbyConfiguration aLobbyConfiguration() {
         return new LobbyConfiguration(aDeckTO(), TABLETOP_VALUE, true, AutoJoin.DISABLED, TimerDuration.DISABLED, true, true);
+    }
+
+    public static Player aPlayer(Vote vote) {
+        return new Player(USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE, vote);
+    }
+
+    public static Player anotherPlayer(Vote vote) {
+        return new Player(ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE, vote);
     }
 }

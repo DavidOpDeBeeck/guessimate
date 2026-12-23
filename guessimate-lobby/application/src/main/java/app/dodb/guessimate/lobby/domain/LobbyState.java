@@ -14,6 +14,7 @@ import app.dodb.guessimate.lobby.api.event.KeepAliveEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyConfiguration;
 import app.dodb.guessimate.lobby.api.event.LobbyCreatedEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyEvent;
+import app.dodb.guessimate.lobby.api.event.Player;
 import app.dodb.guessimate.lobby.api.event.Reaction;
 import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
@@ -76,7 +77,10 @@ public class LobbyState {
             case EstimationStartedEvent e -> round = round.start(e.timer());
             case RevealScheduledEvent e -> round = round.withCountdown(new Countdown.Running(e.revealAt()));
             case RevealCancelledEvent _ -> round = round.withCountdown(new Countdown.NotStarted());
-            case EstimationCompletedEvent e -> round = new Round.Revealed(e.estimationId());
+            case EstimationCompletedEvent e -> {
+                round = new Round.Revealed(e.estimationId(), configuration.deck(), e.players());
+                users.replaceAll(user -> user.withSeat(user.seat().withoutVote()));
+            }
 
             case UserConnectedEvent e -> users.add(new User(new UserId(e.userId()), new Username(e.username()), e.cardBack()));
             case UserDisconnectedEvent e -> users.remove(findUserBy(new UserId(e.userId())));
@@ -84,7 +88,7 @@ public class LobbyState {
             case CardBackSetEvent e -> update(e.userId(), user -> user.withCardBack(e.cardBack()));
             case UserRoleSetEvent e -> update(e.userId(), user -> user.withSeat(Seat.of(e.role())));
             case EstimateSetEvent e -> update(e.userId(), user -> user.withSeat(user.seat().withVote(new Vote.Voted(e.estimate(), e.votedAt()))));
-            case EstimateClearedEvent e -> update(e.userId(), user -> user.withSeat(user.seat().withVote(new Vote.NotVoted())));
+            case EstimateClearedEvent e -> update(e.userId(), user -> user.withSeat(user.seat().withoutVote()));
             case ReactionSetEvent e -> update(e.userId(), user -> user.withReaction(new Reaction.Given(e.emoji())));
             case ReactionClearedEvent e -> update(e.userId(), user -> user.withReaction(new Reaction.None()));
         }
@@ -145,9 +149,13 @@ public class LobbyState {
         return Optional.of(Duration.between(votedAt.getFirst(), votedAt.getLast()));
     }
 
-    private List<Seat.Playing> players() {
+    public List<Player> players() {
         return users.stream()
-            .flatMap(user -> user.seat() instanceof Seat.Playing playing ? Stream.of(playing) : Stream.empty())
+            .flatMap(user -> user.seat() instanceof Seat.Playing(var vote) ? Stream.of(playerOf(user, vote)) : Stream.empty())
             .toList();
+    }
+
+    private static Player playerOf(User user, Vote vote) {
+        return new Player(user.userId().value(), user.username().value(), user.cardBack(), vote);
     }
 }

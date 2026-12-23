@@ -1,15 +1,13 @@
 import {computed, effect, inject, Injectable, linkedSignal, signal} from '@angular/core';
-import {rank} from '../../shared/estimation/outcome';
-import {LobbyInfo, Round, TimerDuration, Trick, UserInfo, Vote} from '../session/models/session.model';
-import {isSameVote, isVoteFor, NOT_VOTED, voteOf} from '../session/models/votes';
+import {LobbyInfo, Round, RoundPlayer, TimerDuration, Trick, Vote} from '../session/models/session.model';
+import {isSameVote, isVoteFor, NOT_VOTED} from '../session/models/votes';
 import {SessionStore} from '../session/services/session.store';
 
-export type Player = { userId: string; username: string; self: boolean; cardBack: string; vote: Vote };
-export type PileCard = { id: string; player: Player | null };
-export type Pile = { card: string; cards: PileCard[] };
+export type Player = RoundPlayer & { self: boolean };
+export type Pile = { card: string; cards: Player[] };
 
-type SeenRound = { type: 'VOTING' } | { type: 'REVEALED'; estimationId: string; seen: boolean; deck: string[]; players: Player[] };
-const VOTING: SeenRound = {type: 'VOTING'};
+type Watched = { type: 'VOTING' } | { type: 'REVEALED'; estimationId: string; seen: boolean; me: string | undefined };
+const VOTING: Watched = {type: 'VOTING'};
 
 type Question = { type: 'NONE' } | { type: 'ASKED'; vote: Vote; late: boolean };
 type Answer = 'NONE' | 'WAITING' | 'ACCEPTED' | 'REFUSED';
@@ -40,28 +38,30 @@ export class TableStore {
   readonly moving = signal(0);
   readonly revealed = computed(() => this.completed() && !this.moving());
 
-  private readonly round = linkedSignal<LobbyInfo, SeenRound>({
+  private readonly watched = linkedSignal<LobbyInfo, Watched>({
     source: this.lobby,
     computation: (lobby, previous) => {
       const {round} = lobby;
       if (round.type === 'VOTING') return VOTING;
       if (previous?.value.type === 'REVEALED' && previous.value.estimationId === round.estimationId) return previous.value;
-      const seen = previous?.source.round.type === 'VOTING' && idOfSelf(previous.source) === idOfSelf(lobby);
-      const players = playersIn(lobby);
-      return {
-        type: 'REVEALED',
-        estimationId: round.estimationId,
-        seen,
-        deck: lobby.configuration.deck.cards,
-        players: seen ? players : players.filter(hasVoted)
-      };
+      const me = idOfSelf(lobby);
+      return {type: 'REVEALED', estimationId: round.estimationId, seen: previous?.source.round.type === 'VOTING' && idOfSelf(previous.source) === me, me};
     }
   });
-  private readonly shownRound = computed<SeenRound>(() => this.revealed() ? this.round() : VOTING);
   readonly sawReveal = computed(() => {
-    const round = this.round();
-    return round.type === 'REVEALED' && round.seen;
+    const watched = this.watched();
+    return watched.type === 'REVEALED' && watched.seen;
   });
+
+  readonly inRound = computed<Player[]>(() => {
+    const lobby = this.lobby();
+    const watched = this.watched();
+    const me = watched.type === 'REVEALED' ? watched.me : idOfSelf(lobby);
+    const players = lobby.round.type === 'REVEALED' ? lobby.round.players : playersIn(lobby);
+    const nameOf = ({userId, username}: RoundPlayer) => lobby.users.find(user => user.userId === userId)?.username ?? username;
+    return players.map(player => ({...player, username: nameOf(player), self: player.userId === me}));
+  });
+  private readonly savedVote = computed<Vote>(() => this.inRound().find(player => player.self)?.vote ?? NOT_VOTED);
 
   private readonly question = signal<Question>({type: 'NONE'});
   private patience = 0;
@@ -72,11 +72,8 @@ export class TableStore {
   });
 
   readonly players = computed<Player[]>(() => {
-    const round = this.shownRound();
-    const players = round.type === 'REVEALED'
-      ? round.players.map(player => ({...player, username: this.nameOf(player)}))
-      : playersIn(this.lobby()).map(player => player.self ? {...player, vote: this.myVote()} : player);
-    return [...players.filter(player => player.self), ...players.filter(player => !player.self)];
+    const players = this.revealed() ? this.inRound() : this.inRound().map(player => player.self ? {...player, vote: this.myVote()} : player);
+    return [...players].sort((a, b) => Number(b.self) - Number(a.self));
   });
   readonly thrown = linkedSignal<Player[], Player[]>({
     source: () => this.players().filter(hasVoted),
@@ -93,8 +90,8 @@ export class TableStore {
   readonly canReveal = computed(() => this.votes() > 0 && !this.revealed() && !this.session.disconnected());
 
   readonly estimation = computed(() => {
-    const round = this.shownRound();
-    if (round.type === 'VOTING') return undefined;
+    const {round} = this.lobby();
+    if (round.type === 'VOTING' || !this.revealed()) return undefined;
     return this.session.estimations().find(estimation => estimation.estimationId === round.estimationId);
   });
 
@@ -105,24 +102,13 @@ export class TableStore {
   });
 
   readonly piles = computed<Pile[]>(() => {
-    const round = this.shownRound();
-    if (round.type === 'VOTING') return [];
-    const estimation = this.estimation();
-    const piles = new Map<string, PileCard[]>();
-    const pileOf = (card: string) => piles.get(card) ?? piles.set(card, []).get(card)!;
-    const players = this.players();
-    for (const player of [...players.filter(each => !each.self), ...players.filter(each => each.self)]) {
-      if (player.vote.type === 'VOTED') pileOf(player.vote.estimate).push({id: player.userId, player});
-    }
-    for (const {card, votes} of estimation ? rank(estimation) : []) {
-      const cards = pileOf(card);
-      const unknown = Array.from({length: Math.max(0, votes - cards.length)}, (_, i) => ({id: `${card}-${i}`, player: null}));
-      cards.unshift(...unknown);
-    }
-    const order = estimation?.estimates ?? round.deck;
-    return [...piles]
-      .map(([card, cards]) => ({card, cards}))
-      .sort((a, b) => b.cards.length - a.cards.length || order.indexOf(a.card) - order.indexOf(b.card));
+    const {round} = this.lobby();
+    if (round.type === 'VOTING' || !this.revealed()) return [];
+    const players = [...this.inRound()].sort((a, b) => Number(a.self) - Number(b.self));
+    return round.deck.cards
+      .map(card => ({card, cards: players.filter(({vote}) => isVoteFor(vote, card))}))
+      .filter(({cards}) => cards.length)
+      .sort((a, b) => b.cards.length - a.cards.length);
   });
 
   readonly timerSeconds = computed(() => SECONDS[this.lobby().configuration.timerDuration]);
@@ -177,7 +163,7 @@ export class TableStore {
   });
 
   constructor() {
-    effect(() => void this.round());
+    effect(() => void this.watched());
     effect(() => {
       if (this.answer() === 'ACCEPTED') this.settle();
     });
@@ -257,29 +243,16 @@ export class TableStore {
     this.patience = window.setTimeout(() => this.question.update(question => question.type === 'ASKED' ? {...question, late: true} : question), PATIENCE);
   }
 
-  private savedVote(): Vote {
-    const round = this.round();
-    if (round.type === 'REVEALED') return round.players.find(player => player.self)?.vote ?? NOT_VOTED;
-    const me = this.me();
-    return me ? voteOf(me) : NOT_VOTED;
-  }
-
   private wantedVote(): Vote {
     const question = this.question();
-    if (question.type === 'ASKED') return question.vote;
-    const me = this.me();
-    return me ? voteOf(me) : NOT_VOTED;
-  }
-
-  private nameOf(player: Player) {
-    return this.lobby().users.find(user => user.userId === player.userId)?.username ?? player.username;
+    return question.type === 'ASKED' ? question.vote : this.savedVote();
   }
 }
 
 const idOfSelf = (lobby: LobbyInfo) => lobby.users.find(user => user.self)?.userId;
 
-const playersIn = (lobby: LobbyInfo): Player[] => lobby.users.flatMap(({userId, username, self, cardBack, seat}: UserInfo) =>
-  seat.type === 'PLAYING' ? [{userId, username, self, cardBack, vote: seat.vote}] : []);
+const playersIn = (lobby: LobbyInfo): RoundPlayer[] => lobby.users.flatMap(({userId, username, cardBack, seat}) =>
+  seat.type === 'PLAYING' ? [{userId, username, cardBack, vote: seat.vote}] : []);
 
 export const hasVoted = (player: Player) => player.vote.type === 'VOTED';
 

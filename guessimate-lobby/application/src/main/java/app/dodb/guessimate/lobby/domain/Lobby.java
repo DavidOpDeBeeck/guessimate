@@ -196,8 +196,8 @@ public class Lobby {
         return Optional.of(new Votes(configuration().deck(), estimates, state.votingTime()));
     }
 
-    public void completeEstimation(EstimationId estimationId, Votes votes) {
-        record(new EstimationCompletedEvent(sessionId(), estimationId.value(), votes.estimates()));
+    public void completeEstimation(EstimationId estimationId) {
+        record(new EstimationCompletedEvent(sessionId(), estimationId.value(), state.players()));
     }
 
     public void setDeck(DeckTO deck) {

@@ -56,6 +56,7 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALU
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.aLobbyConfiguration;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.aPlayer;
 import static app.dodb.guessimate.lobby.api.event.Emoji.THUMBS_UP;
 import static app.dodb.guessimate.lobby.api.event.TimerDuration.THIRTY_SECONDS;
 import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
@@ -64,6 +65,7 @@ import static app.dodb.guessimate.lobby.api.event.UserRole.OBSERVER;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATION_ID_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.aDeckTO;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -163,18 +165,24 @@ class LobbyViewEventHandlerIntegrationTest {
 
     @Test
     void estimationCompleted() {
+        var players = List.of(aPlayer(new Vote.Voted(ESTIMATE_VALUE, NOW)));
+
         var actual = lobbyAfter(
+            CONNECTED,
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, NOW),
             new RevealScheduledEvent(SESSION_ID_VALUE, NOW),
-            new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE))
+            new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, players)
         );
 
-        assertThat(actual.round()).isEqualTo(new Round.Revealed(ESTIMATION_ID_VALUE));
+        assertThat(actual.round()).isEqualTo(new Round.Revealed(ESTIMATION_ID_VALUE, aDeckTO(), players));
+        assertThat(actual.users()).extracting(UserData::seat).containsExactly(new Seat.Playing(new Vote.NotVoted()));
     }
 
     @Test
     void estimationStarted_afterCompleting() {
         var actual = lobbyAfter(
-            new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE)),
+            new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of()),
             new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off())
         );
 

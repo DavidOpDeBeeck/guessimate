@@ -70,10 +70,13 @@ The same types are in the events, the domain, the database and the web app, so e
 
 | Type | Cases |
 |---|---|
-| `Round` | `Voting`, with its `RoundTimer` and `Countdown`, or `Revealed`, with the estimation it became |
+| `Round` | `Voting`, with its `RoundTimer` and `Countdown`, or `Revealed`, with the estimation it became, its deck, and its players with their votes |
 | `RoundTimer`, `Countdown` | `Off` or `NotStarted`, or `Running` until a moment |
 | `Seat` | `Undecided`, `Watching`, or `Playing` with a `Vote` |
 | `Vote`, `Reaction` | `NotVoted` or `None`, or `Voted` and `Given` with what was chosen |
+
+At a reveal the votes move from the seats to the round. So the cards stay on the table until the next round, whoever leaves,
+starts watching or picks another deck, and someone who joins sees the same as everyone else.
 
 In JSON `type` says which case it is, such as `{"type": "PLAYING", "vote": {"type": "NOT_VOTED"}}`.
 

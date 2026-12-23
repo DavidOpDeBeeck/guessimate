@@ -1,5 +1,9 @@
 package app.dodb.guessimate.lobby.api.event;
 
+import app.dodb.guessimate.session.api.deck.DeckTO;
+
+import java.util.List;
+
 import static java.util.Objects.requireNonNull;
 
 public sealed interface Round {
@@ -12,10 +16,12 @@ public sealed interface Round {
         }
     }
 
-    record Revealed(String estimationId) implements Round {
+    record Revealed(String estimationId, DeckTO deck, List<Player> players) implements Round {
 
         public Revealed {
             requireNonNull(estimationId);
+            requireNonNull(deck);
+            players = List.copyOf(players);
         }
     }
 

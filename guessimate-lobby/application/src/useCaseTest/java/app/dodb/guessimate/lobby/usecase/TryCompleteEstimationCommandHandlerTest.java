@@ -19,6 +19,7 @@ import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
+import app.dodb.guessimate.lobby.api.event.Vote;
 import app.dodb.guessimate.session.api.command.AddEstimationCommand;
 import org.junit.jupiter.api.Test;
 
@@ -31,6 +32,8 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USER_I
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.aPlayer;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.anotherPlayer;
 import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
 import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_VALUE;
@@ -82,7 +85,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
         smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE)));
+            .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(aPlayer(new Vote.Voted(ESTIMATE_VALUE, TIMESTAMP)))));
     }
 
     @Test
@@ -100,7 +103,9 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
         smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE)));
+            .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(
+                aPlayer(new Vote.Voted(ESTIMATE_VALUE, TIMESTAMP)),
+                anotherPlayer(new Vote.NotVoted()))));
     }
 
     @Test
@@ -161,7 +166,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
         smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE)));
+            .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(aPlayer(new Vote.Voted(ESTIMATE_VALUE, TIMESTAMP)))));
     }
 
     @Test
@@ -244,7 +249,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
         smd.send(new UserActionCommand<>(SESSION_ID_VALUE, new CompleteEstimationCommand()));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE)));
+            .containsExactly(new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(aPlayer(new Vote.Voted(ESTIMATE_VALUE, TIMESTAMP)))));
     }
 
     @Test

@@ -62,7 +62,9 @@ export type LobbyInfo = {
   users: UserInfo[];
 }
 
-export type Round = { type: 'VOTING'; timer: RoundTimer; countdown: Countdown } | { type: 'REVEALED'; estimationId: string };
+export type Round = { type: 'VOTING'; timer: RoundTimer; countdown: Countdown } | { type: 'REVEALED'; estimationId: string; deck: Deck; players: RoundPlayer[] };
+
+export type RoundPlayer = { userId: string; username: string; cardBack: string; vote: Vote };
 
 export type RoundTimer = { type: 'OFF' } | { type: 'RUNNING'; expiresAt: string };
 
@@ -128,7 +130,7 @@ export type CardBackSetEvent = WebsocketMessage<'CardBackSetEvent', { userId: st
 export type EstimateSetEvent = WebsocketMessage<'EstimateSetEvent', { userId: string; estimate: string; trick: Trick; }>;
 export type EstimateClearedEvent = WebsocketMessage<'EstimateClearedEvent', { userId: string; }>;
 export type EstimationStartedEvent = WebsocketMessage<'EstimationStartedEvent', { timer: RoundTimer }>;
-export type EstimationCompletedEvent = WebsocketMessage<'EstimationCompletedEvent', { estimationId: string }>;
+export type EstimationCompletedEvent = WebsocketMessage<'EstimationCompletedEvent', { estimationId: string; players: RoundPlayer[] }>;
 export type DeckSetEvent = WebsocketMessage<'DeckSetEvent', { deck: Deck }>;
 export type TabletopSetEvent = WebsocketMessage<'TabletopSetEvent', { tabletop: string }>;
 export type AutoRevealEnabledEvent = WebsocketMessage<'AutoRevealEnabledEvent', { autoReveal: boolean }>;

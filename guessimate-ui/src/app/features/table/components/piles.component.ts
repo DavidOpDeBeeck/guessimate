@@ -44,11 +44,11 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
       @for (pile of piles(); track pile.card; let p = $index) {
         <div class="flex flex-col items-center" [style.width.px]="pile.column" [style.padding-top.px]="room().top" [style.--card]="pile.width + 'px'">
           <div class="relative h-[calc(var(--card)*1.4)]" [style.width.px]="pile.fanned">
-            @for (card of pile.cards; track card.id; let i = $index) {
-              <div [attr.data-pile-card]="card.id" [class.open]="drag.held() && stickers.target() === card.id" [class.aimed]="drag.over()"
-                   [class]="'absolute bottom-0 grid h-[calc(var(--card)*1.4)] w-(--card) place-items-center rounded-[calc(var(--card)*.14)] border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.5)] font-semibold shadow-[0_4px_10px_-6px_rgba(0,0,0,.45)] dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900 ' + (card.player?.self ? 'z-[1]' : '')"
+            @for (card of pile.cards; track card.userId; let i = $index) {
+              <div [attr.data-pile-card]="card.userId" [class.open]="drag.held() && stickers.target() === card.userId" [class.aimed]="drag.over()"
+                   [class]="'absolute bottom-0 grid h-[calc(var(--card)*1.4)] w-(--card) place-items-center rounded-[calc(var(--card)*.14)] border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.5)] font-semibold shadow-[0_4px_10px_-6px_rgba(0,0,0,.45)] dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900 ' + (card.self ? 'z-[1]' : '')"
                    [style.left.px]="i * pile.width * PILE.step" [style.transform]="fan(i, pile)">
-                @if (card.player?.self) {
+                @if (card.self) {
                   <span class="you bg-coral-text text-white">You</span>
                 }
                 <span class="absolute top-[6%] left-[8%] text-[max(9px,calc(var(--card)*.12))] leading-none text-stone-400">{{ pile.card }}</span>
@@ -57,8 +57,8 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
                 }
               </div>
             }
-            @for (card of pile.cards; track card.id; let i = $index) {
-              <app-card-stickers class="absolute bottom-0 h-[calc(var(--card)*1.4)] w-(--card)" [attr.data-stickers-on]="card.id" [stickers]="stickers.on(card.id)" (tapped)="stickers.play($event)"
+            @for (card of pile.cards; track card.userId; let i = $index) {
+              <app-card-stickers class="absolute bottom-0 h-[calc(var(--card)*1.4)] w-(--card)" [attr.data-stickers-on]="card.userId" [stickers]="stickers.on(card.userId)" (tapped)="stickers.play($event)"
                                  [style.left.px]="i * pile.width * PILE.step" [style.transform]="fan(i, pile)"/>
             }
             @if (p === 0) {
@@ -109,7 +109,7 @@ export class PilesComponent {
     if (!this.field().width) return [];
     return this.piles().map((pile, i) => ({
       card: pile.card,
-      cards: pile.cards.map(card => card.id),
+      cards: pile.cards.map(card => card.userId),
       mine: this.isMine(pile),
       width: pile.width,
       insights: i ? 0 : this.insights().length,
@@ -126,11 +126,11 @@ export class PilesComponent {
   }
 
   protected isMine(pile: Pile) {
-    return pile.cards.some(card => card.player?.self);
+    return pile.cards.some(card => card.self);
   }
 
   protected names(pile: Pile) {
-    return namesOf(pile.cards.map(card => card.player));
+    return namesOf(pile.cards);
   }
 
   protected fan(index: number, pile: Pile) {

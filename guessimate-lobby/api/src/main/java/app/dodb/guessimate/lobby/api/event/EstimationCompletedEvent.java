@@ -6,11 +6,11 @@ import java.util.List;
 
 import static java.util.Objects.requireNonNull;
 
-public record EstimationCompletedEvent(@SubjectId("lobby") String sessionId, String estimationId, List<String> estimates) implements WebSocketEvent, LobbyEvent {
+public record EstimationCompletedEvent(@SubjectId("lobby") String sessionId, String estimationId, List<Player> players) implements WebSocketEvent, LobbyEvent {
 
     public EstimationCompletedEvent {
         requireNonNull(sessionId);
         requireNonNull(estimationId);
-        estimates = List.copyOf(estimates);
+        players = List.copyOf(players);
     }
 }

@@ -24,6 +24,13 @@ public sealed interface Seat {
         };
     }
 
+    default Seat withoutVote() {
+        return switch (this) {
+            case Playing _ -> new Playing(new Vote.NotVoted());
+            case Undecided _, Watching _ -> this;
+        };
+    }
+
     default Seat withVote(Vote vote) {
         return switch (this) {
             case Playing _ -> new Playing(vote);

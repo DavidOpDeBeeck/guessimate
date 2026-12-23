@@ -284,12 +284,13 @@ export class InventedServer {
   }
 
   private complete() {
-    const votes = this.lobby.users.map(voteOf).flatMap(vote => vote.type === 'VOTED' ? vote.estimate : []);
+    const players = this.lobby.users.flatMap(({userId, username, cardBack, seat}) => seat.type === 'PLAYING' ? [{userId, username, cardBack, vote: seat.vote}] : []);
+    const votes = players.flatMap(({vote}) => vote.type === 'VOTED' ? vote.estimate : []);
     if (this.lobby.round.type === 'REVEALED' || !votes.length) return;
     clearTimeout(this.timer);
     const estimation = this.estimation(votes);
     this.history = [estimation, ...this.history];
-    this.say({type: 'EstimationCompletedEvent', estimationId: estimation.estimationId});
+    this.say({type: 'EstimationCompletedEvent', estimationId: estimation.estimationId, players});
   }
 
   private rounds = 0;

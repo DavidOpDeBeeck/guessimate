@@ -131,7 +131,7 @@ class LobbyMetricsViewEventHandlerIntegrationTest {
     void onEstimationCompletedEvent_setsStatusToCompletedAndIncrementsCounter() {
         handle(new LobbyCreatedEvent(SESSION_ID_VALUE, aLobbyConfiguration()));
 
-        handle(new EstimationCompletedEvent(SESSION_ID_VALUE, "estimation-1", List.of("1", "2")));
+        handle(new EstimationCompletedEvent(SESSION_ID_VALUE, "estimation-1", List.of()));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 
@@ -144,11 +144,11 @@ class LobbyMetricsViewEventHandlerIntegrationTest {
     void onMultipleEstimationCompletedEvents_incrementsCounter() {
         handle(new LobbyCreatedEvent(SESSION_ID_VALUE, aLobbyConfiguration()));
 
-        handle(new EstimationCompletedEvent(SESSION_ID_VALUE, "estimation-1", List.of("1")));
+        handle(new EstimationCompletedEvent(SESSION_ID_VALUE, "estimation-1", List.of()));
         handle(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
-        handle(new EstimationCompletedEvent(SESSION_ID_VALUE, "estimation-2", List.of("2")));
+        handle(new EstimationCompletedEvent(SESSION_ID_VALUE, "estimation-2", List.of()));
         handle(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
-        handle(new EstimationCompletedEvent(SESSION_ID_VALUE, "estimation-3", List.of("3")));
+        handle(new EstimationCompletedEvent(SESSION_ID_VALUE, "estimation-3", List.of()));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 

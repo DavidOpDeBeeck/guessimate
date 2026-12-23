@@ -66,7 +66,8 @@ public record LobbyData(LobbyConfiguration configuration, Round round, List<User
             case EstimationStartedEvent e -> with(round.start(e.timer()));
             case RevealScheduledEvent e -> with(round.withCountdown(new Countdown.Running(e.revealAt())));
             case RevealCancelledEvent _ -> with(round.withCountdown(new Countdown.NotStarted()));
-            case EstimationCompletedEvent e -> with(new Round.Revealed(e.estimationId()));
+            case EstimationCompletedEvent e -> with(new Round.Revealed(e.estimationId(), configuration.deck(), e.players()))
+                .with(users.stream().map(user -> user.withSeat(user.seat().withoutVote())));
 
             case UserConnectedEvent e -> with(Stream.concat(users.stream(), Stream.of(new UserData(e.userId(), e.username(), e.cardBack()))));
             case UserDisconnectedEvent e -> with(users.stream().filter(user -> !user.userId().equals(e.userId())));
@@ -74,7 +75,7 @@ public record LobbyData(LobbyConfiguration configuration, Round round, List<User
             case CardBackSetEvent e -> with(e.userId(), user -> user.withCardBack(e.cardBack()));
             case UserRoleSetEvent e -> with(e.userId(), user -> user.withSeat(Seat.of(e.role())));
             case EstimateSetEvent e -> with(e.userId(), user -> user.withSeat(user.seat().withVote(new Vote.Voted(e.estimate(), e.votedAt()))));
-            case EstimateClearedEvent e -> with(e.userId(), user -> user.withSeat(user.seat().withVote(new Vote.NotVoted())));
+            case EstimateClearedEvent e -> with(e.userId(), user -> user.withSeat(user.seat().withoutVote()));
             case ReactionSetEvent e -> with(e.userId(), user -> user.withReaction(new Reaction.Given(e.emoji())));
             case ReactionClearedEvent e -> with(e.userId(), user -> user.withReaction(new Reaction.None()));
         };

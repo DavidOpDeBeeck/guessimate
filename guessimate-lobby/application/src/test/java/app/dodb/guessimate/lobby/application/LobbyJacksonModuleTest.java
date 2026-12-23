@@ -2,17 +2,20 @@ package app.dodb.guessimate.lobby.application;
 
 import app.dodb.guessimate.lobby.api.Actor;
 import app.dodb.guessimate.lobby.api.event.Countdown;
+import app.dodb.guessimate.lobby.api.event.Player;
 import app.dodb.guessimate.lobby.api.event.Reaction;
 import app.dodb.guessimate.lobby.api.event.Round;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.Seat;
 import app.dodb.guessimate.lobby.api.event.Vote;
+import app.dodb.guessimate.session.api.deck.DeckTO;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.stream.Stream;
 
 import static app.dodb.guessimate.lobby.api.event.Emoji.HEART;
@@ -41,7 +44,9 @@ class LobbyJacksonModuleTest {
             arguments(Reaction.class, new Reaction.None(), "{\"type\":\"NONE\"}"),
             arguments(Reaction.class, new Reaction.Given(HEART), "{\"type\":\"GIVEN\",\"emoji\":\"HEART\"}"),
             arguments(Round.class, Round.fresh(), "{\"type\":\"VOTING\",\"timer\":{\"type\":\"OFF\"},\"countdown\":{\"type\":\"NOT_STARTED\"}}"),
-            arguments(Round.class, new Round.Revealed("estimation"), "{\"type\":\"REVEALED\",\"estimationId\":\"estimation\"}"),
+            arguments(Round.class, new Round.Revealed("estimation", new DeckTO("Risk", List.of("L", "H")), List.of(new Player("ann", "Ann", "koi", new Vote.NotVoted()))),
+                "{\"type\":\"REVEALED\",\"estimationId\":\"estimation\",\"deck\":{\"name\":\"Risk\",\"cards\":[\"L\",\"H\"]},"
+                    + "\"players\":[{\"userId\":\"ann\",\"username\":\"Ann\",\"cardBack\":\"koi\",\"vote\":{\"type\":\"NOT_VOTED\"}}]}"),
             arguments(RoundTimer.class, new RoundTimer.Off(), "{\"type\":\"OFF\"}"),
             arguments(RoundTimer.class, new RoundTimer.Running(NOON), "{\"type\":\"RUNNING\",\"expiresAt\":\"2026-01-01T12:00:00Z\"}"),
             arguments(Seat.class, new Seat.Undecided(), "{\"type\":\"UNDECIDED\"}"),

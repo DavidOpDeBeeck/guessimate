@@ -2,7 +2,7 @@ import {afterNextRender, Component, computed, DestroyRef, effect, ElementRef, in
 import {CardBackDirective, cardBackLook} from '../../../shared/ui/card-back.directive';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {Trick, Vote} from '../../session/models/session.model';
-import {isVoteFor, voteOf} from '../../session/models/votes';
+import {isVoteFor} from '../../session/models/votes';
 import {PlacematComponent} from '../../tabletops/components/placemat.component';
 import {TabletopStore} from '../../tabletops/services/tabletop.store';
 import {BARE, fitSeats, pilesWidth, SEAT, Size, WITH_PLACEMATS} from '../fit';
@@ -131,15 +131,14 @@ export class FieldComponent {
 
     let before = new Map<string, Vote>();
     effect(() => {
-      const users = this.table.lobby().users;
+      const players = this.table.inRound();
       untracked(() => {
-        for (const user of users) {
-          const last = before.get(user.userId);
-          const vote = voteOf(user);
-          if (user.self || !last || vote.type === 'NOT_VOTED' || isVoteFor(last, vote.estimate)) continue;
-          this.flyIn(user.userId, vote.trick ?? 'GLIDE', last.type === 'VOTED');
+        for (const {userId, self, vote} of players) {
+          const last = before.get(userId);
+          if (self || !last || vote.type === 'NOT_VOTED' || isVoteFor(last, vote.estimate)) continue;
+          this.flyIn(userId, vote.trick ?? 'GLIDE', last.type === 'VOTED');
         }
-        before = new Map(users.map(user => [user.userId, voteOf(user)]));
+        before = new Map(players.map(({userId, vote}) => [userId, vote]));
       });
     });
 

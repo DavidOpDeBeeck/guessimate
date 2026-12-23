@@ -19,9 +19,9 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'CardBackSetEvent':
       return withUser(lobby, event.userId, {cardBack: event.cardBack});
     case 'EstimateSetEvent':
-      return withVote(lobby, event.userId, {type: 'VOTED', estimate: event.estimate, trick: event.trick});
+      return withVoteOf(lobby, event.userId, {type: 'VOTED', estimate: event.estimate, trick: event.trick});
     case 'EstimateClearedEvent':
-      return withVote(lobby, event.userId, NOT_VOTED);
+      return withVoteOf(lobby, event.userId, NOT_VOTED);
     case 'ReactionSetEvent':
       return withUser(lobby, event.userId, {reaction: {type: 'GIVEN', emoji: event.emoji}});
     case 'ReactionClearedEvent':
@@ -29,7 +29,11 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'EstimationStartedEvent':
       return {...lobby, round: {type: 'VOTING', timer: event.timer, countdown: lobby.round.type === 'VOTING' ? lobby.round.countdown : {type: 'NOT_STARTED'}}};
     case 'EstimationCompletedEvent':
-      return {...lobby, round: {type: 'REVEALED', estimationId: event.estimationId}};
+      return {
+        ...lobby,
+        round: {type: 'REVEALED', estimationId: event.estimationId, deck: lobby.configuration.deck, players: event.players},
+        users: lobby.users.map(user => withVote(user, NOT_VOTED))
+      };
     case 'RevealScheduledEvent':
       return withCountdown(lobby, {type: 'RUNNING', revealAt: event.revealAt});
     case 'RevealCancelledEvent':
@@ -67,10 +71,12 @@ export const withUser = (lobby: LobbyInfo, userId: string, change: Partial<UserI
   users: lobby.users.map(user => user.userId === userId ? {...user, ...change} : user)
 });
 
-const withVote = (lobby: LobbyInfo, userId: string, vote: Vote): LobbyInfo => ({
+const withVoteOf = (lobby: LobbyInfo, userId: string, vote: Vote): LobbyInfo => ({
   ...lobby,
-  users: lobby.users.map(user => user.userId === userId && user.seat.type === 'PLAYING' ? {...user, seat: {...user.seat, vote}} : user)
+  users: lobby.users.map(user => user.userId === userId ? withVote(user, vote) : user)
 });
+
+const withVote = (user: UserInfo, vote: Vote): UserInfo => user.seat.type === 'PLAYING' ? {...user, seat: {...user.seat, vote}} : user;
 
 const withCountdown = (lobby: LobbyInfo, countdown: Countdown): LobbyInfo =>
   lobby.round.type === 'VOTING' ? {...lobby, round: {...lobby.round, countdown}} : lobby;
