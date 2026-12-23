@@ -8,5 +8,4 @@
 
     <include file="01-create-lobby-view-table.xml" relativeToChangelogFile="true"/>
     <include file="02-create-lobby-metrics-view-table.xml" relativeToChangelogFile="true"/>
-    <include file="03-explicit-lobby-state.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

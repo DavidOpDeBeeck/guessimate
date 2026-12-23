@@ -12,7 +12,9 @@
             </column>
             <column name="created_at" type="timestamp"/>
             <column name="connected_user_count" type="int" defaultValueNumeric="0"/>
-            <column name="status" type="varchar"/>
+            <column name="status" type="varchar">
+                <constraints nullable="false"/>
+            </column>
             <column name="last_activity" type="timestamp"/>
             <column name="estimations_completed" type="int" defaultValueNumeric="0"/>
         </createTable>
