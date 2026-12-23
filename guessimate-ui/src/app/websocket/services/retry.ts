@@ -2,8 +2,9 @@ import {signal} from '@angular/core';
 
 const WAITS = [8, 8, 8, 15, 25];
 const SPREAD = 0.4;
-export const LONGEST_WAIT = Math.ceil(WAITS.at(-1)! * (1 + SPREAD));
+const LONGEST_WAIT = Math.ceil(WAITS.at(-1)! * (1 + SPREAD));
 const SHOWN = 700;
+const JUST_AFTER = 30;
 
 export class Retry {
 
@@ -39,7 +40,9 @@ export class Retry {
     if (!this.trying()) return this.countDown(Date.now() + wait);
     this.failures++;
     this.underway = false;
-    this.timer = window.setTimeout(() => this.countDown(Date.now() + wait), SHOWN - (Date.now() - this.startedAt));
+    const until = Date.now() + wait;
+    const seconds = Math.floor((until - Math.max(Date.now(), this.startedAt + SHOWN)) / 1000);
+    this.timer = window.setTimeout(() => this.countDown(until), wait - seconds * 1000 + JUST_AFTER);
   }
 
   stop(): void {
