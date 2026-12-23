@@ -32,6 +32,7 @@ public class GuessimateLobbyDrivingAdapterConfiguration {
     @Bean
     public ObjectMapper webSocketObjectMapper() {
         return JsonMapper.builder()
+            .findAndAddModules()
             .addMixIn(WebSocketCommand.class, WebSocketCommandMixin.class)
             .addMixIn(WebSocketEvent.class, WebSocketEventMixin.class)
             .build();
