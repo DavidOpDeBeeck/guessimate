@@ -9,7 +9,7 @@ class RoundTest {
     void reveal_byHand_showsTheCardsToEveryone(Game game, Person anna, Person ben) {
         game.given(anna.joins(), anna.takesASeat(), ben.joins(), ben.takesASeat())
             .when(anna.throwsCard("5"))
-            .expect(ben, """
+            .expectEveryone("""
                 {
                   "by": {"type": "PERSON", "userId": "anna"},
                   "event": {"type": "EstimateSetEvent", "sessionId": "<table>", "userId": "anna", "estimate": "5", "trick": "SPIN", "votedAt": "<time>"}
@@ -34,7 +34,7 @@ class RoundTest {
     void reveal_twoRounds_areBothInTheHistory(Game game, Person anna, Person ben) {
         game.given(anna.joins(), anna.takesASeat(), ben.joins(), ben.takesASeat())
             .given(anna.throwsCard("5"), ben.reveals(), ben.startsARound())
-            .given(anna.throwsCard("3"), ben.throwsCard("3"), ben.reveals())
+            .given(anna.throwsCard("3"), ben.throwsTheLastCard("3"), ben.reveals())
             .expectHistory("""
                 [
                   {
@@ -62,7 +62,7 @@ class RoundTest {
 
     @Test
     void reveal_aRound_hasItsOwnAddress(Game game, Person anna) {
-        game.given(anna.joins(), anna.takesASeat(), anna.throwsCard("0"), anna.reveals())
+        game.given(anna.joins(), anna.takesASeat(), anna.throwsTheLastCard("0"), anna.reveals())
             .expectRoundAtItsOwnAddress("""
                 {
                   "estimationId": "<id>",
@@ -83,6 +83,11 @@ class RoundTest {
             .expect(ben, """
                 {
                   "by": {"type": "PERSON", "userId": "anna"},
+                  "event": {"type": "EstimateSetEvent", "sessionId": "<table>", "userId": "anna", "estimate": "5", "trick": "SPIN", "votedAt": "<time>"}
+                }""")
+            .expect(ben, """
+                {
+                  "by": {"type": "PERSON", "userId": "anna"},
                   "event": {"type": "RevealScheduledEvent", "sessionId": "<table>", "revealAt": "<time>"}
                 }""")
             .expect(ben, """
@@ -99,7 +104,7 @@ class RoundTest {
 
     @Test
     void takeTheCardBack_duringTheCountdown_cancelsTheReveal(Game game, Person anna, Person ben) {
-        game.given(anna.joins(), anna.takesASeat(), ben.joins(), anna.throwsCard("5"))
+        game.given(anna.joins(), anna.takesASeat(), ben.joins(), anna.throwsTheLastCard("5"))
             .when(anna.takesTheCardBack())
             .expect(ben, """
                 {
@@ -123,6 +128,11 @@ class RoundTest {
                   "event": {"type": "EstimationStartedEvent", "sessionId": "<table>", "timer": {"type": "RUNNING", "expiresAt": "<time>"}}
                 }""")
             .when(anna.throwsCard("5"))
+            .expect(anna, """
+                {
+                  "by": {"type": "PERSON", "userId": "anna"},
+                  "event": {"type": "EstimateSetEvent", "sessionId": "<table>", "userId": "anna", "estimate": "5", "trick": "SPIN", "votedAt": "<time>"}
+                }""")
             .expect(anna, """
                 {
                   "by": {"type": "SERVER"},

@@ -5,7 +5,6 @@ import com.jayway.jsonpath.JsonPath;
 import java.net.http.WebSocket;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
@@ -19,6 +18,7 @@ import static java.util.concurrent.TimeUnit.SECONDS;
 class Connection implements WebSocket.Listener {
 
     static final Duration DEADLINE = ofSeconds(20);
+    private static final String SIGN_OF_LIFE = "KeepAliveEvent";
 
     private final BlockingQueue<String> inbox = new LinkedBlockingQueue<>();
     private final CompletableFuture<String> userId = new CompletableFuture<>();
@@ -39,14 +39,16 @@ class Connection implements WebSocket.Listener {
 
     String receive(String type) {
         var giveUpAt = Instant.now().plus(DEADLINE);
-        var others = new ArrayList<String>();
         while (true) {
             var message = poll(Duration.between(Instant.now(), giveUpAt))
-                .orElseThrow(() -> new AssertionError("got no " + type + ", but " + others));
-            if (typeOf(message).equals(type)) {
+                .orElseThrow(() -> new AssertionError("got no " + type));
+            var received = typeOf(message);
+            if (received.equals(type)) {
                 return message;
             }
-            others.add(typeOf(message));
+            if (!received.equals(SIGN_OF_LIFE)) {
+                throw new AssertionError("got " + received + " instead of " + type);
+            }
         }
     }
 

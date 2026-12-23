@@ -1,5 +1,6 @@
 package app.dodb.guessimate.acceptance;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -19,8 +20,7 @@ class SettingsTest {
 
         game.given(anna.joins(), ben.joins())
             .when(anna.sends(command))
-            .expect(anna, message)
-            .expect(ben, message);
+            .expectEveryone(message);
     }
 
     static Stream<Arguments> change_aSetting_isForEveryone() {
@@ -45,14 +45,24 @@ class SettingsTest {
                 {"type": "TabletopSetEvent", "sessionId": "<table>", "tabletop": "oak"}"""),
             arguments("""
                 {"type": "SetAutoJoinCommand", "autoJoin": "ESTIMATOR"}""", """
-                {"type": "AutoJoinUpdatedEvent", "sessionId": "<table>", "autoJoin": "ESTIMATOR"}"""),
-            arguments("""
-                {"type": "SetTimerDurationCommand", "timerDuration": "THIRTY_SECONDS"}""", """
-                {"type": "TimerDurationSetEvent", "sessionId": "<table>", "timerDuration": "THIRTY_SECONDS"}"""),
-            arguments("""
-                {"type": "SetTimerDurationCommand", "timerDuration": "THIRTY_SECONDS"}""", """
-                {"type": "RoundTimerSetEvent", "sessionId": "<table>", "timer": {"type": "RUNNING", "expiresAt": "<time>"}}""")
+                {"type": "AutoJoinUpdatedEvent", "sessionId": "<table>", "autoJoin": "ESTIMATOR"}""")
         );
+    }
+
+    @Test
+    void changeTheTimer_duringARound_startsItForEveryone(Game game, Person anna, Person ben) {
+        game.given(anna.joins(), ben.joins())
+            .when(anna.setsTheTimer("THIRTY_SECONDS"))
+            .expectEveryone("""
+                {
+                  "by": {"type": "PERSON", "userId": "anna"},
+                  "event": {"type": "TimerDurationSetEvent", "sessionId": "<table>", "timerDuration": "THIRTY_SECONDS"}
+                }""")
+            .expectEveryone("""
+                {
+                  "by": {"type": "PERSON", "userId": "anna"},
+                  "event": {"type": "RoundTimerSetEvent", "sessionId": "<table>", "timer": {"type": "RUNNING", "expiresAt": "<time>"}}
+                }""");
     }
 
     @ParameterizedTest
@@ -64,10 +74,10 @@ class SettingsTest {
         game.given(anna.joins(), ben.joins())
             .when(anna.sends("""
                 {"type": "%s", "enabled": false}""".formatted(command)))
-            .expect(ben, message.formatted(turnedOff))
+            .expectEveryone(message.formatted(turnedOff))
             .when(anna.sends("""
                 {"type": "%s", "enabled": true}""".formatted(command)))
-            .expect(ben, message.formatted(turnedOn));
+            .expectEveryone(message.formatted(turnedOn));
     }
 
     static Stream<Arguments> turn_aSettingOffAndOnAgain_isForEveryone() {

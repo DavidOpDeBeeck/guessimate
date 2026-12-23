@@ -2,6 +2,7 @@ package app.dodb.guessimate.acceptance;
 
 import app.dodb.guessimate.lobby.drivingadapter.ws.WebSocketContextManager;
 import com.jayway.jsonpath.JsonPath;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.socket.WebSocketMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.WebSocketSessionDecorator;
@@ -15,7 +16,7 @@ import java.net.http.WebSocket;
 import static java.net.http.HttpRequest.BodyPublishers.noBody;
 import static java.net.http.HttpResponse.BodyHandlers.ofString;
 
-record App(int port, WebSocketContextManager connections) {
+record App(int port, WebSocketContextManager connections, JdbcTemplate database) {
 
     private static final HttpClient HTTP = HttpClient.newHttpClient();
 
@@ -37,6 +38,18 @@ record App(int port, WebSocketContextManager connections) {
 
     void repairConnection(String userId) {
         connections.addSession(((BrokenConnection) connections.getContextByUserId(userId).orElseThrow().webSocketSession()).getDelegate());
+    }
+
+    void breakTable(String table) {
+        setUsers(table, "[\"unreadable\"]");
+    }
+
+    void repairTable(String table) {
+        setUsers(table, "[]");
+    }
+
+    private void setUsers(String table, String users) {
+        database.update("UPDATE lobby_view SET data = jsonb_set(data::jsonb, '{users}', ?::jsonb) WHERE session_id = ?", users, table);
     }
 
     private URI address(String scheme, String path) {

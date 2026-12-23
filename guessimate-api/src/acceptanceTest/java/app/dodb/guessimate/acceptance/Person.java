@@ -6,7 +6,7 @@ import java.util.Optional;
 
 class Person {
 
-    record Step(Runnable action, Person person, Optional<String> theyReceive, Optional<String> othersReceive) {
+    record Step(Runnable action, Person person, List<String> theyReceive, List<String> othersReceive) {
     }
 
     private final App app;
@@ -23,25 +23,25 @@ class Person {
     }
 
     Step joins() {
-        return new Step(this::connect, this, Optional.of("LobbyInfoSetEvent"), Optional.of("UserConnectedEvent"));
+        return new Step(this::connect, this, List.of("LobbyInfoSetEvent"), List.of("UserConnectedEvent"));
     }
 
     Step losesConnection() {
-        return new Step(this::disconnect, this, Optional.empty(), Optional.of("UserDisconnectedEvent"));
+        return new Step(this::disconnect, this, List.of(), List.of("UserDisconnectedEvent"));
     }
 
     Step connectionFails() {
         return new Step(() -> {
             app.breakConnection(userIds.getLast());
             receiving = false;
-        }, this, Optional.empty(), Optional.empty());
+        }, this, List.of(), List.of());
     }
 
     Step connectionRecovers() {
         return new Step(() -> {
             app.repairConnection(userIds.getLast());
             receiving = true;
-        }, this, Optional.empty(), Optional.empty());
+        }, this, List.of(), List.of());
     }
 
     Step takesASeat() {
@@ -55,8 +55,11 @@ class Person {
     }
 
     Step throwsCard(String card) {
-        return sends("""
-            {"type": "SetEstimateCommand", "estimate": "%s", "trick": "SPIN"}""".formatted(card), "EstimateSetEvent");
+        return sends(card(card), "EstimateSetEvent");
+    }
+
+    Step throwsTheLastCard(String card) {
+        return sends(card(card), "EstimateSetEvent", "RevealScheduledEvent");
     }
 
     Step takesTheCardBack() {
@@ -81,15 +84,16 @@ class Person {
 
     Step setsTheTimer(String duration) {
         return sends("""
-            {"type": "SetTimerDurationCommand", "timerDuration": "%s"}""".formatted(duration), "RoundTimerSetEvent");
+            {"type": "SetTimerDurationCommand", "timerDuration": "%s"}""".formatted(duration), "TimerDurationSetEvent", "RoundTimerSetEvent");
     }
 
-    Step sends(String command) {
-        return new Step(() -> connection.orElseThrow().send(command), this, Optional.empty(), Optional.empty());
+    Step sends(String command, String... events) {
+        return new Step(() -> connection.orElseThrow().send(command), this, List.of(events), List.of(events));
     }
 
-    private Step sends(String command, String event) {
-        return new Step(() -> connection.orElseThrow().send(command), this, Optional.of(event), Optional.of(event));
+    private static String card(String card) {
+        return """
+            {"type": "SetEstimateCommand", "estimate": "%s", "trick": "SPIN"}""".formatted(card);
     }
 
     boolean isReceiving() {

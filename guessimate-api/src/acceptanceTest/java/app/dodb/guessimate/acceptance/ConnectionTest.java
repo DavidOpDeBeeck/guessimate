@@ -69,11 +69,37 @@ class ConnectionTest {
 
     @Test
     void stayConnected_nothingHappens_hearsThatTheServerIsStillThere(Game game, Person anna) {
-        game.when(anna.joins())
+        game.given(anna.joins())
             .expect(anna, """
                 {
                   "by": {"type": "SERVER"},
                   "event": {"type": "KeepAliveEvent", "sessionId": "<table>"}
+                }""");
+    }
+
+    @Test
+    void stayConnected_anotherTableCannotBeRead_hearsThatTheServerIsStillThere(App app, Game game, Person anna) {
+        var another = app.openTable();
+        app.breakTable(another);
+
+        game.given(anna.joins())
+            .expect(anna, """
+                {
+                  "by": {"type": "SERVER"},
+                  "event": {"type": "KeepAliveEvent", "sessionId": "<table>"}
+                }""");
+
+        app.repairTable(another);
+    }
+
+    @Test
+    void sendSomethingUnreadable_closesTheConnection(Game game, Person anna, Person ben) {
+        game.given(anna.joins(), ben.joins())
+            .when(anna.sends("unreadable"))
+            .expect(ben, """
+                {
+                  "by": {"type": "PERSON", "userId": "anna"},
+                  "event": {"type": "UserDisconnectedEvent", "sessionId": "<table>", "userId": "anna"}
                 }""");
     }
 }

@@ -36,7 +36,7 @@ class Game implements AutoCloseable {
             step.action().run();
             people.stream()
                 .filter(Person::isReceiving)
-                .forEach(person -> (person == step.person() ? step.theyReceive() : step.othersReceive()).ifPresent(person::receives));
+                .forEach(person -> (person == step.person() ? step.theyReceive() : step.othersReceive()).forEach(person::receives));
         }
         return this;
     }
@@ -48,6 +48,13 @@ class Game implements AutoCloseable {
 
     Game expect(Person person, String message) {
         assertSame(message, hideIdsIn(person.receives(typeOf(message))), STRICT);
+        return this;
+    }
+
+    Game expectEveryone(String message) {
+        people.stream()
+            .filter(Person::isReceiving)
+            .forEach(person -> expect(person, message));
         return this;
     }
 

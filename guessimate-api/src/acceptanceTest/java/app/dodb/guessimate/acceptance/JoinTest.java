@@ -46,7 +46,7 @@ class JoinTest {
 
     @Test
     void join_duringTheCountdownWithATimer_showsBoth(Game game, Person anna, Person ben) {
-        game.given(anna.joins(), anna.takesASeat(), anna.setsTheTimer("THIRTY_SECONDS"), anna.throwsCard("5"))
+        game.given(anna.joins(), anna.takesASeat(), anna.setsTheTimer("THIRTY_SECONDS"), anna.throwsTheLastCard("5"))
             .when(ben.joins())
             .expect(ben, """
                 {
@@ -85,7 +85,7 @@ class JoinTest {
 
     @Test
     void join_afterTheReveal_showsTheRoundTheStickerAndWhoWatches(Game game, Person anna, Person ben, Person cleo) {
-        game.given(anna.joins(), anna.takesASeat(), ben.joins(), ben.watches(), anna.throwsCard("5"), anna.reveals(), ben.sticks("FIRE"))
+        game.given(anna.joins(), anna.takesASeat(), ben.joins(), ben.watches(), anna.throwsTheLastCard("5"), anna.reveals(), ben.sticks("FIRE"))
             .when(cleo.joins())
             .expect(cleo, """
                 {

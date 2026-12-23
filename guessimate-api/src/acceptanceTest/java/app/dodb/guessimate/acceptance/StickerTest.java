@@ -7,9 +7,9 @@ class StickerTest {
 
     @Test
     void stick_afterTheReveal_isForEveryoneUntilTheNextRound(Game game, Person anna, Person ben) {
-        game.given(anna.joins(), anna.takesASeat(), ben.joins(), anna.throwsCard("5"), ben.reveals())
+        game.given(anna.joins(), anna.takesASeat(), ben.joins(), anna.throwsTheLastCard("5"), ben.reveals())
             .when(anna.sticks("HEART"))
-            .expect(ben, """
+            .expectEveryone("""
                 {
                   "by": {"type": "PERSON", "userId": "anna"},
                   "event": {"type": "ReactionSetEvent", "sessionId": "<table>", "userId": "anna", "emoji": "HEART"}

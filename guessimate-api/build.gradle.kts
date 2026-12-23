@@ -22,6 +22,7 @@ dependencies {
     implementation(libs.opentelemetry.exporter.otlp)
     implementation(libs.opentelemetry.sdk)
 
+    acceptanceTestImplementation(libs.spring.boot.starter.data.jpa)
     acceptanceTestImplementation(libs.spring.boot.starter.websocket)
     acceptanceTestImplementation(libs.testcontainers.postgresql)
 }

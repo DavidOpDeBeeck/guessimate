@@ -5,6 +5,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ExtensionContext.Namespace;
 import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.Set;
@@ -29,6 +30,10 @@ class GameResolver implements ParameterResolver {
 
     private static App app(ExtensionContext context) {
         var spring = SpringExtension.getApplicationContext(context);
-        return new App(spring.getEnvironment().getRequiredProperty("local.server.port", Integer.class), spring.getBean(WebSocketContextManager.class));
+        return new App(
+            spring.getEnvironment().getRequiredProperty("local.server.port", Integer.class),
+            spring.getBean(WebSocketContextManager.class),
+            spring.getBean(JdbcTemplate.class)
+        );
     }
 }
