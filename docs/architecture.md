@@ -76,7 +76,9 @@ In JSON `type` says which case it is, such as `{"type": "PLAYING", "vote": {"typ
 
 ### One lobby at a time
 
-Commands for one lobby run one at a time on that lobby's own thread, so two people can't overwrite each other.
+Commands for one lobby run one at a time on that lobby's own thread, so two people can't overwrite each other. They wait
+for that thread before their transaction starts. Otherwise those waiting hold every database connection, and the lobby's
+own thread can't get one to continue.
 
 ## The WebSocket
 
@@ -118,7 +120,11 @@ A table is a folder in `guessimate-lobby/application/src/main/resources/tabletop
 
 PostgreSQL, with Liquibase. Each module has numbered changelogs in its own `src/main/resources/db/changelog`, listed in
 its `master-*-api.xml`. `guessimate-api` runs them all, and SMD's own tables: a copy of
-the SQL of the SMD version we use, in `db/changelog/smd`.
+the SQL of the SMD version we use, in `db/changelog/smd`. Hibernate reads and writes the JSON columns with Jackson 2,
+while the rest of the server uses Jackson 3.
+
+`created_at` in `lobby_metrics_view` is in UTC without saying so. Compare it in seconds, or the database takes it for the
+server's own time.
 
 ## Web app
 
@@ -130,6 +136,15 @@ Each folder in `guessimate-ui/src/app/features` is one part of the app.
 | `session/services/lobby-events.ts` | The lobby after each event |
 | `table/table.store.ts` | The lobby as the table shows it: your card is there before the server says so, and the reveal waits for cards in the air |
 | `app.routes.ts` | The pages. Settings, Profile, History and the debug log are screens over the table. |
+
+`index.html` picks light or dark before the app has loaded, by the same rule as `ThemeService`. Change them together.
+
+Safari needs some care with what flies over the table:
+
+- Animate the transform or the shadow, not both at once, or it drops frames.
+- Draw a card at the size it has on the table and show it smaller elsewhere. Enlarged, it's blurry.
+- Give a card that crosses the edge a layer of its own, or a strip of it stays behind.
+- It ignores the opacity of something without a size.
 
 ## Metrics and traces
 

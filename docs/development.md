@@ -28,7 +28,7 @@ pnpm start
 cd guessimate-ui && pnpm run build         # the web app
 ```
 
-GitHub runs both for every [pull request](../.claude/skills/pull-request/SKILL.md#ci).
+The versions of Node and pnpm are in `guessimate-ui/Dockerfile` and in the build workflow. GitHub runs both for every [pull request](../.claude/skills/pull-request/SKILL.md#ci).
 
 ## Tests
 
