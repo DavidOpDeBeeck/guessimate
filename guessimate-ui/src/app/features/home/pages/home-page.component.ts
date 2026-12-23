@@ -50,7 +50,6 @@ export class HomePageComponent {
 
   protected readonly primary = PRIMARY;
   protected readonly creating = signal(false);
-  /** The empty one lies face down. */
   protected readonly cards = ['3', '5', '', '8', '13'];
 
   protected createSession(): void {

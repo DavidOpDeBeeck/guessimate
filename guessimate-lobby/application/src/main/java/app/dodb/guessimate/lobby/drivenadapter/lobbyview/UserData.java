@@ -30,9 +30,6 @@ public record UserData(
         return Optional.ofNullable(role);
     }
 
-    /**
-     * Empty for someone who connected before there were card backs to choose.
-     */
     public Optional<String> getCardBack() {
         return Optional.ofNullable(cardBack);
     }
