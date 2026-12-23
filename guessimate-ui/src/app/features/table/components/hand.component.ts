@@ -11,7 +11,6 @@ import {trail} from '../motion/trail';
 import {TableStore} from '../table.store';
 
 type Pressed = { card: string; button: HTMLElement } & Sample;
-/** The card between your fingers. `grip`: where on the card they hold it. */
 type Held = {
   card: string;
   element: HTMLElement;
@@ -20,36 +19,25 @@ type Held = {
   y: number;
   tilt: number;
   scale: number;
-  /** The last moments, for its speed. */
   samples: Sample[];
-  /** Everywhere it has been. */
   path: Sample[];
-  /** Where and since when it's held still. */
   still: Sample;
-  /** When it last left such a place, after trembling. */
   charged: number;
-  /** How much it trembles, 0 to 1. */
   charge: number;
-  /** How far down counts as pulled down. */
   dip: number;
-  /** The part that sticks out on one side of the table, on the other. */
   twin?: HTMLElement;
   moved: boolean;
   frame: number;
 };
 
-/** Held still this long, a card is ready to drop, and stays so for a moment after it moves. */
 const CHARGE = 550;
 const CHARGED = 450;
-/** What you draw doesn't get more detailed than this. */
 const LONGEST_PATH = 600;
 
 const outCubic = (t: number) => 1 - (1 - t) ** 3;
 const outQuad = (t: number) => 1 - (1 - t) ** 2;
-/** Overshoots a little and settles: a card snapping back into the hand. */
 const outBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 
-/** Your cards. Tap one or throw it at your seat; it lands there face up. How you drag and let go picks the trick. Your vote is sent when you let go, and a card that turns out not to count comes back. */
 @Component({
   selector: 'app-hand',
   host: {class: 'relative flex h-full items-end justify-center', '[class.away]': 'away()', '[inert]': 'away()'},
@@ -57,7 +45,6 @@ const outBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
     .card { transform: translateY(var(--y)) rotate(var(--r)); transform-origin: 50% 130%; touch-action: none; transition: transform .3s cubic-bezier(.3,1.6,.5,1), filter .2s; }
     .card:not(:disabled):hover { transform: translateY(calc(var(--y) - 12px)) rotate(var(--r)); }
     .card:not(:disabled):active { transform: translateY(calc(var(--y) - 16px)) rotate(var(--r)) scale(1.04); }
-    /* Off the bottom of the table and back, one after the other: down quickly, up with a little bounce */
     .place { transition: transform .45s cubic-bezier(.2,1.25,.4,1), opacity .2s; transition-delay: calc(280ms + var(--i) * 25ms); }
     :host(.away) .place { transform: translateY(calc(var(--hand) * 2.4)); opacity: 0; transition: transform .32s cubic-bezier(.5,0,.75,0), opacity .25s .1s; transition-delay: calc(var(--i) * 22ms); }
     @media (prefers-reduced-motion: reduce) { .card, .place, :host(.away) .place { transition: none; } }
@@ -87,9 +74,7 @@ const outBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
   `
 })
 export class HandComponent {
-  /** Your place among the seats, where a thrown card lands. */
   seat = input.required<() => HTMLElement | null>();
-  /** What a card out of your hand is drawn in, over the whole table. */
   air = input.required<HTMLElement>();
   away = input(false);
 
@@ -98,17 +83,13 @@ export class HandComponent {
   private readonly app = inject(ApplicationRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  /** Cards out of the hand right now: held, flying, or on their way back. */
   protected readonly out = signal<ReadonlySet<string>>(new Set());
-  /** Those on their way back from your seat: their gap stays until they're in it. */
   protected readonly homing = signal<ReadonlySet<string>>(new Set());
   protected readonly holding = signal(false);
   private pressed?: Pressed;
   private longPress = 0;
   private held?: Held;
-  /** The click after a drag isn't a tap. */
   private dragged = false;
-  /** The card you had, once it has left your seat for the one that's still in the air. */
   private readonly gone = signal<string | null>(null);
   private inAir = 0;
   private leaving?: { card: string; element: HTMLElement; air: Air; stop: () => void };
@@ -116,7 +97,6 @@ export class HandComponent {
   private readonly frames = new Set<number>();
 
   constructor() {
-    // The round ended before your vote got there, after the card already lay on the table
     effect(() => {
       const refused = this.table.refused();
       if (!refused) return;
@@ -132,7 +112,6 @@ export class HandComponent {
     });
   }
 
-  /** Your card comes back from the table, and so does your vote. */
   takeBack() {
     const card = this.table.myCard();
     if (!card || !this.table.canPlay() || (this.out().has(card) && this.gone() !== card)) return;
@@ -148,7 +127,6 @@ export class HandComponent {
     return this.fromMiddle(i) * 4;
   }
 
-  /** How far the outer cards sink, as a share of a card's width. */
   protected sink(i: number) {
     return this.fromMiddle(i) ** 2 * 0.0216;
   }
@@ -156,8 +134,6 @@ export class HandComponent {
   private fromMiddle(i: number) {
     return i - (this.table.deck().length - 1) / 2;
   }
-
-  // Pressing and dragging
 
   protected press(event: PointerEvent, card: string) {
     if (!this.table.canPlay() || event.button || !event.isPrimary || this.isDown(card) || this.out().has(card)) return;
@@ -200,9 +176,7 @@ export class HandComponent {
     this.holding.set(true);
     const calm = prefersReducedMotion() || !this.table.trickThrows();
     const follow = () => {
-      // Held near one corner, a card swings against the way it moves
       held.tilt += (clamp(velocityOf(held.samples).x * 16, -28, 28) - held.tilt) * 0.22;
-      // Held still it trembles more and more, ready to drop; pulled down it stretches, ready to be shot
       const now = performance.now();
       const ready = isCharged(held, now) ? 1 : clamp((now - held.still.t - 200) / (CHARGE - 200), 0, 1);
       held.charge += ((calm ? 0 : ready) - held.charge) * 0.3;
@@ -228,7 +202,6 @@ export class HandComponent {
     const from = {...middleOf(held.element), rotation: held.tilt, scale: held.scale};
     const seat = this.seat()();
     if (seat && this.table.canPlay() && this.table.deck().includes(held.card)) {
-      // Only held for a while, then let go: a long tap
       if (!held.moved) return this.throwTo(seat, held.card, held.element, from);
       const gesture = this.gestureOf(event, held, seat);
       const trick = this.table.trickThrows() ? trickOf(gesture) : 'GLIDE';
@@ -263,7 +236,6 @@ export class HandComponent {
     window.removeEventListener('pointercancel', this.cancel);
   }
 
-  /** What's pushed out over one side of the table comes in at the other. */
   private showTwin(held: Held, pose: string) {
     const {left, right} = this.air().getBoundingClientRect();
     const width = held.element.offsetWidth;
@@ -287,7 +259,6 @@ export class HandComponent {
       velocity: velocityOf(held.samples),
       path: held.path,
       toSeat,
-      // Straight above you, it's the side of the table it's on
       seatSide: Math.abs(toSeat.x) >= 40 ? Math.sign(toSeat.x) : Math.sign(at.x - (left + right) / 2) || 1,
       over: isOver(event, seat),
       edge: event.clientX < left + rim ? -1 : event.clientX > right - rim ? 1 : 0,
@@ -296,20 +267,15 @@ export class HandComponent {
     };
   }
 
-  /** Dropped on your place, or flung up towards it. */
   private isAimed(event: PointerEvent, {velocity, toSeat, over}: Gesture) {
     if (over) return true;
     const speed = Math.hypot(velocity.x, velocity.y);
     if (speed < 0.3) return false;
-    // A gentle push up, let go well above the hand
     if (velocity.y < -0.25 && event.clientY < this.host.getBoundingClientRect().top - 40) return true;
-    // A flick straight up, wherever your seat is
     if (velocity.y < -0.6 && -velocity.y > Math.abs(velocity.x)) return true;
     const towards = (toSeat.x * velocity.x + toSeat.y * velocity.y) / (Math.hypot(toSeat.x, toSeat.y) * speed);
     return towards > 0.72 || (velocity.y < -0.8 && towards > 0.4);
   }
-
-  // Tapping
 
   protected tap(event: MouseEvent, card: string) {
     if (this.dragged && event.detail > 0) {
@@ -326,8 +292,6 @@ export class HandComponent {
     this.takeOut(card);
     this.throwTo(seat, card, element, {...from, y: from.y - 14, scale: 1.06});
   }
-
-  // Flying
 
   private throwTo(seat: HTMLElement, card: string, element: HTMLElement, from: Pose, trick: Trick = 'GLIDE', gesture?: Gesture) {
     if (prefersReducedMotion()) {
@@ -353,7 +317,6 @@ export class HandComponent {
       launch: gesture ? directionOf(gesture.velocity) : {x: 0, y: -1},
       walls: this.air().getBoundingClientRect(),
     });
-    // The card you had makes way before the new one lands
     const place = onSeat ? this.placeOf(onSeat) : undefined;
     const leave = place && leaveOf({from: onTable, to: this.poseInHand(place), thrownFrom: from, height: seat.offsetHeight});
     let left = false;
@@ -367,18 +330,15 @@ export class HandComponent {
     const twin = flight.twin && this.air().appendChild(element.cloneNode(true) as HTMLElement);
     if (twin) this.flying.add(twin);
     element.style.transformOrigin = '50% 50%';
-    // It hangs still for a moment, so it's drawn anew at every size to be sharp
     if (trick === 'DROP') element.style.willChange = 'auto';
     const back = element.querySelector<HTMLElement>('[data-back]')!;
     const show = (it: HTMLElement, air: Air) => it.style.transform = airOf(it, air, size);
     show(element, flight.at(0));
     const endTrail = trail(element, this.air(), flight.duration, trick, width);
 
-    /** From which point, since when, and how long the rest takes. */
     let course = {from: 0, since: performance.now(), duration: flight.duration};
     const step = (now: number) => {
       const reached = () => course.from + (1 - course.from) * clamp((now - course.since) / course.duration, 0, 1);
-      // The round has ended, and nobody waits for a trick
       if (this.table.completed() && course.since + course.duration - now > RUSH) {
         course = {from: reached(), since: now, duration: RUSH};
         endTrail();
@@ -387,7 +347,6 @@ export class HandComponent {
       const air = flight.at(t);
       if (leave && course.since + course.duration - now <= leave.before) makeWay();
       if (!this.table.isMyVote(card)) {
-        // The round ended first, or you've thrown another
         endTrail();
         if (twin) this.remove(twin);
         this.inAir--;
@@ -407,7 +366,6 @@ export class HandComponent {
         this.nextFrame(step);
         return;
       }
-      // Contact: in this one frame the flying card gives way to the card on your seat, which carries its momentum on
       endTrail();
       this.inAir--;
       makeWay();
@@ -422,14 +380,11 @@ export class HandComponent {
     this.nextFrame(step);
   }
 
-  /** The card you had goes back to your hand, under everything that's still coming. */
   private sendHome(card: string, seat: HTMLElement, button: HTMLElement, leave: Leave) {
     const felt = this.host.closest<HTMLElement>('[data-felt]')!;
     const element = this.cardLike(card, seat, felt);
     const size = button.offsetWidth / seat.offsetWidth;
-    // Over your hand, and under the card that lands on your seat
     element.style.zIndex = '19';
-    // Its shadow stays the same: two that change at once make Safari drop frames
     element.style.filter = 'none';
     element.style.boxShadow = '0 6px 14px -4px rgba(40,20,10,.4)';
     element.style.transformOrigin = '50% 50%';
@@ -453,7 +408,6 @@ export class HandComponent {
     step(start);
   }
 
-  /** The new card didn't count after the one you had was already on its way: that one still lies on the table. */
   private comeBack(seat: HTMLElement) {
     const card = this.gone();
     if (!card || this.inAir) return;
@@ -467,7 +421,6 @@ export class HandComponent {
     const size = button.offsetWidth / seat.offsetWidth;
     const to = this.poseOnSeat(seat, button);
     this.takeOut(card);
-    // The cards only turn over once it's there
     this.table.arriving()(RUSH);
     const start = performance.now();
     const step = (now: number) => {
@@ -487,7 +440,6 @@ export class HandComponent {
     seat.classList.remove('vacant');
   }
 
-  /** From your seat, face up, into its gap in the hand. */
   private flyHome(card: string) {
     const seat = this.seat()();
     const button = this.placeOf(card);
@@ -505,14 +457,12 @@ export class HandComponent {
     }
     this.putBack(card);
     if (button) return this.remove(element);
-    // It's not in the deck any more
     const remove = () => this.remove(element);
     element.animate([{opacity: 1}, {opacity: 0}], {duration: 200, fill: 'forwards'}).finished.then(remove, remove);
   }
 
   private flyToHand(card: string, element: HTMLElement, from: Pose & Partial<Air>, button: HTMLElement, way: { duration: number; bow: { x: number; y: number }; easing: (t: number) => number; lift: number }) {
     const back = element.querySelector<HTMLElement>('[data-back]')!;
-    // However often it has gone round, it takes the short way back
     const rotation = nearest(from.rotation, rotationOf(button));
     const rx = nearest(from.rx ?? 0, 0);
     const ry = nearest(from.ry ?? 0, 0);
@@ -523,7 +473,6 @@ export class HandComponent {
       const t = clamp((now - start) / way.duration, 0, 1);
       const e = way.easing(t);
       const up = Math.sin(Math.PI * t);
-      // The hand may still be moving, so its place is looked up every time
       const to = middleOf(button);
       const straight = outCubic(t);
       const turn = (from: number, to: number) => from + (to - from) * straight;
@@ -546,7 +495,6 @@ export class HandComponent {
         return;
       }
       this.putBack(card);
-      // It stays until the card it becomes is drawn, so there's never a gap
       this.nextFrame(() => this.nextFrame(() => this.remove(element)));
     };
     step(start);
@@ -562,7 +510,6 @@ export class HandComponent {
     this.out.update(out => new Set([...out].filter(each => each !== card)));
   }
 
-  /** A card that can fly, as large as this one. */
   private cardLike(card: string, like: HTMLElement, layer = this.air()) {
     const element = document.createElement('div');
     element.className = 'absolute top-0 left-0 z-[1] grid place-items-center border border-stone-200 bg-white font-bricolage font-semibold text-stone-900 will-change-transform dark:border-stone-300 dark:bg-paper-dark';
@@ -571,7 +518,6 @@ export class HandComponent {
     corner.className = 'absolute top-[6%] left-[9%] leading-none text-stone-400';
     corner.dataset['corner'] = '';
     corner.textContent = card;
-    // For when it turns over in the air
     const back = document.createElement('div');
     back.dataset['back'] = '';
     Object.assign(back.style, {...cardBackLook(this.session.cardBack()), position: 'absolute', inset: '-1px', opacity: '0'});
@@ -609,13 +555,11 @@ export class HandComponent {
   }
 }
 
-/** Draws a flying card as large as this one. Going between your hand and your seat that's the seat's size, shown smaller: enlarged, it's blurry in Safari. */
 function drawAs(element: HTMLElement, {offsetWidth: width, offsetHeight: height}: HTMLElement) {
   Object.assign(element.style, {width: `${width}px`, height: `${height}px`, fontSize: `${width * 0.42}px`, borderRadius: `${width * 0.14}px`});
   element.querySelector<HTMLElement>('[data-corner]')!.style.fontSize = `${Math.max(9, width * 0.15)}px`;
 }
 
-/** Where to draw a flying card. `size`: that of a card in your hand, as a share of how large this one is drawn. */
 const airOf = ({offsetWidth: width, offsetHeight: height}: HTMLElement, air: Air, size: number) =>
   `translate(${air.x - width / 2}px, ${air.y - height / 2}px) ${airTransform({...air, scale: air.scale * size})}`;
 
@@ -624,7 +568,6 @@ function middleOf(element: HTMLElement) {
   return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
 }
 
-/** The same turn, less than half a turn away from this one. */
 const nearest = (degrees: number, to: number) => degrees - 360 * Math.round((degrees - to) / 360);
 
 function rotationOf(element: HTMLElement) {
@@ -632,13 +575,11 @@ function rotationOf(element: HTMLElement) {
   return (Math.atan2(b, a) * 180) / Math.PI;
 }
 
-/** On it, or just beside it. */
 function isOver({clientX: x, clientY: y}: PointerEvent, element: HTMLElement) {
   const {left, right, top, bottom} = element.getBoundingClientRect();
   return Math.max(left - x, x - right) < 24 && Math.max(top - y, y - bottom) < 24;
 }
 
-/** It was held still until it trembled, just now. */
 const isCharged = ({charged}: Held, now: number) => charged > 0 && now - charged < CHARGED;
 
 function directionOf({x, y}: Point): Point {

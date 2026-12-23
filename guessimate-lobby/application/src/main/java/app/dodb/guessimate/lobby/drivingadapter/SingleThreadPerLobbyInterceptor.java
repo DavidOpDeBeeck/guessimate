@@ -20,10 +20,6 @@ import java.util.stream.IntStream;
 
 import static app.dodb.smd.api.utils.ExceptionUtils.rethrow;
 
-/**
- * Priority ordered, to run before SMD starts the command's transaction. Otherwise each waiting command holds a
- * database connection, and once they hold all of them, the lobby's own thread can't get one to continue.
- */
 @Component
 class SingleThreadPerLobbyInterceptor implements CommandBusInterceptor, PriorityOrdered, DisposableBean {
 

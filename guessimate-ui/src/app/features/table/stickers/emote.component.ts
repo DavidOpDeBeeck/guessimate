@@ -2,11 +2,9 @@ import {Component, effect, ElementRef, inject, input, ViewEncapsulation} from '@
 import {Emoji} from '../../session/models/session.model';
 import {emoteSvg, gapSvg} from './drawings';
 
-/** A sticker, or the place it was taken from. It makes one small move: when it's put down, or under the pointer. */
 @Component({
   selector: 'app-emote',
   host: {class: 'block', '[class.emote-live]': "live() === 'always'", '[class.emote-hover]': "live() === 'hover'"},
-  // Global: the drawing is markup, not a template. One short move; --wait sets when, so stickers that are there from the start don't all go at once.
   encapsulation: ViewEncapsulation.None,
   styles: `
     .emote-live g, .emote-live path, .emote-hover g, .emote-hover path { transform-box: view-box; }
@@ -40,9 +38,7 @@ import {emoteSvg, gapSvg} from './drawings';
 })
 export class EmoteComponent {
   type = input.required<Emoji>();
-  /** It's been taken: only its shape. */
   gap = input(false);
-  /** When it moves: once it's there, or under the pointer (inside a `.group`). */
   live = input.required<'always' | 'hover'>();
 
   constructor() {

@@ -42,16 +42,10 @@ public class Estimation {
         return uniqueEstimates == 1;
     }
 
-    /**
-     * Everyone picked the same card, and there was someone to agree with.
-     */
     public boolean isAgreement() {
         return estimates.size() > 1 && isConsensus();
     }
 
-    /**
-     * How many steps in the deck between the lowest and the highest vote.
-     */
     public int spread() {
         var deckIndexes = deckIndexByEstimate().values().stream()
             .mapToInt(Integer::intValue)
@@ -75,9 +69,6 @@ public class Estimation {
         return deck;
     }
 
-    /**
-     * The time between the first and the last vote. Only known while the round is being added, and if everyone voted.
-     */
     public Optional<Duration> getVotingTime() {
         return ofNullable(votingTime);
     }

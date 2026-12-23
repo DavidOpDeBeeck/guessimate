@@ -4,21 +4,17 @@ import {SessionStore} from '../../session/services/session.store';
 import {TableStore} from '../table.store';
 import {Spot} from './spots';
 
-/** Without an answer after this long, your sticker comes back. */
 const PATIENCE = 5000;
 
-/** Who has which sticker out. Yours is on the table before the server says so, and goes back when it says no. */
 @Injectable()
 export class StickersStore {
   private readonly session = inject(SessionStore);
   private readonly table = inject(TableStore);
 
   readonly enabled = computed(() => this.table.lobby().configuration.reactionsEnabled);
-  /** Without a role the server doesn't listen. */
   readonly canReact = computed(() => this.enabled() && this.table.revealed() && !!this.table.me()?.role && !this.session.disconnected());
 
   private readonly answered = computed(() => this.table.me()?.reaction ?? null);
-  /** Which one you want out while the server hasn't answered yet, and what it last said. */
   private readonly asked = signal<{ wanted: Emoji | null; before: Emoji | null; round: string } | null>(null);
   private patience = 0;
   readonly mine = computed(() => {
@@ -26,7 +22,6 @@ export class StickersStore {
     return asked ? asked.wanted : this.answered();
   });
 
-  /** Where you put yours, if you did. Only this screen knows. `n` counts up, so it lands again when you move it. */
   readonly place = signal<(Spot & { n: number }) | null>(null);
   private count = 0;
 
@@ -57,14 +52,12 @@ export class StickersStore {
     });
   }
 
-  /** Puts this one out instead of the one you had, in the same place, or takes it back. */
   tap(type: Emoji) {
     if (!this.canReact()) return;
     if (!this.mine()) this.place.set(null);
     this.want(this.mine() === type ? null : type);
   }
 
-  /** Puts this one here, whether it was out already or not. */
   put(type: Emoji, spot: Spot) {
     if (!this.canReact()) return;
     this.place.set({...spot, n: ++this.count});
@@ -72,7 +65,6 @@ export class StickersStore {
   }
 
   private want(wanted: Emoji | null) {
-    // One question at a time: the same reaction again means taking it off, so the server's answer has to be in first
     if (this.asked()) this.asked.update(asked => asked && {...asked, wanted});
     else this.ask(wanted);
   }

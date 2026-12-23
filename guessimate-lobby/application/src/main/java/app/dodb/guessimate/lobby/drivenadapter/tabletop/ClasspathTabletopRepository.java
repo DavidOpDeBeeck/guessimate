@@ -14,16 +14,9 @@ import java.util.Optional;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.Optional.ofNullable;
 
-/**
- * Each table has its drawings in {@code tabletops/<id>-light.svg} and {@code tabletops/<id>-dark.svg}, or only a dark one.
- * They fill whatever size they're given, without stretching.
- */
 @Component
 public class ClasspathTabletopRepository implements TabletopRepository {
 
-    /**
-     * In the order they're offered: from quiet to outspoken.
-     */
     private static final List<TabletopTO> TABLETOPS = List.of(
         new TabletopTO("plain", "Plain", false),
         new TabletopTO("linen", "Linen", false),

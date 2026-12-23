@@ -1,10 +1,8 @@
-// How a card lands. From the frame of contact it presses into the table, skids on a little the way it was going and springs to rest, while comic strokes shoot out: at its bottom corners, or all round for a rare trick.
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {Trick} from '../../session/models/session.model';
 import {Touchdown} from './flight';
 import {CORAL, GREY, OUTLINE, Rarity, rarityOf, sparkle, YELLOW} from './tricks';
 
-/** How far the card presses in, skids on and turns on. `rest`: until it lies still. `after`: what it does on top of that. */
 type Feel = { press: number; skid: number; twist: number; rest: number; after?: (ms: number) => string };
 const FEEL: Record<Rarity, Feel> = {
   common: {press: 0.055, skid: 4, twist: 2.5, rest: 440},
@@ -16,9 +14,7 @@ const OWN_FEEL: Partial<Record<Trick, Partial<Feel>>> = {
   SLAM: {press: 0.11, skid: 7},
   DROP: {press: 0.17, skid: 0},
   WARP: {skid: 15},
-  // Quivers like an arrow
   SLINGSHOT: {rest: 560, after: ms => `rotate(${(5.5 * Math.exp(-0.0075 * ms) * Math.sin(0.06 * ms)).toFixed(2)}deg)`},
-  // Wobbles until it lies flat
   COIN: {
     rest: 660,
     after: ms => {
@@ -30,13 +26,11 @@ const OWN_FEEL: Partial<Record<Trick, Partial<Feel>>> = {
 };
 const STROKES: Record<Rarity, number> = {common: 360, rare: 440, legendary: 520};
 
-/** Plays on the card's place in the seats. `delay`: how long until it touches the table, negative when it already has. Returns everything it set in motion. */
 export function land(seat: HTMLElement, trick: Trick, hit: Touchdown, delay: number, mine: boolean): Animation[] {
   if (prefersReducedMotion()) return [];
   const rarity = rarityOf(trick);
   const touch = Math.max(0, delay);
   return [
-    // Above its neighbours from take-off until the last stroke is gone
     seat.animate([{zIndex: 20}, {zIndex: 20}], {duration: touch + STROKES[rarity] + 40}),
     settle(seat, {...FEEL[rarity], ...OWN_FEEL[trick]}, hit, delay),
     ...(rarity === 'common' ? thump(seat, touch, mine) : burst(seat, trick, touch, mine)),
@@ -44,7 +38,6 @@ export function land(seat: HTMLElement, trick: Trick, hit: Touchdown, delay: num
   ];
 }
 
-/** A damped spring knocked out of rest: 0 at contact, 1 at its furthest about 50 ms later, a small swing back, then still. */
 function knock(ms: number, damping: number) {
   const swing = 0.0235;
   const peak = Math.atan(swing / damping) / swing;
@@ -52,7 +45,6 @@ function knock(ms: number, damping: number) {
   return at(ms) / at(peak);
 }
 
-/** Carries the flight's momentum on: down into the table, a skid along, a last bit of turn. */
 function settle(seat: HTMLElement, {press, skid, twist, rest, after}: Feel, hit: Touchdown, delay: number) {
   const steps = rest / 10;
   const frames = Array.from({length: steps + 1}, (_, i) => {
@@ -63,12 +55,10 @@ function settle(seat: HTMLElement, {press, skid, twist, rest, after}: Feel, hit:
     return {transform: `translate(${(hit.x * skid * along).toFixed(2)}px, ${(hit.y * skid * along).toFixed(2)}px) rotate(${(hit.spin * twist * along).toFixed(2)}deg) scale(${(1 - press * down).toFixed(4)}) ${rests}`};
   });
   const animation = seat.animate(frames, {duration: rest, delay: Math.max(0, delay), composite: 'add'});
-  // Already touching: start as far in as the card is late, instead of holding still until the next frame
   if (delay <= 0) animation.startTime = Number(document.timeline.currentTime) + delay;
   return animation;
 }
 
-/** A little group of strokes at each bottom corner, smaller for someone else's card. */
 function thump(seat: HTMLElement, touch: number, mine: boolean) {
   const size = mine ? 1 : 0.6;
   const left = [Math.PI * 0.96, Math.PI * 1.1, Math.PI * 1.26];
@@ -85,7 +75,6 @@ function thump(seat: HTMLElement, touch: number, mine: boolean) {
     })));
 }
 
-/** Strokes all round the card, and sparkles at its top corners for a legendary trick. */
 function burst(seat: HTMLElement, trick: Trick, touch: number, mine: boolean) {
   const legendary = rarityOf(trick) === 'legendary';
   const size = mine ? 1 : 0.6;
@@ -94,7 +83,6 @@ function burst(seat: HTMLElement, trick: Trick, touch: number, mine: boolean) {
   const strokes = Array.from({length: count}, (_, i) => {
     const angle = (i / count) * Math.PI * 2 - Math.PI / 2 + (legendary ? Math.PI / count : 0);
     const long = i % 2 === 0;
-    // Just off the card's edge
     const edge = Math.min(half.x / Math.abs(Math.cos(angle)), half.y / Math.abs(Math.sin(angle))) + 5;
     return stroke(seat, {
       from: {x: Math.cos(angle) * edge, y: Math.sin(angle) * edge},
@@ -114,7 +102,6 @@ function burst(seat: HTMLElement, trick: Trick, touch: number, mine: boolean) {
   ];
 }
 
-/** Everything else on the table jumps up a little as the shock reaches it. */
 function shake(seat: HTMLElement, touch: number, size: number) {
   const box = seat.getBoundingClientRect();
   const others = [...seat.closest('ul')?.querySelectorAll<HTMLElement>('.seat') ?? []].filter(other => other !== seat);
@@ -133,7 +120,6 @@ function shake(seat: HTMLElement, touch: number, size: number) {
 
 type Stroke = { from: { x: number; y: number }; angle: number; length: number; thick: number; colour: string; duration: number; delay: number };
 
-/** Round at its base and tapering to a point. It shoots out from the card and shrinks towards its tip. */
 function stroke(seat: HTMLElement, {from, angle, length, thick, colour, duration, delay}: Stroke) {
   const r = thick / 2;
   const outline = colour === YELLOW ? `;stroke:${OUTLINE};stroke-width:1;stroke-linejoin:round` : '';
@@ -163,7 +149,6 @@ function twinkle(seat: HTMLElement, {x, y}: { x: number; y: number }, size: numb
   );
 }
 
-/** From the middle of the card; out of sight before and after. */
 function pop(seat: HTMLElement, css: string, drawing: string, frames: Keyframe[], options: KeyframeAnimationOptions) {
   const element = document.createElement('span');
   element.style.cssText = `position:absolute;pointer-events:none;opacity:0;left:50%;top:50%;z-index:6;${css}`;

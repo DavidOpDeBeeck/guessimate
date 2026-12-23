@@ -3,7 +3,6 @@ import {CardBackDirective} from '../../../shared/ui/card-back.directive';
 import {ChosenComponent} from '../../../shared/ui/chosen.component';
 import {TabletopService} from '../services/tabletop.service';
 
-/** Every table there is, with two cards on it. */
 @Component({
   selector: 'app-tabletop-picker',
   imports: [CardBackDirective, ChosenComponent],
@@ -17,7 +16,6 @@ import {TabletopService} from '../services/tabletop.service';
           <app-chosen/>
         }
         <span class="relative block aspect-square w-full overflow-hidden rounded-xl shadow-[0_0_0_1px_rgba(120,113,108,.25)] outline-offset-[3px] group-hover:outline-2 group-hover:outline-stone-300 group-aria-pressed:outline-[3px] group-aria-pressed:outline-coral @xl:aspect-8/5 @xl:rounded-2xl dark:group-hover:outline-stone-600 dark:group-aria-pressed:outline-coral">
-          <!-- A corner of it, half as large as on the table: the drawing itself fills any size -->
           <svg viewBox="0 0 400 250" preserveAspectRatio="xMinYMid slice" aria-hidden="true" class="absolute inset-0 size-full">
             <image [attr.href]="service.lookOf(tabletop).drawing" y="-370" width="1000" height="700" preserveAspectRatio="none"/>
           </svg>
@@ -30,7 +28,6 @@ import {TabletopService} from '../services/tabletop.service';
   `
 })
 export class TabletopPickerComponent {
-  /** Null as long as nobody chose one. */
   readonly current = input.required<string | null>();
   readonly changed = output<string>();
 
