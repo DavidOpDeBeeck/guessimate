@@ -1,0 +1,123 @@
+package app.dodb.guessimate.acceptance;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+class Person {
+
+    record Step(Runnable action, Person person, Optional<String> theyReceive, Optional<String> othersReceive) {
+    }
+
+    private final App app;
+    private final String table;
+    private final String name;
+    private final List<String> userIds = new ArrayList<>();
+    private Optional<Connection> connection = Optional.empty();
+    private boolean receiving;
+
+    Person(App app, String table, String name) {
+        this.app = app;
+        this.table = table;
+        this.name = name;
+    }
+
+    Step joins() {
+        return new Step(this::connect, this, Optional.of("LobbyInfoSetEvent"), Optional.of("UserConnectedEvent"));
+    }
+
+    Step losesConnection() {
+        return new Step(this::disconnect, this, Optional.empty(), Optional.of("UserDisconnectedEvent"));
+    }
+
+    Step connectionFails() {
+        return new Step(() -> {
+            app.breakConnection(userIds.getLast());
+            receiving = false;
+        }, this, Optional.empty(), Optional.empty());
+    }
+
+    Step connectionRecovers() {
+        return new Step(() -> {
+            app.repairConnection(userIds.getLast());
+            receiving = true;
+        }, this, Optional.empty(), Optional.empty());
+    }
+
+    Step takesASeat() {
+        return sends("""
+            {"type": "SetUserRoleCommand", "role": "ESTIMATOR"}""", "UserRoleSetEvent");
+    }
+
+    Step watches() {
+        return sends("""
+            {"type": "SetUserRoleCommand", "role": "OBSERVER"}""", "UserRoleSetEvent");
+    }
+
+    Step throwsCard(String card) {
+        return sends("""
+            {"type": "SetEstimateCommand", "estimate": "%s", "trick": "SPIN"}""".formatted(card), "EstimateSetEvent");
+    }
+
+    Step takesTheCardBack() {
+        return sends("""
+            {"type": "ClearEstimateCommand"}""", "EstimateClearedEvent");
+    }
+
+    Step reveals() {
+        return sends("""
+            {"type": "CompleteEstimationCommand"}""", "EstimationCompletedEvent");
+    }
+
+    Step startsARound() {
+        return sends("""
+            {"type": "StartEstimationCommand"}""", "EstimationStartedEvent");
+    }
+
+    Step sticks(String emoji) {
+        return sends("""
+            {"type": "SetReactionCommand", "emoji": "%s"}""".formatted(emoji), "ReactionSetEvent");
+    }
+
+    Step setsTheTimer(String duration) {
+        return sends("""
+            {"type": "SetTimerDurationCommand", "timerDuration": "%s"}""".formatted(duration), "RoundTimerSetEvent");
+    }
+
+    Step sends(String command) {
+        return new Step(() -> connection.orElseThrow().send(command), this, Optional.empty(), Optional.empty());
+    }
+
+    private Step sends(String command, String event) {
+        return new Step(() -> connection.orElseThrow().send(command), this, Optional.of(event), Optional.of(event));
+    }
+
+    boolean isReceiving() {
+        return receiving;
+    }
+
+    String receives(String type) {
+        try {
+            return connection.orElseThrow().receive(type);
+        } catch (AssertionError e) {
+            throw new AssertionError(name + " " + e.getMessage());
+        }
+    }
+
+    String hideIdsIn(String message) {
+        return userIds.stream().reduce(message, (text, userId) -> text.replace(userId, name));
+    }
+
+    void disconnect() {
+        connection.ifPresent(Connection::drop);
+        connection = Optional.empty();
+        receiving = false;
+    }
+
+    private void connect() {
+        var opened = new Connection(app, table, name);
+        connection = Optional.of(opened);
+        userIds.add(opened.userId());
+        receiving = true;
+    }
+}

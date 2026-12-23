@@ -22,8 +22,6 @@ dependencies {
     implementation(libs.opentelemetry.exporter.otlp)
     implementation(libs.opentelemetry.sdk)
 
-    acceptanceTestImplementation(project(":guessimate-session:api"))
-    acceptanceTestImplementation(project(":guessimate-session:application"))
-    acceptanceTestImplementation(libs.spring.boot.starter.data.jpa)
+    acceptanceTestImplementation(libs.spring.boot.starter.websocket)
     acceptanceTestImplementation(libs.testcontainers.postgresql)
 }
