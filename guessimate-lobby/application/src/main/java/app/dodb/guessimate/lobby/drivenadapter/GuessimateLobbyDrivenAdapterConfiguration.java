@@ -8,6 +8,8 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
+import static java.util.concurrent.Executors.newSingleThreadExecutor;
+
 @Configuration
 @ComponentScan
 @EnableSMD
@@ -20,6 +22,6 @@ public class GuessimateLobbyDrivenAdapterConfiguration {
         return spec -> spec
             .processingGroup("lobby_view").sync()
             .processingGroup("lobby_metrics_view").sync()
-            .processingGroup("web_socket_sender").sync();
+            .processingGroup("web_socket_sender").async().fireAndForget(newSingleThreadExecutor());
     }
 }

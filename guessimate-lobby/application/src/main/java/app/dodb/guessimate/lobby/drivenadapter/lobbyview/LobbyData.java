@@ -16,6 +16,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
@@ -117,7 +118,7 @@ public record LobbyData(
 
     LobbyData apply(EstimationStartedEvent event) {
         return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, event.timerExpiresAt(), revealAt, ESTIMATING, users);
+            reactionsEnabled, trickThrows, previousEstimationId, expiresAt(event.timer()), revealAt, ESTIMATING, users);
     }
 
     LobbyData apply(EstimationCompletedEvent event) {
@@ -213,6 +214,13 @@ public record LobbyData(
 
     public Optional<Instant> getTimerExpiresAt() {
         return Optional.ofNullable(timerExpiresAt);
+    }
+
+    private static Instant expiresAt(RoundTimer timer) {
+        return switch (timer) {
+            case RoundTimer.Off() -> null;
+            case RoundTimer.Running(var expiresAt) -> expiresAt;
+        };
     }
 
     // --- Builder for construction ---
