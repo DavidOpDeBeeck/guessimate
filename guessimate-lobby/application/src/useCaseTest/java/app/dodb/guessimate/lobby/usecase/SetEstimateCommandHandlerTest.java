@@ -3,16 +3,12 @@ package app.dodb.guessimate.lobby.usecase;
 import app.dodb.guessimate.lobby.api.command.SetEstimateCommand;
 import app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
-import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
-import app.dodb.guessimate.lobby.api.event.LobbyEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
 import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
-
-import java.time.Instant;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_JOINED;
@@ -25,6 +21,7 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_JOINED;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_PLAYS;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_VOTED_THREE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.REVEAL_SCHEDULED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.timerEndsAt;
 import static app.dodb.guessimate.lobby.api.event.Trick.BOOMERANG;
 import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.FIVE;
@@ -128,9 +125,5 @@ class SetEstimateCommandHandlerTest {
         fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, ANNA_REVEALED_FIVE)
             .when(ANNA, new SetEstimateCommand(THREE, GLIDE))
             .expectNoEvents();
-    }
-
-    private static LobbyEvent timerEndsAt(Instant moment) {
-        return new EstimationStartedEvent(SESSION, new RoundTimer.Running(moment));
     }
 }

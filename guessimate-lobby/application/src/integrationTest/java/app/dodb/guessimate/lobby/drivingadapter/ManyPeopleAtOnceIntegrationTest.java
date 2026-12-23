@@ -24,7 +24,6 @@ import java.util.stream.IntStream;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.NEW_LOBBY;
 import static java.util.concurrent.TimeUnit.SECONDS;
-import static java.util.stream.Collectors.toMap;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @EnableAutoConfiguration
@@ -78,9 +77,9 @@ class ManyPeopleAtOnceIntegrationTest {
             CompletableFuture.allOf(connected).get(30, SECONDS);
         }
 
-        assertThat(repository.findAllById(sessionIds).stream()
-            .collect(toMap(LobbyView::getSessionId, view -> view.getData().users().size())))
-            .isEqualTo(sessionIds.stream().collect(toMap(sessionId -> sessionId, _ -> peoplePerLobby)));
+        assertThat(repository.findAllById(sessionIds))
+            .hasSize(lobbies)
+            .allSatisfy(lobby -> assertThat(lobby.getData().users()).hasSize(peoplePerLobby));
     }
 
     private static void await(CountDownLatch latch) {

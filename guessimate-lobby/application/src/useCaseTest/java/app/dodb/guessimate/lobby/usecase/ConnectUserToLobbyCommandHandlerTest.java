@@ -14,6 +14,9 @@ import app.dodb.guessimate.lobby.api.event.Vote;
 import app.dodb.guessimate.lobby.usecase.stubs.UsernameGeneratorStub;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -57,23 +60,14 @@ class ConnectUserToLobbyCommandHandlerTest {
                 lobbyWith(Round.fresh(), new UserInfo(ANNA.userId(), "Anna", KOI, new Seat.Undecided(), new Reaction.None(), true)));
     }
 
-    @Test
-    void connectUserToLobbyCommand_withoutAName_getsAGeneratedOne() {
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "  ")
+    void connectUserToLobbyCommand_noNameOrABlankOne_getsAGeneratedOne(String username) {
         usernameGenerator.stubNextUsername("Otter");
 
         fixture.given()
-            .when(ANNA, new ConnectUserToLobbyCommand(SESSION, Optional.empty(), Optional.empty()))
-            .expectEvents(
-                new UserConnectedEvent(SESSION, ANNA.userId(), "Otter", CLASSIC),
-                lobbyWith(Round.fresh(), new UserInfo(ANNA.userId(), "Otter", CLASSIC, new Seat.Undecided(), new Reaction.None(), true)));
-    }
-
-    @Test
-    void connectUserToLobbyCommand_blankName_getsAGeneratedOne() {
-        usernameGenerator.stubNextUsername("Otter");
-
-        fixture.given()
-            .when(ANNA, joining("  ", CLASSIC))
+            .when(ANNA, new ConnectUserToLobbyCommand(SESSION, Optional.ofNullable(username), Optional.empty()))
             .expectEvents(
                 new UserConnectedEvent(SESSION, ANNA.userId(), "Otter", CLASSIC),
                 lobbyWith(Round.fresh(), new UserInfo(ANNA.userId(), "Otter", CLASSIC, new Seat.Undecided(), new Reaction.None(), true)));

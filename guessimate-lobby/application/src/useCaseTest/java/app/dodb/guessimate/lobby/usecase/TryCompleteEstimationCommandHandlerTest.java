@@ -2,8 +2,6 @@ package app.dodb.guessimate.lobby.usecase;
 
 import app.dodb.guessimate.lobby.api.command.TryCompleteEstimationCommand;
 import app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent;
-import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
-import app.dodb.guessimate.lobby.api.event.LobbyEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
@@ -14,7 +12,6 @@ import app.dodb.smd.test.SMDTestExtension;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
-import java.time.Instant;
 import java.util.List;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_JOINED;
@@ -28,6 +25,7 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.SERVER;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.anna;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ben;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.revealed;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.timerEndsAt;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.EVERYONE_AT_ONCE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.FIBONACCI;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.FIVE;
@@ -46,7 +44,7 @@ class TryCompleteEstimationCommandHandlerTest {
 
     @Test
     void tryCompleteEstimationCommand_countdownIsOver_reveals() {
-        stubAddingRoundToSession(List.of(FIVE), EVERYONE_AT_ONCE);
+        stubAddRoundToSession(List.of(FIVE), EVERYONE_AT_ONCE);
 
         fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, new RevealScheduledEvent(SESSION, NOON))
             .when(SERVER, new TryCompleteEstimationCommand(SESSION))
@@ -62,7 +60,7 @@ class TryCompleteEstimationCommandHandlerTest {
 
     @Test
     void tryCompleteEstimationCommand_timerIsOver_revealsWhoVoted() {
-        stubAddingRoundToSession(List.of(FIVE), NOT_EVERYONE);
+        stubAddRoundToSession(List.of(FIVE), NOT_EVERYONE);
 
         fixture.given(ANNA_JOINED, ANNA_PLAYS, BEN_JOINED, BEN_PLAYS, timerEndsAt(NOON), ANNA_VOTED_FIVE)
             .when(SERVER, new TryCompleteEstimationCommand(SESSION))
@@ -71,7 +69,7 @@ class TryCompleteEstimationCommandHandlerTest {
 
     @Test
     void tryCompleteEstimationCommand_timerIsOverAndEveryoneVoted_revealsOnce() {
-        stubAddingRoundToSession(List.of(FIVE), EVERYONE_AT_ONCE);
+        stubAddRoundToSession(List.of(FIVE), EVERYONE_AT_ONCE);
 
         fixture.given(ANNA_JOINED, ANNA_PLAYS, timerEndsAt(NOON.minusSeconds(1)), ANNA_VOTED_FIVE)
             .when(SERVER, new TryCompleteEstimationCommand(SESSION))
@@ -106,11 +104,7 @@ class TryCompleteEstimationCommandHandlerTest {
             .expectNoEvents();
     }
 
-    private void stubAddingRoundToSession(List<String> votes, Turnout turnout) {
+    private void stubAddRoundToSession(List<String> votes, Turnout turnout) {
         smd.stubCommand(new AddEstimationCommand(SESSION, FIBONACCI, votes, turnout), ROUND_1);
-    }
-
-    private static LobbyEvent timerEndsAt(Instant moment) {
-        return new EstimationStartedEvent(SESSION, new RoundTimer.Running(moment));
     }
 }

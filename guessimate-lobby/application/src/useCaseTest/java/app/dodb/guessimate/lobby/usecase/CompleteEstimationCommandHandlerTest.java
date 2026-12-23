@@ -46,7 +46,7 @@ class CompleteEstimationCommandHandlerTest {
     @Test
     void completeEstimationCommand_everyoneVoted_addsTheRoundWithTheTimeBetweenTheirVotes() {
         var twoSecondsLater = NOON.plusSeconds(2);
-        stubAddingRoundToSession(List.of(FIVE, THREE), new Turnout.Everyone(ofSeconds(2)));
+        stubAddRoundToSession(List.of(FIVE, THREE), new Turnout.Everyone(ofSeconds(2)));
 
         fixture.given(ANNA_JOINED, ANNA_PLAYS, BEN_JOINED, BEN_PLAYS, BEN_VOTED_THREE, new EstimateSetEvent(SESSION, ANNA.userId(), FIVE, GLIDE, twoSecondsLater))
             .when(ANNA, new CompleteEstimationCommand())
@@ -55,7 +55,7 @@ class CompleteEstimationCommandHandlerTest {
 
     @Test
     void completeEstimationCommand_someoneDidNotVote_addsTheRoundWithoutThem() {
-        stubAddingRoundToSession(List.of(FIVE), NOT_EVERYONE);
+        stubAddRoundToSession(List.of(FIVE), NOT_EVERYONE);
 
         fixture.given(ANNA_JOINED, ANNA_PLAYS, BEN_JOINED, BEN_PLAYS, ANNA_VOTED_FIVE)
             .when(BEN, new CompleteEstimationCommand())
@@ -64,7 +64,7 @@ class CompleteEstimationCommandHandlerTest {
 
     @Test
     void completeEstimationCommand_duringTheCountdown_revealsAtOnce() {
-        stubAddingRoundToSession(List.of(FIVE), EVERYONE_AT_ONCE);
+        stubAddRoundToSession(List.of(FIVE), EVERYONE_AT_ONCE);
 
         fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, REVEAL_SCHEDULED)
             .when(ANNA, new CompleteEstimationCommand())
@@ -85,7 +85,7 @@ class CompleteEstimationCommandHandlerTest {
             .expectNoEvents();
     }
 
-    private void stubAddingRoundToSession(List<String> votes, Turnout turnout) {
+    private void stubAddRoundToSession(List<String> votes, Turnout turnout) {
         smd.stubCommand(new AddEstimationCommand(SESSION, FIBONACCI, votes, turnout), ROUND_1);
     }
 }

@@ -19,6 +19,7 @@ import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.lobby.api.event.Vote;
 
+import java.time.Instant;
 import java.util.List;
 
 import static app.dodb.guessimate.lobby.api.event.Emoji.THUMBS_UP;
@@ -63,6 +64,10 @@ public class LobbyApiTestConstants {
     public static final LobbyEvent REVEAL_SCHEDULED = new RevealScheduledEvent(SESSION, NOON.plusSeconds(1));
     public static final LobbyEvent REVEAL_CANCELLED = new RevealCancelledEvent(SESSION);
     public static final LobbyEvent ANNA_REVEALED_FIVE = revealed(anna(new Vote.Voted(FIVE, NOON)));
+
+    public static LobbyEvent timerEndsAt(Instant moment) {
+        return new EstimationStartedEvent(SESSION, new RoundTimer.Running(moment));
+    }
 
     public static LobbyEvent revealed(Player... players) {
         return new EstimationCompletedEvent(SESSION, ROUND_1, List.of(players));
