@@ -1,6 +1,5 @@
 import {LobbyConfiguration, LobbyInfo, SessionWebSocketEvents, UserInfo} from '../models/session.model';
 
-/** The lobby after an event. */
 export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): LobbyInfo {
   switch (event.type) {
     case 'LobbyInfoSetEvent':

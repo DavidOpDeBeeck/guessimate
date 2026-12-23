@@ -16,7 +16,6 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
   return {color, style};
 });
 
-/** The result: the cards gathered into piles by value, the most votes first. */
 @Component({
   selector: 'app-piles',
   imports: [CardStickersComponent, InsightsComponent],
@@ -24,10 +23,8 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
   styles: `
     .fade { animation: fade .45s ease-out both; }
     @keyframes fade { from { opacity: 0; transform: translateY(6px); } }
-    /* Your tab sticks out above your card */
     .you { position: absolute; left: 8%; bottom: calc(100% - 1px); z-index: -1; border-radius: calc(var(--card) * .06) calc(var(--card) * .06) 0 0; padding: .22em .75em .18em; font-weight: 600; line-height: 1.15; font-size: max(9px, calc(var(--card) * .095)); white-space: nowrap; transform-origin: 50% 100%; animation: you .3s .7s cubic-bezier(.3,1.5,.5,1) backwards; }
     @keyframes you { from { transform: scaleY(0); } }
-    /* While you hold a sticker: the card it can go on, and when it would */
     .open { outline: 2px solid color-mix(in srgb, var(--color-coral) 45%, transparent); transition: scale .2s cubic-bezier(.3,1.5,.5,1); }
     .open.aimed { outline: 3px solid var(--color-coral); scale: 1.035; }
     .confetti { position: absolute; left: 50%; top: 40%; width: 7px; height: 11px; border-radius: 2px; opacity: 0; animation: burst 1.1s cubic-bezier(.15,.7,.3,1) forwards; animation-delay: var(--delay); }
@@ -59,13 +56,11 @@ const CONFETTI = Array.from({length: 18}, (_, i) => {
                 }
               </div>
             }
-            <!-- Over the whole fan, so none is hidden -->
             @for (card of pile.cards; track card.id; let i = $index) {
               <app-card-stickers class="absolute bottom-0 h-[calc(var(--card)*1.4)] w-(--card)" [attr.data-stickers-on]="card.id" [stickers]="stickers.on(card.id)" (tapped)="stickers.play($event)"
                                  [style.left.px]="i * pile.width * PILE.step" [style.transform]="fan(i, pile)"/>
             }
             @if (p === 0) {
-              <!-- Beside your tab, when it's on this pile -->
               <app-insights class="absolute -top-3 z-10 items-start gap-1" pops [insights]="insights()" [tilts]="INSIGHT_TILTS" [within]="host" [on]="pile"
                             [style.left]="isMine(pile) ? 'max(100% - 4.5rem, 100% - var(--card) * .9 + 2.6rem)' : 'calc(100% - 4.5rem)'"/>
               @if (celebrate()) {
@@ -104,14 +99,12 @@ export class PilesComponent {
     return all.map((pile, i) => ({...pile, ...pileSize(shapes[i]!, card, field)}));
   });
   protected readonly insights = computed(() => topInsights(this.table.estimation()?.insights ?? []));
-  /** One person agreeing with themselves is no party. */
   protected readonly celebrate = computed(() => {
     const estimation = this.table.estimation();
     return !!estimation && estimation.amountOfParticipants > 1 && estimation.insights.includes('CONSENSUS');
   });
 
   protected readonly stickers = new PlacedStickers(computed(() => {
-    // Not measured yet
     if (!this.field().width) return [];
     return this.piles().map((pile, i) => ({
       card: pile.card,
@@ -130,7 +123,6 @@ export class PilesComponent {
     return namesOf(pile.cards.map(card => card.player));
   }
 
-  /** The turn of a card in its pile. */
   protected fan(index: number, pile: Pile) {
     return `rotate(${fanTurn(index, pile.cards.length)}deg)`;
   }

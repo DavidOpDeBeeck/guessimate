@@ -74,7 +74,6 @@ const write = ({round, ids, scene, speed, size, dark}: Shows) =>
       <span class="grid size-[18px] shrink-0 place-items-center rounded-full bg-(--ink) text-[10px] font-bold text-(--on-ink)">{{ side ? 'R' : 'L' }}</span>
     </ng-template>
     <ng-template #pick let-label="label" let-chosen="chosen" let-choices="choices" let-choose="choose">
-      <!-- The device's own list, under a button that says what it picks -->
       <span class="relative flex h-[34px] min-w-0 flex-1 items-center gap-2 rounded-lg bg-(--soft) pr-7 pl-3 text-[13.5px] font-medium hover:bg-(--strong) has-focus-visible:outline-2">
         @if (label !== 'Round') { <span class="font-normal text-(--muted)">{{ label }}</span> }
         <span class="truncate">{{ nameOf(choices, chosen) }}</span>

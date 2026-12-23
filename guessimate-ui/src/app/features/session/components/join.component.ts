@@ -7,7 +7,6 @@ import {CardBackPickerComponent} from '../../card-backs/components/card-back-pic
 import {UserRole} from '../models/session.model';
 import {SessionStore} from '../services/session.store';
 
-/** Before you sit down: your name on a label across your card, which card, and whether you play or watch. Covers the table. */
 @Component({
   selector: 'app-join',
   imports: [CardBackDirective, CardBackPickerComponent, ReplayDirective],
@@ -18,7 +17,6 @@ import {SessionStore} from '../services/session.store';
     class: 'absolute inset-0 z-50 flex flex-col bg-table/90 backdrop-blur-md dark:bg-table-dark/90',
   },
   styles: [`
-    /* Another card: it turns over */
     .turn { animation: turn .38s cubic-bezier(.3,1.3,.5,1); }
     @keyframes turn { from { transform: rotateY(-90deg) scale(.94); } }
     @media (prefers-reduced-motion: reduce) { .turn { animation: none; } }
@@ -55,7 +53,6 @@ export class JoinComponent {
   protected readonly secondary = SECONDARY;
   protected readonly name = signal((localStorage.getItem('username') ?? '').trim().slice(0, 16));
   protected readonly long = computed(() => this.name().length > 11);
-  /** Only while it does, or it would turn over once more on its way to the table. */
   protected readonly turning = signal(false);
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
 

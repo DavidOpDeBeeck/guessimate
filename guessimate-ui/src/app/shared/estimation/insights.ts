@@ -2,7 +2,6 @@ import {EstimationInsights} from '../../features/session/models/session.model';
 
 export type InsightText = { label: string; hint: string };
 
-/** What the server can find in a round. The hints follow its rules. */
 const INSIGHTS: { [insight in EstimationInsights]: InsightText } = {
   SOLO_VOTE: {label: 'Solo vote', hint: 'Only one person voted'},
   BIG_ONE: {label: 'Big one', hint: 'Most people picked the highest card. Maybe split the work up.'},
@@ -22,17 +21,14 @@ const INSIGHTS: { [insight in EstimationInsights]: InsightText } = {
   QUICK_DRAW: {label: 'Quick draw', hint: 'Everyone voted within three seconds of each other'},
 };
 
-/** About the votes themselves, the most telling first: the server sends insights without an order. */
 const ABOUT_VOTES: EstimationInsights[] = [
   'SOLO_VOTE', 'BIG_ONE', 'FREEBIE', 'CONSENSUS', 'OUTLIER_PRESENT', 'NEAR_CONSENSUS', 'NEIGHBOURS', 'HIGH_DISAGREEMENT', 'SPLIT_DECISION', 'ALL_UNIQUE',
 ];
 
-/** About the round among the others, the most telling first. A good start comes first, or a streak from days ago would hide it. */
 const ABOUT_SESSION: EstimationInsights[] = [
   'GOOD_START', 'ON_FIRE', 'CONSENSUS_HOT_STREAK', 'TALKED_IT_OUT', 'FREQUENT_REVOTE', 'QUICK_DRAW',
 ];
 
-/** One person can't agree with anyone, and without a most picked card nothing is far from it. The others already say that everyone agreed. */
 const RULED_OUT: Partial<Record<EstimationInsights, EstimationInsights[]>> = {
   SOLO_VOTE: ['CONSENSUS', 'CONSENSUS_HOT_STREAK'],
   ALL_UNIQUE: ['OUTLIER_PRESENT'],
@@ -42,7 +38,6 @@ const RULED_OUT: Partial<Record<EstimationInsights, EstimationInsights[]>> = {
   TALKED_IT_OUT: ['CONSENSUS'],
 };
 
-/** The insights worth showing: at most one about the votes, and one about the session. */
 export function topInsights(insights: EstimationInsights[]): InsightText[] {
   const ruledOut = insights.flatMap(insight => RULED_OUT[insight] ?? []);
   return [ABOUT_VOTES, ABOUT_SESSION]
