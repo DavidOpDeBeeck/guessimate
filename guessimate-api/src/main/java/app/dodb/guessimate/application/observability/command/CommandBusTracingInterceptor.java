@@ -41,9 +41,6 @@ public class CommandBusTracingInterceptor implements CommandBusInterceptor, Prio
         }
     }
 
-    /**
-     * Priority ordered, to include the time a command waits for its lobby.
-     */
     @Override
     public int getOrder() {
         return 1;

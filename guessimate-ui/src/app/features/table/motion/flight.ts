@@ -1,15 +1,11 @@
-// How a card flies, yours and everyone else's: a path for every trick. It never brakes before its seat: it comes down with speed left, so the landing picks up where the flight ends.
 import {Trick} from '../../session/models/session.model';
 
 export type Point = { x: number; y: number };
-/** Where a card lies: its centre on the screen, its turn, and its size. */
 export type Pose = Point & { rotation: number; scale: number };
-/** Where a card is in the air. `up`: how high it hangs over the table, 0 on it and 1 at the top. `rx`, `ry`: how far it has turned over. `sx`, `sy`: squashed or stretched. */
 export type Air = Pose & { up: number; rx?: number; ry?: number; sx?: number; sy?: number };
 export type Flight = {
   duration: number;
   at: (t: number) => Air;
-  /** The same card a table's width further, for what sticks out over the edge. */
   twin?: (t: number) => Air;
 };
 export type Throw = {
@@ -18,31 +14,22 @@ export type Throw = {
   to: Pose;
   width: number;
   height: number;
-  /** Which way the throw leans: -1 or 1. */
   side: number;
-  /** The way the card left the hand, as a direction. */
   launch: Point;
-  /** The sides of the table. */
   walls: { left: number; right: number };
 };
-/** How a card moves when it touches the table: its direction, and which way it turns. */
 export type Touchdown = Point & { spin: number };
 
-/** Once the round has ended, whatever is still in the air lands within this time. */
 export const RUSH = 200;
 
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 const inQuad = (t: number) => t * t;
 const inOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
-/** Starts brisk and slows down, but arrives at this share of its average speed. */
 export const arrive = (t: number, speed = 0.55) => t + (1 - speed) * t * (1 - t);
-/** Gathers speed first, then arrives like `arrive`. */
 const swoop = (t: number, speed = 0.5) => (1 - speed) * inOutSine(t) + speed * t;
-/** A thrown thing's height: up, over, and falling faster and faster. */
 const arc = (t: number) => 4 * t * (1 - t);
 
-/** A point on the curve from a to b, pulled towards c. */
 export function bend(e: number, a: number, c: number, b: number) {
   const u = 1 - e;
   return u * u * a + 2 * u * e * c + e * e * b;
@@ -50,7 +37,6 @@ export function bend(e: number, a: number, c: number, b: number) {
 
 const curve = (e: number, a: Point, c: Point, b: Point): Point => ({x: bend(e, a.x, c.x, b.x), y: bend(e, a.y, c.y, b.y)});
 
-/** The way a card goes when you throw it like this. */
 export function flightOf({trick, from, to, width, height, side, launch, walls}: Throw): Flight {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
@@ -58,12 +44,10 @@ export function flightOf({trick, from, to, width, height, side, launch, walls}: 
   const turn = to.rotation - from.rotation;
   const middle = (from.x + to.x) / 2;
   const top = Math.min(from.y, to.y);
-  // It has the seat's size well before it lands, so all that's left at the end is coming down
   const scaleAt = (t: number) => to.scale + (from.scale - to.scale) * (1 - t) ** 3;
 
   switch (trick) {
     case 'GLIDE':
-      // Low over the table, in a gentle curve
       return {
         duration: clamp(distance * 0.75, 340, 500),
         at: t => {
@@ -82,7 +66,6 @@ export function flightOf({trick, from, to, width, height, side, launch, walls}: 
         },
       };
     case 'FLOAT':
-      // Sways down like a leaf
       return {
         duration: 960,
         at: t => {
@@ -100,7 +83,6 @@ export function flightOf({trick, from, to, width, height, side, launch, walls}: 
         },
       };
     case 'CURVE': {
-      // A wide swing out to the side and back in, leaning into the turn
       const swing = side * clamp(distance * 0.75, 160, 320);
       return {
         duration: 640,
@@ -134,7 +116,6 @@ export function flightOf({trick, from, to, width, height, side, launch, walls}: 
         },
       };
     case 'SLAM':
-      // Hangs over the table for a moment, then comes down hard
       return {
         duration: 300,
         at: t => {
@@ -144,7 +125,6 @@ export function flightOf({trick, from, to, width, height, side, launch, walls}: 
         },
       };
     case 'SLINGSHOT': {
-      // Shot straight at the seat, stretched by its speed and low over the table; it goes a little too far, as if on elastic, and snaps back
       const over = clamp(distance * 0.08, 16, 32) / (distance || 1);
       const back = 0.52;
       const heading = distance > 60 ? (Math.atan2(dx, -dy) * 180) / Math.PI : from.rotation;
@@ -169,7 +149,6 @@ export function flightOf({trick, from, to, width, height, side, launch, walls}: 
       };
     }
     case 'COIN':
-      // Tossed up, turning round and round on its long side
       return {
         duration: 940,
         at: t => {
@@ -185,7 +164,6 @@ export function flightOf({trick, from, to, width, height, side, launch, walls}: 
         },
       };
     case 'LOOP': {
-      // Swoops into a loop beside the seat, goes all the way round and rises into the seat, without ever slowing down
       const radius = clamp(height * 1.05, 60, 110);
       const way = from.x <= to.x ? 1 : -1;
       const centre = {x: to.x - way * radius * 1.25, y: to.y + radius * 0.15};
@@ -210,7 +188,6 @@ export function flightOf({trick, from, to, width, height, side, launch, walls}: 
       };
     }
     case 'ZIGZAG': {
-      // Darts left and right across the line to the seat, leaning at every turn
       const across = distance ? {x: -dy / distance, y: dx / distance} : {x: 0, y: 0};
       const reach = clamp(distance * 0.22, 50, 110);
       return {
@@ -230,7 +207,6 @@ export function flightOf({trick, from, to, width, height, side, launch, walls}: 
       };
     }
     case 'BOOMERANG': {
-      // Flies out the way it was thrown, spinning, swings round and comes home to the seat
       const way = to.x >= from.x ? 1 : -1;
       const out = {x: from.x + launch.x * 220, y: from.y + launch.y * 121};
       const round = {x: to.x + way * 260, y: to.y + 40};
@@ -254,7 +230,6 @@ export function flightOf({trick, from, to, width, height, side, launch, walls}: 
       };
     }
     case 'BANK': {
-      // Off to the side of the table, squashes flat against it, then bounces into the seat
       const wall = {x: (side < 0 ? walls.left : walls.right) - side * width * 0.42, y: to.y + (from.y - to.y) * 0.5};
       const touch = 0.42;
       const leave = 0.52;
@@ -282,11 +257,9 @@ export function flightOf({trick, from, to, width, height, side, launch, walls}: 
       };
     }
     case 'DROP': {
-      // Up over its seat, hangs there for a moment, and falls like a stone
       const risen = 0.4;
       const falls = 0.8;
       const big = 1.25;
-      // As far over the seat as it can be without going out at the side
       const half = (width * to.scale * big) / 2 + 12;
       const over = walls.right - walls.left > 2 * half ? clamp(to.x, walls.left + half, walls.right - half) : (walls.left + walls.right) / 2;
       return {
@@ -309,7 +282,6 @@ export function flightOf({trick, from, to, width, height, side, launch, walls}: 
       };
     }
     case 'WARP': {
-      // Out through one side of the table and in again at the other, without slowing down
       const wide = walls.right - walls.left;
       const far = to.x + side * wide - from.x;
       const at = (t: number): Air => {
@@ -335,7 +307,6 @@ export function flightOf({trick, from, to, width, height, side, launch, walls}: 
   }
 }
 
-/** Walks a drawn line at an even pace. */
 function evenly(points: Point[]) {
   const reached = [0];
   for (let i = 1; i < points.length; i++) reached.push(reached[i - 1]! + Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.y - points[i - 1]!.y));
@@ -357,23 +328,18 @@ function evenly(points: Point[]) {
 export const airTransform = ({rotation, scale, rx, ry, sx = 1, sy = 1}: Air) =>
   `perspective(600px) rotate(${rotation.toFixed(2)}deg) rotateX(${(rx ?? 0).toFixed(2)}deg) rotateY(${(ry ?? 0).toFixed(2)}deg) scale(${(scale * sx).toFixed(4)}, ${(scale * sy).toFixed(4)})`;
 
-/** Whether you're looking at the other side of the card. */
 export const isTurnedOver = ({rx = 0, ry = 0}: Air) => Math.cos((rx * Math.PI) / 180) * Math.cos((ry * Math.PI) / 180) < 0;
 
-/** The higher the card, the further away and softer its shadow. */
 export const airShadow = (up: number) =>
   `drop-shadow(0 ${(1 + 22 * up).toFixed(1)}px ${(1 + 18 * up).toFixed(1)}px rgba(0,0,0,${(0.1 + 0.18 * up).toFixed(3)}))`;
 
-/** The flight laid out beforehand, as keyframes for a card that lies at `origin`. */
 export function airFrames(duration: number, at: (t: number) => Air, origin: Point): Keyframe[] {
   const count = Math.ceil(duration / 14);
   const airs = Array.from({length: count + 1}, (_, i) => at(i / count));
   return airs.map((air, i) => ({
     transform: `translate(${(air.x - origin.x).toFixed(2)}px, ${(air.y - origin.y).toFixed(2)}px) ${airTransform(air)}`,
     filter: airShadow(air.up),
-    // It may cross your hand, which you're throwing from
     pointerEvents: 'none',
-    // From one side of the table to the other in one go, not past everything in between
     easing: Math.abs((airs[i + 1]?.x ?? air.x) - air.x) > 200 ? 'steps(1, end)' : 'linear',
   }));
 }

@@ -27,9 +27,6 @@ public class CheckLobbyActivityJob {
         queryGateway.send(new FindActiveLobbiesQuery()).forEach(this::check);
     }
 
-    /**
-     * One lobby that fails doesn't keep the others from their keep alive, or their browsers would all reconnect.
-     */
     private void check(String sessionId) {
         try {
             commandGateway.send(new CheckLobbyActivityCommand(sessionId));

@@ -1,6 +1,5 @@
 import {between, Point, TableAnimation, times} from './stage';
 
-/** On the edge of the placemat. `turn`: which way is out there. `ahead`: from 0 behind your card to 1 in front of it, as it comes from your hand and so is heading up. */
 type Edge = Point & { turn: number; ahead: number };
 function edge(outline: string, count: number): Edge[] {
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -14,12 +13,10 @@ function edge(outline: string, count: number): Edge[] {
   });
 }
 
-/** Soft, without a blur. */
 const gradient = (id: string, colour: string, most: number) =>
   `<radialGradient id="${id}">${[1, 0.8, 0.46, 0.18, 0].map((part, i) => `<stop offset="${i / 4}" stop-color="${colour}" stop-opacity="${(most * part).toFixed(3)}"/>`).join('')}</radialGradient>`;
 const out = (turn: number, by: number) => `translate(${(Math.cos(turn) * by).toFixed(1)}px,${(Math.sin(turn) * by).toFixed(1)}px)`;
 
-/** Fine dust comes out from under your card and stays low, most of it ahead of the card. */
 export const dust: TableAnimation = stage => {
   const {dark, outline} = stage;
   if (!stage.seat || !outline) return;

@@ -235,9 +235,6 @@ public class LobbyState {
         return deck;
     }
 
-    /**
-     * Empty as long as nobody has chosen one.
-     */
     public Optional<String> getTabletop() {
         return ofNullable(tabletop);
     }
@@ -306,9 +303,6 @@ public class LobbyState {
             .allMatch(user -> user.estimate().isPresent());
     }
 
-    /**
-     * The time between the first and the last vote. Empty when someone hasn't voted.
-     */
     public Optional<Duration> votingTime() {
         if (!allEstimatorsHaveVoted()) {
             return Optional.empty();
@@ -317,7 +311,6 @@ public class LobbyState {
             .filter(User::isEstimator)
             .map(User::votedAt)
             .toList();
-        // Votes from before the time was saved have none
         if (!votedAt.stream().allMatch(Optional::isPresent)) {
             return Optional.empty();
         }

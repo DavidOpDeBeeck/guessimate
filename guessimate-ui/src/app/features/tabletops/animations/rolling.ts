@@ -1,20 +1,14 @@
-// How billiard balls roll over the table and knock into each other. It's worked out from start to end before the first one moves.
 import {between, either, Point, times} from './stage';
 
-/** Moments in a second. */
 export const FRAMES = 60;
-/** Steps to work out for each of those moments. */
 const EVERY = 4;
 const TICKS = FRAMES * EVERY;
 const LONGEST = 8 * TICKS;
-/** The rows of a triangle of six lie this far apart, for a ball with a radius of one. */
 const ROW = Math.sqrt(3);
-/** The triangle rolls in, and lies still before it's hit. In moments. */
 const ROLL_IN = 58;
 const LIE_STILL = 14;
 export const NUMBERED = 12;
 
-/** Where they can go. `block`: what lies in the middle, the cards and the names under them. `title`: they don't stop on this corner. */
 export type Room = {
   width: number;
   top: number;
@@ -22,21 +16,16 @@ export type Room = {
   block: { left: number; right: number; top: number; bottom: number };
   title: { right: number; bottom: number };
   radius: number;
-  /** Two triangles and two white balls, instead of a few that roll in by themselves. */
   triangles: boolean;
-  /** How hard they're hit, in pixels per second. */
   speed: number;
 };
 type Ball = Point & { vx: number; vy: number; inside: boolean };
 
-/** Where each ball is at every moment, until all of them lie still. With triangles the last two are the white ones. */
 export function rolling(room: Room): Point[][] {
-  // It never goes the same way twice, so take the one with the most to see
   const tries = times(room.triangles ? 16 : 24, () => play(room));
   return tries.reduce((best, next) => next.score > best.score ? next : best).paths;
 }
 
-/** One by one from both sides, towards the cards. */
 function loose({width, top, bottom, block, radius, speed}: Room): Ball[] {
   return times(width < 576 ? 6 : 10, i => {
     const right = i % 2;
@@ -47,7 +36,6 @@ function loose({width, top, bottom, block, radius, speed}: Room): Ball[] {
   });
 }
 
-/** On each side a triangle that points outward, and a white ball that's on its way there. On one side it's a moment later. */
 function triangles({width, block, radius, speed}: Room): Ball[] {
   const later = either() ? 0 : 1;
   const sides = [-1, 1].map(side => {
@@ -103,7 +91,6 @@ function play(room: Room): { paths: Point[][]; score: number } {
   return {paths, score: Math.min(clicks, room.triangles ? 60 : 24) - lost * 100 - covers * 50};
 }
 
-/** Moves it on, a bit slower than before. */
 function roll(ball: Ball, {width, triangles}: Room) {
   const speed = Math.hypot(ball.vx, ball.vy);
   if (!speed) return 0;
@@ -121,7 +108,6 @@ const bounceOf = ({triangles}: Room) => triangles ? 0.82 : 0.75;
 function stayOnTable(ball: Ball, room: Room) {
   const {width, top, bottom, radius} = room;
   const [x, y] = [Math.min(width - radius, Math.max(radius, ball.x)), Math.min(bottom - radius, Math.max(top + radius, ball.y))];
-  // It comes in from outside
   if (x === ball.x) ball.inside = true;
   else if (ball.inside) {
     ball.vx *= -bounceOf(room);
@@ -146,7 +132,6 @@ function bounceOffCards(ball: Ball, room: Room) {
   ball.y = near.y + ny * radius;
 }
 
-/** Whether they hit each other. Then the one passes its speed on to the other. */
 function knock(one: Ball, two: Ball, radius: number) {
   const far = Math.hypot(two.x - one.x, two.y - one.y);
   if (!far || far >= 2 * radius) return false;

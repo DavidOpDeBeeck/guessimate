@@ -1,6 +1,5 @@
 import {between, svg, TableAnimation, times} from './stage';
 
-/** A short shower: every drop makes its rings in the water. */
 export const rain: TableAnimation = stage => {
   const {width, height, dark, phone} = stage;
   const [light, shade] = dark ? ['#a6d2d3', '#000'] : ['#fff', '#2f7f80'];
@@ -8,7 +7,6 @@ export const rain: TableAnimation = stage => {
   const count = phone ? 46 : 95;
   const LASTS = 6600;
   times(count, i => {
-    // It begins and ends with a few drops
     const part = (i + 0.5) / count;
     const delay = LASTS * (0.5 + Math.asin(2 * part - 1) / Math.PI * 0.94) + between(0, 160);
     const [x, y] = [between(0.01, 0.99) * width, between(0.02, 0.98) * height];

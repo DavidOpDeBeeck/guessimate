@@ -2,12 +2,10 @@ import {Component, effect, ElementRef, input, signal, untracked, viewChild} from
 import {CardBackDirective} from '../../../shared/ui/card-back.directive';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 
-/** Half a turn, in milliseconds. Coming face up takes a little longer. */
 const AWAY = 330;
 const BACK = 460;
 const DEALT = 560;
 
-/** A card with a number on it. For another number it turns over and back. How big the number is comes from outside. */
 @Component({
   selector: 'app-number-card',
   imports: [CardBackDirective],
@@ -25,9 +23,7 @@ const DEALT = 560;
 })
 export class NumberCardComponent {
   value = input.required<string>();
-  /** Edged in coral. */
   marked = input(false);
-  /** It starts face down, and turns up after this many milliseconds. */
   dealt = input<number>();
 
   protected readonly shown = signal('');
@@ -58,7 +54,6 @@ export class NumberCardComponent {
     this.turningAway = true;
     this.turn([0, 180], [0, 1], {duration: AWAY, easing: 'cubic-bezier(.5,0,.8,.6)'}).onfinish = () => {
       this.turningAway = false;
-      // By now it may be yet another one
       this.shown.set(this.value());
       this.turnUp({duration: BACK, easing: 'cubic-bezier(.2,.6,.4,1.1)'});
     };
@@ -68,7 +63,6 @@ export class NumberCardComponent {
     this.turn([180, 360], [1, 0], timing);
   }
 
-  /** The back comes and goes halfway by itself, as not every browser hides the side that's turned away. */
   private turn([from, to]: [number, number], [before, after]: [number, number], timing: KeyframeAnimationOptions) {
     this.back().nativeElement.animate([{opacity: before}, {opacity: before, offset: .5}, {opacity: after, offset: .5}, {opacity: after}], timing);
     return this.card().nativeElement.animate([{transform: `rotateY(${from}deg)`}, {transform: `rotateY(${to}deg)`}], timing);
