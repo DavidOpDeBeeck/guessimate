@@ -62,6 +62,8 @@ Every 15 seconds the server removes who is no longer connected, and tells the re
 
 1. Add the command and the event in `guessimate-lobby/api`, to the `permits` of `WebSocketCommand`, `LobbyEvent` and
    `WebSocketEvent`, and to the lists in `GuessimateLobbyDrivingAdapterConfiguration`.
+   The API knows nothing about JSON: the names of the cases of a sealed type, such as `RoundTimer`, are in
+   `LobbyJacksonModule`, for everything that writes JSON.
 2. Add the rule to `Lobby`, the change to `LobbyState`, and the case to `LobbyCommandHandler`.
 3. Save it: `LobbyData`, `LobbyView`, `LobbyViewEventHandler` and `LobbyViewJpaRepository`. Older rows don't have it yet.
 4. Add it to `session.model.ts`, `lobby-events.ts` and `session.store.ts` in the web app, and to `server.ts` in the
