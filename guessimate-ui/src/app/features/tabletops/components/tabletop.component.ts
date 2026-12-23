@@ -21,8 +21,9 @@ const SMALLEST = {width: 896, height: 640};
     }
     <div #moving class="absolute inset-0 overflow-clip"></div>
     @for (layer of tabletop.layers(); track layer.id) {
-      @if (layer.look.overlay; as overlay) {
-        <div class="overlay absolute inset-0" [class.gone]="!$last || !roomy()" [style.background-image]="'url(' + overlay + ')'"></div>
+      @let overlay = layer.look.overlay;
+      @if (overlay.type === 'SHOWN') {
+        <div class="overlay absolute inset-0" [class.gone]="!$last || !roomy()" [style.background-image]="'url(' + overlay.drawing + ')'"></div>
       }
     }
   `

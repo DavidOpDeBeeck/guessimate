@@ -19,11 +19,18 @@ async function tabletop(id) {
   const address = drawing => resource(`tabletops/${id}/${drawing}.svg`).then(() => `/tabletops/${id}/${drawing}.svg`, () => null);
   const drawing = async part => {
     const [light, dark] = await Promise.all([address(`${part}-light`), address(`${part}-dark`)]);
-    return dark && {light, dark};
+    if (!dark) return null;
+    return light ? {type: 'DAY_AND_NIGHT', light, dark} : {type: 'ALWAYS_DARK', dark};
   };
   const [surface, placemat, overlay] = await Promise.all(['surface', 'placemat', 'overlay'].map(drawing));
-  const outline = placemat && (await resource(`tabletops/${id}/placemat-dark.svg`)).match(/<path id="outline" d="([^"]+)"/)[1];
-  return {id, name, surface, placemat: placemat && {...placemat, outline, text: placematText ?? null}, overlay, animations};
+  const outline = async () => (await resource(`tabletops/${id}/placemat-dark.svg`)).match(/<path id="outline" d="([^"]+)"/)[1];
+  const animation = name => name ? {type: 'PLAYING', name} : {type: 'NONE'};
+  return {
+    id, name, surface,
+    placemat: placemat ? {type: 'LAID', drawing: placemat, outline: await outline(), text: placematText ?? 'LIKE_THE_TABLE'} : {type: 'NONE'},
+    overlay: overlay ? {type: 'SHOWN', drawing: overlay} : {type: 'NONE'},
+    animations: {ambient: animations.ambient, cardLanded: animation(animations.cardLanded), consensus: animation(animations.consensus)},
+  };
 }
 
 const answer = async url => LISTS[url]

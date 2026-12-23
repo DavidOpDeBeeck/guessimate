@@ -124,7 +124,7 @@ A table is a folder in `guessimate-lobby/application/src/main/resources/tabletop
 
 | File | What it is |
 |---|---|
-| `tabletop.json` | Its name, `placematText` (`light` or null) and the names of its `animations` |
+| `tabletop.json` | Its name and the names of its `animations`. `"placematText": "LIGHT"` when the text on a placemat is always light. Leave out what it doesn't have. |
 | `surface-light.svg`, `surface-dark.svg` | The table itself. Only a dark one means everyone sees that. |
 | `placemat-light.svg`, `placemat-dark.svg` | What a card goes on. The path with the ID `outline` is its edge. |
 | `overlay-light.svg`, `overlay-dark.svg` | Optional scenery at the left and right edge, over anything that moves |

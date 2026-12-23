@@ -2,16 +2,18 @@ import {inject, Injectable, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {catchError, Observable, of, tap, timeout} from 'rxjs';
 import {ThemeService} from '../../../core/services/theme.service';
-import {Drawing, Tabletop, TabletopAnimationNames} from '../../session/models/session.model';
+import {Drawing, Tabletop} from '../../session/models/session.model';
+
+export type PlacematLook = { type: 'NONE' } | { type: 'LAID'; drawing: string; outline: string; lightText: boolean };
 
 export type TabletopLook = {
   id: string;
   surface: string;
-  placemat: { drawing: string; outline: string; lightText: boolean } | null;
-  overlay: string | null;
-  animations: TabletopAnimationNames;
+  placemat: PlacematLook;
+  overlay: { type: 'NONE' } | { type: 'SHOWN'; drawing: string };
+  animations: Tabletop['animations'];
   dark: boolean;
-  ink: 'day' | 'deep' | null;
+  ink: 'theme' | 'day' | 'deep';
 };
 
 @Injectable({
@@ -37,16 +39,17 @@ export class TabletopService {
   }
 
   lookOf({id, surface, placemat, overlay, animations}: Tabletop): TabletopLook {
-    const dark = !surface.light || this.theme.dark();
-    const address = (drawing: Drawing) => `/api${(!dark && drawing.light) || drawing.dark}`;
+    const alwaysDark = surface.type === 'ALWAYS_DARK';
+    const dark = alwaysDark || this.theme.dark();
+    const address = (drawing: Drawing) => `/api${drawing.type === 'DAY_AND_NIGHT' && !dark ? drawing.light : drawing.dark}`;
     return {
       id,
       surface: address(surface),
-      placemat: placemat && {drawing: address(placemat), outline: placemat.outline, lightText: placemat.text === 'light'},
-      overlay: overlay && address(overlay),
+      placemat: placemat.type === 'NONE' ? placemat : {type: 'LAID', drawing: address(placemat.drawing), outline: placemat.outline, lightText: placemat.text === 'LIGHT'},
+      overlay: overlay.type === 'NONE' ? overlay : {type: 'SHOWN', drawing: address(overlay.drawing)},
       animations,
       dark,
-      ink: id === this.tabletops()[0]?.id ? null : !surface.light ? 'deep' : dark ? null : 'day',
+      ink: alwaysDark ? 'deep' : dark || id === this.tabletops()[0]?.id ? 'theme' : 'day',
     };
   }
 }

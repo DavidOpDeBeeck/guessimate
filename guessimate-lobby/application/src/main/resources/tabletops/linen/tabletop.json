@@ -1,6 +1,5 @@
 {
   "name": "Linen",
-  "placematText": null,
   "animations": {
     "ambient": ["ladybird"],
     "cardLanded": "cloth-ripple",

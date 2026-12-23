@@ -8,6 +8,10 @@ import app.dodb.guessimate.lobby.api.event.Round;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.Seat;
 import app.dodb.guessimate.lobby.api.event.Vote;
+import app.dodb.guessimate.lobby.api.tabletop.AnimationTO;
+import app.dodb.guessimate.lobby.api.tabletop.DrawingTO;
+import app.dodb.guessimate.lobby.api.tabletop.OverlayTO;
+import app.dodb.guessimate.lobby.api.tabletop.PlacematTO;
 import app.dodb.guessimate.session.api.deck.DeckTO;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -19,6 +23,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static app.dodb.guessimate.lobby.api.event.Emoji.HEART;
+import static app.dodb.guessimate.lobby.api.tabletop.PlacematText.LIGHT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -52,7 +57,15 @@ class LobbyJacksonModuleTest {
             arguments(Seat.class, new Seat.Undecided(), "{\"type\":\"UNDECIDED\"}"),
             arguments(Seat.class, new Seat.Watching(), "{\"type\":\"WATCHING\"}"),
             arguments(Seat.class, new Seat.Playing(new Vote.NotVoted()), "{\"type\":\"PLAYING\",\"vote\":{\"type\":\"NOT_VOTED\"}}"),
-            arguments(Vote.class, new Vote.Voted("5", NOON), "{\"type\":\"VOTED\",\"estimate\":\"5\",\"votedAt\":\"2026-01-01T12:00:00Z\"}")
+            arguments(Vote.class, new Vote.Voted("5", NOON), "{\"type\":\"VOTED\",\"estimate\":\"5\",\"votedAt\":\"2026-01-01T12:00:00Z\"}"),
+            arguments(AnimationTO.class, new AnimationTO.None(), "{\"type\":\"NONE\"}"),
+            arguments(AnimationTO.class, new AnimationTO.Playing("koi"), "{\"type\":\"PLAYING\",\"name\":\"koi\"}"),
+            arguments(DrawingTO.class, new DrawingTO.DayAndNight("day", "night"), "{\"type\":\"DAY_AND_NIGHT\",\"light\":\"day\",\"dark\":\"night\"}"),
+            arguments(DrawingTO.class, new DrawingTO.AlwaysDark("night"), "{\"type\":\"ALWAYS_DARK\",\"dark\":\"night\"}"),
+            arguments(OverlayTO.class, new OverlayTO.None(), "{\"type\":\"NONE\"}"),
+            arguments(OverlayTO.class, new OverlayTO.Shown(new DrawingTO.AlwaysDark("night")), "{\"type\":\"SHOWN\",\"drawing\":{\"type\":\"ALWAYS_DARK\",\"dark\":\"night\"}}"),
+            arguments(PlacematTO.class, new PlacematTO.None(), "{\"type\":\"NONE\"}"),
+            arguments(PlacematTO.class, new PlacematTO.Laid(new DrawingTO.AlwaysDark("night"), "M0", LIGHT), "{\"type\":\"LAID\",\"drawing\":{\"type\":\"ALWAYS_DARK\",\"dark\":\"night\"},\"outline\":\"M0\",\"text\":\"LIGHT\"}")
         );
     }
 }

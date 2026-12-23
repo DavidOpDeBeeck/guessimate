@@ -1,3 +1,4 @@
+import {TabletopAnimation} from '../../session/models/session.model';
 import {TabletopLook} from '../services/tabletop.service';
 import {oneOf, Stage, TableAnimation} from './stage';
 
@@ -19,13 +20,15 @@ const ANIMATIONS: Record<string, () => Promise<TableAnimation>> = {
   'window-light-wide': () => import('./window-light').then(({windowLightWide}) => windowLightWide),
 };
 
-const load = async (name: string | null) => {
+const load = async (name: string) => {
   try {
-    return await ANIMATIONS[name ?? '']?.();
+    return await ANIMATIONS[name]?.();
   } catch {
     return undefined;
   }
 };
+
+const loadOne = async (animation: TabletopAnimation) => animation.type === 'PLAYING' ? load(animation.name) : undefined;
 
 export type Animations = {
   ambient?: () => TableAnimation;
@@ -36,7 +39,7 @@ export type Animations = {
 
 export async function animationsOf(look: TabletopLook): Promise<Animations> {
   const {ambient, cardLanded, consensus} = look.animations;
-  const [now, landed, agreed] = await Promise.all([Promise.all(ambient.map(load)), load(cardLanded), load(consensus)]);
+  const [now, landed, agreed] = await Promise.all([Promise.all(ambient.map(load)), loadOne(cardLanded), loadOne(consensus)]);
   return {
     ambient: shuffled(now.filter(animation => !!animation)),
     cardLanded: landed,

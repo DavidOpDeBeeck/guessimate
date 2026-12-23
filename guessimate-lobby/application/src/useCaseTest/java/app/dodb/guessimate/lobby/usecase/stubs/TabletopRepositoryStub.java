@@ -1,7 +1,10 @@
 package app.dodb.guessimate.lobby.usecase.stubs;
 
+import app.dodb.guessimate.lobby.api.tabletop.AnimationTO;
 import app.dodb.guessimate.lobby.api.tabletop.AnimationsTO;
 import app.dodb.guessimate.lobby.api.tabletop.DrawingTO;
+import app.dodb.guessimate.lobby.api.tabletop.OverlayTO;
+import app.dodb.guessimate.lobby.api.tabletop.PlacematTO;
 import app.dodb.guessimate.lobby.api.tabletop.TabletopTO;
 import app.dodb.guessimate.lobby.port.TabletopRepository;
 import app.dodb.smd.spring.test.scope.annotation.SMDTestScope;
@@ -17,11 +20,11 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.TABLETOP_VALUE
 @SMDTestScope
 public class TabletopRepositoryStub implements TabletopRepository {
 
-    private static final DrawingTO SURFACE = new DrawingTO("light", "dark");
-    private static final AnimationsTO NOTHING_MOVES = new AnimationsTO(List.of(), null, null);
+    private static final DrawingTO SURFACE = new DrawingTO.DayAndNight("light", "dark");
+    private static final AnimationsTO NOTHING_MOVES = new AnimationsTO(List.of(), new AnimationTO.None(), new AnimationTO.None());
     private static final List<TabletopTO> TABLETOPS = List.of(
-        new TabletopTO(TABLETOP_VALUE, "Plain", SURFACE, null, null, NOTHING_MOVES),
-        new TabletopTO(ANOTHER_TABLETOP_VALUE, "Oak", SURFACE, null, null, NOTHING_MOVES)
+        new TabletopTO(TABLETOP_VALUE, "Plain", SURFACE, new PlacematTO.None(), new OverlayTO.None(), NOTHING_MOVES),
+        new TabletopTO(ANOTHER_TABLETOP_VALUE, "Oak", SURFACE, new PlacematTO.None(), new OverlayTO.None(), NOTHING_MOVES)
     );
 
     @Override

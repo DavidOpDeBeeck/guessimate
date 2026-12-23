@@ -1,14 +1,19 @@
 package app.dodb.guessimate.lobby.drivenadapter.tabletop;
 
+import app.dodb.guessimate.lobby.api.tabletop.AnimationTO;
 import app.dodb.guessimate.lobby.api.tabletop.AnimationsTO;
 import app.dodb.guessimate.lobby.api.tabletop.DrawingTO;
+import app.dodb.guessimate.lobby.api.tabletop.OverlayTO;
+import app.dodb.guessimate.lobby.api.tabletop.PlacematTO;
 import app.dodb.guessimate.lobby.api.tabletop.TabletopTO;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Stream;
 
+import static app.dodb.guessimate.lobby.api.tabletop.PlacematText.LIGHT;
+import static app.dodb.guessimate.lobby.api.tabletop.PlacematText.LIKE_THE_TABLE;
+import static java.util.function.Function.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ClasspathTabletopRepositoryTest {
@@ -34,16 +39,8 @@ class ClasspathTabletopRepositoryTest {
 
     @Test
     void hasEveryDrawingForTheSameLooks() {
-        assertThat(repository.findAll()).allSatisfy(tabletop -> {
-            var alwaysDark = tabletop.surface().light() == null;
-            assertThat(alwaysDark).isEqualTo(tabletop.id().equals("felt"));
-            if (tabletop.placemat() != null) {
-                assertThat(tabletop.placemat().light() == null).isEqualTo(alwaysDark);
-            }
-            if (tabletop.overlay() != null) {
-                assertThat(tabletop.overlay().light() == null).isEqualTo(alwaysDark);
-            }
-        });
+        assertThat(repository.findAll()).allSatisfy(tabletop ->
+            assertThat(drawingsOf(tabletop)).hasOnlyElementsOfType(tabletop.id().equals("felt") ? DrawingTO.AlwaysDark.class : DrawingTO.DayAndNight.class));
     }
 
     @Test
@@ -51,27 +48,30 @@ class ClasspathTabletopRepositoryTest {
         var plain = repository.findAll().getFirst();
 
         assertThat(plain.name()).isEqualTo("Plain");
-        assertThat(plain.placemat()).isNull();
-        assertThat(plain.overlay()).isNull();
-        assertThat(plain.animations()).isEqualTo(new AnimationsTO(List.of(), null, null));
+        assertThat(plain.placemat()).isEqualTo(new PlacematTO.None());
+        assertThat(plain.overlay()).isEqualTo(new OverlayTO.None());
+        assertThat(plain.animations()).isEqualTo(new AnimationsTO(List.of(), new AnimationTO.None(), new AnimationTO.None()));
     }
 
     @Test
     void theOthersHaveAPlacematAndAnimations() {
         assertThat(repository.findAll().stream().skip(1)).allSatisfy(tabletop -> {
-            assertThat(tabletop.placemat().outline()).startsWith("M");
+            assertThat(tabletop.placemat()).isInstanceOfSatisfying(PlacematTO.Laid.class, placemat -> assertThat(placemat.outline()).startsWith("M"));
             assertThat(tabletop.animations().ambient()).isNotEmpty();
-            assertThat(tabletop.animations().consensus()).isNotNull();
+            assertThat(tabletop.animations().consensus()).isInstanceOf(AnimationTO.Playing.class);
         });
     }
 
     @Test
     void knowsWhatIsOnAPlacematAndWhatMoves() {
         var pond = repository.findById("pond").orElseThrow();
+        var linen = repository.findById("linen").orElseThrow();
 
-        assertThat(pond.placemat().text()).isEqualTo("light");
-        assertThat(pond.overlay()).isNotNull();
-        assertThat(pond.animations()).isEqualTo(new AnimationsTO(List.of("koi", "dragonfly", "rain"), "water-ripple", "koi-school"));
+        assertThat(pond.placemat()).isInstanceOfSatisfying(PlacematTO.Laid.class, placemat -> assertThat(placemat.text()).isEqualTo(LIGHT));
+        assertThat(linen.placemat()).isInstanceOfSatisfying(PlacematTO.Laid.class, placemat -> assertThat(placemat.text()).isEqualTo(LIKE_THE_TABLE));
+        assertThat(pond.overlay()).isInstanceOf(OverlayTO.Shown.class);
+        assertThat(pond.animations())
+            .isEqualTo(new AnimationsTO(List.of("koi", "dragonfly", "rain"), new AnimationTO.Playing("water-ripple"), new AnimationTO.Playing("koi-school")));
     }
 
     @Test
@@ -83,10 +83,17 @@ class ClasspathTabletopRepositoryTest {
     }
 
     private static List<String> addressesOf(TabletopTO tabletop) {
-        var placemat = tabletop.placemat() == null ? null : new DrawingTO(tabletop.placemat().light(), tabletop.placemat().dark());
-        return Stream.of(tabletop.surface(), placemat, tabletop.overlay())
-            .filter(Objects::nonNull)
-            .flatMap(drawing -> Stream.of(drawing.light() == null ? drawing.dark() : drawing.light(), drawing.dark()))
+        return drawingsOf(tabletop)
+            .flatMap(drawing -> switch (drawing) {
+                case DrawingTO.DayAndNight(var light, var dark) -> Stream.of(light, dark);
+                case DrawingTO.AlwaysDark(var dark) -> Stream.of(dark);
+            })
             .toList();
+    }
+
+    private static Stream<DrawingTO> drawingsOf(TabletopTO tabletop) {
+        var placemat = tabletop.placemat() instanceof PlacematTO.Laid laid ? Stream.of(laid.drawing()) : Stream.<DrawingTO>empty();
+        var overlay = tabletop.overlay() instanceof OverlayTO.Shown(var drawing) ? Stream.of(drawing) : Stream.<DrawingTO>empty();
+        return Stream.of(Stream.of(tabletop.surface()), placemat, overlay).flatMap(identity());
     }
 }

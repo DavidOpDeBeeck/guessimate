@@ -46,13 +46,14 @@ const LOOK = 900;
       <ul class="absolute inset-0 m-auto flex flex-wrap content-center justify-center pt-(--around)" [style]="fit()">
         @for (player of table.players(); track player.userId) {
           @let vote = player.vote;
+          @let mat = placemat();
           @let canTakeBack = player.self && vote.type === 'VOTED' && table.canPlay();
           @let faceUp = vote.type === 'VOTED' && (player.self || phase() === 'flipping');
           <li [attr.data-seat]="player.userId" class="relative flex w-[calc(var(--card)+var(--pad))] flex-col items-center gap-[calc(var(--around)+4px)]">
             <app-placemat [gone]="phase() === 'flipping'" [style.transform]="'rotate(' + tilt(player) + 'deg)'"/>
             <div [class]="'seat relative h-[calc(var(--card)*1.4)] w-(--card) ' + (canTakeBack ? 'cursor-pointer' : '')"
                  [class.face-up]="faceUp"
-                 [class.light-text]="placemat()?.lightText && !table.revealed()"
+                 [class.light-text]="mat.type === 'LAID' && mat.lightText && !table.revealed()"
                  [attr.data-my-slot]="player.self ? '' : null"
                  [attr.title]="canTakeBack ? 'Take it back' : null"
                  (click)="player.self && takenBack.emit()"
@@ -70,7 +71,7 @@ const LOOK = 900;
               } @else if (!table.revealed() && !player.self) {
                 <app-thinking/>
               } @else {
-                <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (placemat() && !table.revealed() ? 'border-transparent' : player.self ? 'border-on-table-turn/60 bg-coral/5' : 'border-on-table-line')">
+                <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (onPlacemat() && !table.revealed() ? 'border-transparent' : player.self ? 'border-on-table-turn/60 bg-coral/5' : 'border-on-table-line')">
                   @if (table.revealed()) {
                     <span class="text-lg text-on-table-faint">–</span>
                   } @else {
@@ -101,10 +102,11 @@ export class FieldComponent {
   private readonly rushes = new Set<() => void>();
   private readonly waiting = new Map<string, { element: HTMLElement; leaves: number }>();
 
-  protected readonly placemat = computed(() => this.tabletop.look()?.placemat);
+  protected readonly placemat = this.tabletop.placemat;
+  protected readonly onPlacemat = computed(() => this.placemat().type === 'LAID');
   protected readonly size = signal<Size>({width: 0, height: 0});
   private readonly seats = computed(() => {
-    const spacing = this.placemat() ? WITH_PLACEMATS : BARE;
+    const spacing = this.onPlacemat() ? WITH_PLACEMATS : BARE;
     const {card, columns} = fitSeats(Math.max(1, this.table.players().length), this.size(), spacing);
     const above = card * spacing.above;
     const gap = spacing.gapX + card * spacing.beside;
