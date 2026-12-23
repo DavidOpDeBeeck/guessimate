@@ -1,12 +1,14 @@
-import {afterNextRender, Component, ElementRef, inject} from '@angular/core';
-import {CardBackDirective} from '../../../shared/ui/card-back.directive';
+import {afterNextRender, Component, ElementRef, inject, linkedSignal} from '@angular/core';
 import {PRIMARY} from '../../../shared/ui/looks';
-import {LONGEST_WAIT} from '../../../websocket/services/retry';
 import {SessionStore} from '../services/session.store';
+import {CountdownCardComponent} from './countdown-card.component';
+
+type Count = { number: number; turning: boolean };
+type Card = { id: number; number: number };
 
 @Component({
   selector: 'app-offline',
-  imports: [CardBackDirective],
+  imports: [CountdownCardComponent],
   host: {
     role: 'alertdialog',
     'aria-modal': 'true',
@@ -20,29 +22,19 @@ import {SessionStore} from '../services/session.store';
 
     .off { animation: off .5s cubic-bezier(.4,0,.9,.6) forwards; }
     @keyframes off { 30% { opacity: 1; } to { transform: translate(150px, -30px) rotate(32deg); opacity: 0; } }
-    .turning { animation: turning .7s ease-in-out infinite; }
-    @keyframes turning { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(180deg); } }
 
-    @media (prefers-reduced-motion: reduce) { :host, .turning, .off { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { :host, .off { animation: none; } }
   `],
   template: `
     <div class="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-5 @xl:px-8 @xl:pt-4">
       <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-9 text-center @xl:gap-12">
-        <div aria-hidden="true" class="relative h-[212px] w-[151px] shrink-0 [perspective:700px] @xl:my-6 @xl:scale-125">
+        <div aria-hidden="true" class="relative h-[212px] w-[151px] shrink-0 @xl:my-6 @xl:scale-125">
           <span class="absolute inset-0 rotate-6 rounded-[22px] bg-stone-300 dark:bg-stone-700"></span>
           <span class="absolute inset-0 -rotate-3 rounded-[22px] bg-stone-200 dark:bg-stone-600"></span>
-          @if (retry.trying()) {
-            <span class="turning absolute inset-0" [appCardBack]="cardBack()"></span>
-          } @else {
-            @for (second of seconds; track second) {
-              @if (second === retry.left()) {
-                <span animate.leave="off" class="absolute inset-0 grid place-items-center rounded-[22px] border border-stone-200 bg-white font-bricolage text-stone-900 tabular-nums shadow-[0_10px_24px_-18px_rgba(0,0,0,.6)] dark:border-stone-300 dark:bg-paper-dark">
-                  <span class="text-8xl leading-none font-semibold">{{ second }}</span>
-                  <span class="absolute top-2.5 left-4 text-xl font-semibold text-stone-400">{{ second }}</span>
-                  <span class="absolute right-4 bottom-2.5 rotate-180 text-xl font-semibold text-stone-400">{{ second }}</span>
-                </span>
-              }
-            }
+          @for (card of [card()]; track card.id) {
+            <span animate.leave="off" class="absolute inset-0 [perspective:700px]">
+              <app-countdown-card class="absolute inset-0" [number]="card.number" [turning]="retry.trying()" [cardBack]="cardBack()"/>
+            </span>
           }
         </div>
         <div>
@@ -62,8 +54,16 @@ export class OfflineComponent {
   protected readonly retry = this.store.retry;
   protected readonly cardBack = this.store.cardBack;
   protected readonly primary = PRIMARY;
-  protected readonly seconds = Array.from({length: LONGEST_WAIT}, (_, i) => i + 1);
   protected readonly waiting = 'cursor-not-allowed! translate-y-0! bg-stone-300! shadow-none! dark:bg-stone-700! dark:text-stone-400!';
+  protected readonly card = linkedSignal<Count, Card>({
+    source: () => ({number: this.retry.left(), turning: this.retry.trying()}),
+    computation: ({number, turning}, previous) => {
+      if (!previous) return {id: 0, number};
+      const {id} = previous.value;
+      if (turning || previous.source.turning) return {id, number};
+      return {id: id + 1, number};
+    }
+  });
   protected readonly title = () => this.store.joined() ? 'Lost connection' : 'No connection';
 
   constructor() {
