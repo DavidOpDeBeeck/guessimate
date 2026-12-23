@@ -60,9 +60,9 @@ export const ballsCollide: TableAnimation = stage => {
   const {colours, striped, value} = anyBall();
   draw(stage, one, facesOf(one, IN + 20, radius), {radius, colours, striped, value});
   const touch = back(spot, 2 * radius, turn);
-  const RUN = Math.ceil((width + 6 * radius) / off * FRAMES);
+  const RUN = Math.min(HIT, Math.ceil((width + 6 * radius) / off * FRAMES));
   const start = back(touch, RUN * off / FRAMES, whiteTurn);
   const leaves = gone(touch, whiteTurn - side * 0.52, i => off * 0.62 * Math.max(0.6, 1 - i / 280));
-  const white = [...times(HIT - RUN, () => start), ...roll(start, whiteTurn, Math.min(RUN, HIT), () => off), ...leaves];
+  const white = [...times(HIT - RUN, () => start), ...roll(start, whiteTurn, RUN, () => off), ...leaves];
   draw(stage, white, facesOf(white, HIT, radius), {radius, colours: WHITE, striped: false, value: null});
 };
