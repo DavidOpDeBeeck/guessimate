@@ -1,5 +1,6 @@
 package app.dodb.guessimate.lobby.drivenadapter.username;
 
+import app.dodb.guessimate.lobby.domain.Username;
 import app.dodb.guessimate.lobby.port.UsernameGenerator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -24,7 +25,7 @@ public class AnimalBasedUsernameGenerator implements UsernameGenerator {
     }
 
     @Override
-    public String generate() {
-        return animals.get(RANDOM.nextInt(animals.size()));
+    public Username generate() {
+        return new Username(animals.get(RANDOM.nextInt(animals.size())));
     }
 }

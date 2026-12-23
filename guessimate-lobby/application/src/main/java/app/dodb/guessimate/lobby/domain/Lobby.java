@@ -83,8 +83,8 @@ public class Lobby {
         record(new LobbyCreatedEvent(sessionId.value()));
     }
 
-    public void connect(UserId userId, String username, String cardBack) {
-        record(new UserConnectedEvent(sessionId(), userId.value(), username, cardBack));
+    public void connect(UserId userId, Username username, String cardBack) {
+        record(new UserConnectedEvent(sessionId(), userId.value(), username.value(), cardBack));
         state.getAutoJoinRole().ifPresent(userRole -> setUserRole(userId, userRole));
     }
 
@@ -112,12 +112,12 @@ public class Lobby {
         }
     }
 
-    public void setUserName(UserId userId, String username) {
+    public void setUserName(UserId userId, Username username) {
         var user = state.findUserBy(userId);
         if (user.hasUsername(username)) {
             return;
         }
-        record(new UsernameSetEvent(sessionId(), userId.value(), username));
+        record(new UsernameSetEvent(sessionId(), userId.value(), username.value()));
     }
 
     public void setCardBack(UserId userId, String cardBack) {
@@ -345,7 +345,7 @@ public class Lobby {
             state.getUsers().stream()
                 .map(user -> new UserInfo(
                     user.userId().value(),
-                    user.username(),
+                    user.username().value(),
                     user.estimate().orElse(null),
                     user.reaction().orElse(null),
                     user.role().orElse(null),
