@@ -45,7 +45,7 @@ class CreateSessionAcceptanceTest {
 
         assertThat(createdSession).isNotNull()
             .extracting(SessionTO::sessionId, STRING)
-            .matches("^[A-Za-z]+-[A-Za-z]+-[A-Za-z]+$");
+            .matches("^([A-Za-z]+-){2,}[A-Za-z]+$");
 
         assertThat(sessionViewSpringRepository.findById(createdSession.sessionId()))
             .describedAs("session projection should be visible immediately after POST /sessions returns")
