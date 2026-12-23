@@ -130,6 +130,7 @@ export type CardBackSetEvent = WebsocketMessage<'CardBackSetEvent', { userId: st
 export type EstimateSetEvent = WebsocketMessage<'EstimateSetEvent', { userId: string; estimate: string; trick: Trick; }>;
 export type EstimateClearedEvent = WebsocketMessage<'EstimateClearedEvent', { userId: string; }>;
 export type EstimationStartedEvent = WebsocketMessage<'EstimationStartedEvent', { timer: RoundTimer }>;
+export type RoundTimerSetEvent = WebsocketMessage<'RoundTimerSetEvent', { timer: RoundTimer }>;
 export type EstimationCompletedEvent = WebsocketMessage<'EstimationCompletedEvent', { estimationId: string; players: RoundPlayer[] }>;
 export type DeckSetEvent = WebsocketMessage<'DeckSetEvent', { deck: Deck }>;
 export type TabletopSetEvent = WebsocketMessage<'TabletopSetEvent', { tabletop: string }>;
@@ -160,6 +161,7 @@ export type SessionWebSocketEvents = KeepAliveEvent
   | EstimateSetEvent
   | EstimateClearedEvent
   | EstimationStartedEvent
+  | RoundTimerSetEvent
   | EstimationCompletedEvent
   | DeckSetEvent
   | TabletopSetEvent

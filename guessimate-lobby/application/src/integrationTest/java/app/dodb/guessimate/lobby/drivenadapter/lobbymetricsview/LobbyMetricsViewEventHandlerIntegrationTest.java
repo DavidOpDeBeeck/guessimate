@@ -114,20 +114,6 @@ class LobbyMetricsViewEventHandlerIntegrationTest {
     }
 
     @Test
-    void onEstimationStartedEvent_whenTimerStopped_staysEstimating() {
-        handle(new LobbyCreatedEvent(SESSION_ID_VALUE, aLobbyConfiguration()));
-        handle(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(Instant.now())));
-
-        handle(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
-
-        var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
-
-        assertThat(actual).isNotNull();
-        assertThat(actual.getStatus()).isEqualTo(ESTIMATING);
-        assertThat(actual.getEstimationsCompleted()).isZero();
-    }
-
-    @Test
     void onEstimationCompletedEvent_setsStatusToCompletedAndIncrementsCounter() {
         handle(new LobbyCreatedEvent(SESSION_ID_VALUE, aLobbyConfiguration()));
 

@@ -26,6 +26,7 @@ import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.Round;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
+import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
 import app.dodb.guessimate.lobby.api.event.Seat;
 import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
@@ -147,7 +148,7 @@ public class Lobby {
     public void startEstimation(Instant now) {
         clearAllEstimates();
         clearAllReactions();
-        startTimer(now);
+        record(new EstimationStartedEvent(sessionId(), configuration().timerDuration().start(now)));
     }
 
     public boolean checkReveal(Instant now) {
@@ -163,7 +164,7 @@ public class Lobby {
         }
         if (timer instanceof RoundTimer.Running(var expiresAt) && !now.isBefore(expiresAt)) {
             if (state.votes().isEmpty()) {
-                stopTimer();
+                record(new RoundTimerSetEvent(sessionId(), new RoundTimer.Off()));
                 return false;
             }
             return true;
@@ -176,14 +177,6 @@ public class Lobby {
 
     private void scheduleReveal(Instant now) {
         record(new RevealScheduledEvent(sessionId(), now.plus(REVEAL_PAUSE)));
-    }
-
-    private void startTimer(Instant now) {
-        record(new EstimationStartedEvent(sessionId(), configuration().timerDuration().start(now)));
-    }
-
-    private void stopTimer() {
-        record(new EstimationStartedEvent(sessionId(), new RoundTimer.Off()));
     }
 
     public Optional<Votes> votes() {
@@ -237,7 +230,7 @@ public class Lobby {
         }
         record(new TimerDurationSetEvent(sessionId(), duration));
         if (state.getRound() instanceof Round.Voting) {
-            startTimer(now);
+            record(new RoundTimerSetEvent(sessionId(), duration.start(now)));
         }
     }
 

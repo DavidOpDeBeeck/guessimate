@@ -26,13 +26,17 @@ public sealed interface Round {
     }
 
     static Round fresh() {
-        return new Voting(new RoundTimer.Off(), new Countdown.NotStarted());
+        return start(new RoundTimer.Off());
     }
 
-    default Round start(RoundTimer timer) {
+    static Round start(RoundTimer timer) {
+        return new Voting(timer, new Countdown.NotStarted());
+    }
+
+    default Round withTimer(RoundTimer timer) {
         return switch (this) {
             case Voting(_, var countdown) -> new Voting(timer, countdown);
-            case Revealed _ -> new Voting(timer, new Countdown.NotStarted());
+            case Revealed _ -> throw new IllegalStateException("The cards are already revealed");
         };
     }
 

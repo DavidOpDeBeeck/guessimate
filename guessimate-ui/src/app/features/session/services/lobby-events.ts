@@ -1,4 +1,4 @@
-import {Countdown, LobbyConfiguration, LobbyInfo, SessionWebSocketEvents, UserInfo, Vote} from '../models/session.model';
+import {Countdown, LobbyConfiguration, LobbyInfo, RoundTimer, SessionWebSocketEvents, UserInfo, Vote} from '../models/session.model';
 import {NO_REACTION, NOT_VOTED, seatOf} from '../models/votes';
 
 export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): LobbyInfo {
@@ -27,7 +27,9 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'ReactionClearedEvent':
       return withUser(lobby, event.userId, {reaction: NO_REACTION});
     case 'EstimationStartedEvent':
-      return {...lobby, round: {type: 'VOTING', timer: event.timer, countdown: lobby.round.type === 'VOTING' ? lobby.round.countdown : {type: 'NOT_STARTED'}}};
+      return {...lobby, round: {type: 'VOTING', timer: event.timer, countdown: {type: 'NOT_STARTED'}}};
+    case 'RoundTimerSetEvent':
+      return withVoting(lobby, {timer: event.timer});
     case 'EstimationCompletedEvent':
       return {
         ...lobby,
@@ -35,9 +37,9 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
         users: lobby.users.map(user => withVote(user, NOT_VOTED))
       };
     case 'RevealScheduledEvent':
-      return withCountdown(lobby, {type: 'RUNNING', revealAt: event.revealAt});
+      return withVoting(lobby, {countdown: {type: 'RUNNING', revealAt: event.revealAt}});
     case 'RevealCancelledEvent':
-      return withCountdown(lobby, {type: 'NOT_STARTED'});
+      return withVoting(lobby, {countdown: {type: 'NOT_STARTED'}});
     case 'DeckSetEvent':
       return withConfiguration(lobby, {deck: event.deck});
     case 'TabletopSetEvent':
@@ -78,8 +80,8 @@ const withVoteOf = (lobby: LobbyInfo, userId: string, vote: Vote): LobbyInfo => 
 
 const withVote = (user: UserInfo, vote: Vote): UserInfo => user.seat.type === 'PLAYING' ? {...user, seat: {...user.seat, vote}} : user;
 
-const withCountdown = (lobby: LobbyInfo, countdown: Countdown): LobbyInfo =>
-  lobby.round.type === 'VOTING' ? {...lobby, round: {...lobby.round, countdown}} : lobby;
+const withVoting = (lobby: LobbyInfo, change: { timer: RoundTimer } | { countdown: Countdown }): LobbyInfo =>
+  lobby.round.type === 'VOTING' ? {...lobby, round: {...lobby.round, ...change}} : lobby;
 
 const withConfiguration = (lobby: LobbyInfo, change: Partial<LobbyConfiguration>): LobbyInfo => ({
   ...lobby,

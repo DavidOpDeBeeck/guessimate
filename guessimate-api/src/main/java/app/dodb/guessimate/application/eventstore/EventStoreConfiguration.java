@@ -18,6 +18,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
 import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
@@ -71,6 +72,7 @@ public class EventStoreConfiguration {
         entry("lobby.reactions-enabled.v1", ReactionsEnabledEvent.class),
         entry("lobby.reveal-cancelled.v1", RevealCancelledEvent.class),
         entry("lobby.reveal-scheduled.v1", RevealScheduledEvent.class),
+        entry("lobby.round-timer-set.v1", RoundTimerSetEvent.class),
         entry("lobby.tabletop-set.v1", TabletopSetEvent.class),
         entry("lobby.timer-duration-set.v1", TimerDurationSetEvent.class),
         entry("lobby.trick-throws-disabled.v1", TrickThrowsDisabledEvent.class),

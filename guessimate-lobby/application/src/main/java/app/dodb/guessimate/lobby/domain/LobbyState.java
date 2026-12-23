@@ -23,6 +23,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.Round;
+import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
 import app.dodb.guessimate.lobby.api.event.Seat;
 import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
@@ -74,7 +75,8 @@ public class LobbyState {
             case TrickThrowsEnabledEvent _ -> configuration = configuration.withTrickThrows(true);
             case TrickThrowsDisabledEvent _ -> configuration = configuration.withTrickThrows(false);
 
-            case EstimationStartedEvent e -> round = round.start(e.timer());
+            case EstimationStartedEvent e -> round = Round.start(e.timer());
+            case RoundTimerSetEvent e -> round = round.withTimer(e.timer());
             case RevealScheduledEvent e -> round = round.withCountdown(new Countdown.Running(e.revealAt()));
             case RevealCancelledEvent _ -> round = round.withCountdown(new Countdown.NotStarted());
             case EstimationCompletedEvent e -> {

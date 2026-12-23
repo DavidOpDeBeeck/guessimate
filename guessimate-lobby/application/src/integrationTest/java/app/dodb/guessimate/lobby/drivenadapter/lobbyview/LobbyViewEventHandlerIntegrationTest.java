@@ -25,6 +25,7 @@ import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.Round;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
+import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
 import app.dodb.guessimate.lobby.api.event.Seat;
 import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
@@ -137,11 +138,17 @@ class LobbyViewEventHandlerIntegrationTest {
     }
 
     @Test
-    void estimationStarted_whenTimerStopped() {
-        var actual = lobbyAfter(
-            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(NOW)),
-            new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off())
-        );
+    void roundTimerSet_keepsTheCountdown() {
+        var timer = new RoundTimer.Running(NOW.plusSeconds(30));
+
+        var actual = lobbyAfter(new RevealScheduledEvent(SESSION_ID_VALUE, NOW), new RoundTimerSetEvent(SESSION_ID_VALUE, timer));
+
+        assertThat(actual.round()).isEqualTo(new Round.Voting(timer, new Countdown.Running(NOW)));
+    }
+
+    @Test
+    void estimationStarted_endsTheCountdown() {
+        var actual = lobbyAfter(new RevealScheduledEvent(SESSION_ID_VALUE, NOW), new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
 
         assertThat(actual.round()).isEqualTo(Round.fresh());
     }

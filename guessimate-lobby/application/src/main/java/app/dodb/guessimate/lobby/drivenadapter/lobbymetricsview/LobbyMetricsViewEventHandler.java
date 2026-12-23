@@ -18,6 +18,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
 import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
@@ -58,7 +59,7 @@ public class LobbyMetricsViewEventHandler {
                  TrickThrowsEnabledEvent _, TrickThrowsDisabledEvent _, ReactionsEnabledEvent _, ReactionsDisabledEvent _ ->
                 update(event, view -> view.updateLastActivity(timestamp));
             case ReactionSetEvent _, ReactionClearedEvent _, CardBackSetEvent _, UsernameSetEvent _,
-                 RevealScheduledEvent _, RevealCancelledEvent _, KeepAliveEvent _ -> {
+                 RoundTimerSetEvent _, RevealScheduledEvent _, RevealCancelledEvent _, KeepAliveEvent _ -> {
             }
         }
     }

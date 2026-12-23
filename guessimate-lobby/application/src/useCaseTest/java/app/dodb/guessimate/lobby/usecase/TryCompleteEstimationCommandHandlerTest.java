@@ -17,6 +17,7 @@ import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
+import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.lobby.api.event.Vote;
@@ -119,7 +120,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
         smd.send(new TryCompleteEstimationCommand(SESSION_ID_VALUE));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
+            .containsExactly(new RoundTimerSetEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
     }
 
     @Test
@@ -135,7 +136,7 @@ class TryCompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
 
         assertThat(smd.getEvents())
             .containsExactly(
-                new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()),
+                new RoundTimerSetEvent(SESSION_ID_VALUE, new RoundTimer.Off()),
                 new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP));
     }
 

@@ -132,7 +132,7 @@ export class InventedServer {
   newRound() {
     this.lobby.users.forEach(({userId}) => this.clear(userId));
     this.lobby.users.filter(user => user.reaction.type === 'GIVEN').forEach(({userId}) => this.say({type: 'ReactionClearedEvent', userId}));
-    this.startClock();
+    this.startClock('EstimationStartedEvent');
   }
 
   /** The connection drops, and for this long it can't be made again. */
@@ -225,7 +225,7 @@ export class InventedServer {
         return this.say({type: 'AutoJoinUpdatedEvent', autoJoin: command.autoJoin});
       case 'SetTimerDurationCommand':
         this.say({type: 'TimerDurationSetEvent', timerDuration: command.timerDuration});
-        return this.lobby.round.type === 'VOTING' ? this.startClock() : undefined;
+        return this.lobby.round.type === 'VOTING' ? this.startClock('RoundTimerSetEvent') : undefined;
       case 'SetReactionsEnabledCommand':
         return this.say({type: command.enabled ? 'ReactionsEnabledEvent' : 'ReactionsDisabledEvent'});
       case 'SetTrickThrowsCommand':
@@ -262,10 +262,10 @@ export class InventedServer {
     }
   }
 
-  private startClock() {
+  private startClock(type: 'EstimationStartedEvent' | 'RoundTimerSetEvent') {
     const seconds = SECONDS[this.lobby.configuration.timerDuration];
     const timer: RoundTimer = seconds ? {type: 'RUNNING', expiresAt: new Date(Date.now() + seconds * 1000).toISOString()} : {type: 'OFF'};
-    this.say({type: 'EstimationStartedEvent', timer});
+    this.say({type, timer});
     this.follow(timer);
   }
 
@@ -279,7 +279,7 @@ export class InventedServer {
     this.timer = window.setTimeout(() => {
       this.complete();
       // Nobody voted in time: the round stays open without a clock
-      if (this.lobby.round.type === 'VOTING') this.say({type: 'EstimationStartedEvent', timer: {type: 'OFF'}});
+      if (this.lobby.round.type === 'VOTING') this.say({type: 'RoundTimerSetEvent', timer: {type: 'OFF'}});
     }, Math.max(0, Date.parse(at) - Date.now()));
   }
 

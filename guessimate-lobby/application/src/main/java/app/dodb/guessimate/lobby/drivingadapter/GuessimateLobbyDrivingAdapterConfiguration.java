@@ -72,6 +72,7 @@ public class GuessimateLobbyDrivingAdapterConfiguration {
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.EstimateClearedEvent.class, name = "EstimateClearedEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.EstimationCompletedEvent.class, name = "EstimationCompletedEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.EstimationStartedEvent.class, name = "EstimationStartedEvent"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent.class, name = "RoundTimerSetEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.KeepAliveEvent.class, name = "KeepAliveEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent.class, name = "LobbyInfoSetEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.UserConnectedEvent.class, name = "UserConnectedEvent"),

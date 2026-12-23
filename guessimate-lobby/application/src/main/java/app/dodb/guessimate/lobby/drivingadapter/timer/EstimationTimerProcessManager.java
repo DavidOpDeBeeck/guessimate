@@ -4,6 +4,7 @@ import app.dodb.guessimate.lobby.api.command.TryCompleteEstimationCommand;
 import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
+import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
 import app.dodb.smd.api.command.CommandGateway;
 import app.dodb.smd.api.event.EventHandler;
 import app.dodb.smd.api.event.ProcessingGroup;
@@ -31,14 +32,23 @@ public class EstimationTimerProcessManager {
 
     @EventHandler
     public void on(EstimationStartedEvent event, Instant timestamp) {
-        if (event.timer() instanceof RoundTimer.Running(var expiresAt)) {
-            tryToCompleteAt(expiresAt, event.sessionId(), timestamp);
-        }
+        tryToCompleteWhenTimeIsUp(event.timer(), event.sessionId(), timestamp);
+    }
+
+    @EventHandler
+    public void on(RoundTimerSetEvent event, Instant timestamp) {
+        tryToCompleteWhenTimeIsUp(event.timer(), event.sessionId(), timestamp);
     }
 
     @EventHandler
     public void on(RevealScheduledEvent event, Instant timestamp) {
         tryToCompleteAt(event.revealAt(), event.sessionId(), timestamp);
+    }
+
+    private void tryToCompleteWhenTimeIsUp(RoundTimer timer, String sessionId, Instant timestamp) {
+        if (timer instanceof RoundTimer.Running(var expiresAt)) {
+            tryToCompleteAt(expiresAt, sessionId, timestamp);
+        }
     }
 
     private void tryToCompleteAt(Instant moment, String sessionId, Instant timestamp) {
