@@ -46,7 +46,7 @@ export class MetricsStore {
 
   constructor() {
     timer(0, EVERY).pipe(
-      filter(() => !document.hidden || !this.metrics()),
+      filter(() => !document.hidden || (!this.metrics() && !this.failures())),
       exhaustMap(() => this.http.get<LobbyMetrics>('/api/metrics').pipe(
         timeout(TOO_LONG),
         catchError(() => {
