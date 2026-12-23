@@ -13,9 +13,6 @@ export const TEXT_ACTION =
 export const STICKER =
   'inline-block whitespace-nowrap rounded-md bg-sunny px-2 py-0.5 font-bricolage text-[11px] font-semibold text-stone-900 shadow-[0_2px_6px_-2px_rgba(0,0,0,.3)]';
 
-export const NAME_TAG =
-  'pointer-events-none absolute bottom-[calc(100%+3px)] left-1/2 -translate-x-1/2 rounded-md bg-stone-900 px-1.5 py-0.5 text-[11px] leading-tight font-semibold whitespace-nowrap text-white';
-
 export const firstName = (name: string) => name.split(' ')[0]!;
 
 export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
