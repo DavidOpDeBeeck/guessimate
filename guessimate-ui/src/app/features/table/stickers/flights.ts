@@ -1,17 +1,13 @@
-// How a sticker gets on a card and off it again.
 import {Emoji} from '../../session/models/session.model';
 import {emoteSvg} from './drawings';
 
-/** A sticker's middle and size, in pixels of the layer it flies in. */
 export type Point = { x: number; y: number; size: number };
 
-/** Something that's there for as long as it moves. */
 export function spawn(layer: HTMLElement, css: string, frames: Keyframe[], options: KeyframeAnimationOptions, html = ''): HTMLElement {
   const element = document.createElement('span');
   element.style.cssText = `position:absolute;pointer-events:none;${css}`;
   element.innerHTML = html;
   layer.appendChild(element);
-  // While it waits to start, keep it hidden instead of frozen on its first frame
   const waits = Number(options.delay ?? 0) > 0;
   const shown = waits ? [{...frames[0], opacity: 0, offset: 0}, {opacity: 1, ...frames[0], offset: 0.001}, ...frames.slice(1)] : frames;
   const remove = () => element.remove();
@@ -19,7 +15,6 @@ export function spawn(layer: HTMLElement, css: string, frames: Keyframe[], optio
   return element;
 }
 
-/** Through the air, in an arc when it's far. `end`: how large it is when it arrives. */
 export function fly(layer: HTMLElement, type: Emoji, from: Point, to: Point, end: number, tilt: number) {
   const dx = from.x - to.x;
   const dy = from.y - to.y;
@@ -35,7 +30,6 @@ export function fly(layer: HTMLElement, type: Emoji, from: Point, to: Point, end
   return {element, duration};
 }
 
-/** It comes loose and is gone. */
 export function peel(layer: HTMLElement, type: Emoji, at: Point, tilt: number) {
   return spawn(layer, boxOf(at), [
     {transform: `rotate(${tilt}deg)`, opacity: 1},
@@ -45,7 +39,6 @@ export function peel(layer: HTMLElement, type: Emoji, at: Point, tilt: number) {
 
 const boxOf = ({x, y, size}: Point) => `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
 
-/** Its one small move, from the start, `after` so many ms. */
 export function replay(sticker: HTMLElement, after: number) {
   const art = sticker.querySelector('app-emote')!;
   art.innerHTML = art.innerHTML;

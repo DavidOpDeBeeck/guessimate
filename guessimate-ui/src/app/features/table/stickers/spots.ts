@@ -1,28 +1,20 @@
-// Where on a card a sticker goes: beside the number, your tab, the insights and the other stickers, as long as there's room.
 import {CARD_RATIO, fanTurn, PILE} from '../fit';
 
-/** A place on someone's card, as shares of its width and height. */
 export type Spot = { on: string; x: number; y: number };
-/** A pile to stick on, with its cards from the back to the front. `insights`: how many lie over its corner. */
 export type Fan = { card: string; cards: string[]; mine: boolean; width: number; insights: number };
 
-/** In widths of a card, from the top left. */
 type Point = { x: number; y: number };
 type Box = { left: number; right: number; top: number; bottom: number };
 
-/** On a card in full view, the best places first. */
 const OPEN: Point[] = [
   {x: 0.84, y: 1.22}, {x: 0.88, y: 0.36}, {x: 0.5, y: 1.22}, {x: 0.58, y: 0.14}, {x: 0.14, y: 1.2}, {x: 0.88, y: 0.77}, {x: 0.12, y: 0.55},
   {x: 0.97, y: 0.6}, {x: 0.97, y: 0.94}, {x: 0.03, y: 0.85}, {x: 0.03, y: 0.5}, {x: 0.92, y: 0.12},
 ];
-/** Down the edge of one that's behind. Neighbours start at different heights, so a whole pile fits. */
 const EDGE: Point[] = [{x: 0.04, y: 1.22}, {x: 0.04, y: 0.86}, {x: 0.04, y: 0.5}, {x: 0.04, y: 1.04}, {x: 0.04, y: 0.68}];
-/** Touching a little is fine. */
 const TOUCH = 0.05;
 
 export const stickerSize = (card: number) => Math.max(20, card * 0.38);
 
-/** The roomiest place on one of these cards. `turn` varies where it looks first. */
 export function findSpot(fan: Fan, on: string[], taken: Spot[], turn: number): Spot {
   const spots = on.flatMap(card => {
     const index = fan.cards.indexOf(card);
@@ -39,14 +31,11 @@ export function findSpot(fan: Fan, on: string[], taken: Spot[], turn: number): S
   return best.spot;
 }
 
-/** The first `count` of these, beginning with another one, and then the rest. */
 const startAt = (places: Point[], first: number, count: number) => [...places.slice(first, count), ...places.slice(0, first), ...places.slice(count)];
 
-/** How much of what should stay in sight a sticker would cover. The number counts for more. */
 function coverage(fan: Fan, taken: Spot[]) {
   const {cards, card, width} = fan;
   const last = cards.length - 1;
-  // Its drawing stays just inside its edge
   const radius = stickerSize(width) / width * 0.46;
   const px = 1 / width;
   const small = Math.max(9 * px, 0.12);
@@ -78,7 +67,6 @@ function onPile({on, x, y}: Spot, cards: string[]): Point {
   return turned({x, y: y * CARD_RATIO}, cards.indexOf(on), cards.length, 1);
 }
 
-/** From a place on a card to one on its pile, or back with -1. Cards turn around their middle. */
 function turned(point: Point, card: number, count: number, way: 1 | -1): Point {
   const middle = {x: 0.5, y: CARD_RATIO / 2};
   const shift = card * PILE.step;
@@ -91,7 +79,6 @@ function turned(point: Point, card: number, count: number, way: 1 | -1): Point {
   };
 }
 
-/** From a point to the edge of a box, negative inside it. */
 function distance({x, y}: Point, {left, right, top, bottom}: Box) {
   const across = Math.max(left - x, x - right);
   const down = Math.max(top - y, y - bottom);

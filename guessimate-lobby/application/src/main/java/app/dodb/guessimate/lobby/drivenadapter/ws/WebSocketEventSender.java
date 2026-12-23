@@ -32,9 +32,6 @@ public class WebSocketEventSender implements DisposableBean {
         this.contextManager = contextManager;
     }
 
-    /**
-     * Sends after the commit, as a browser may ask for what an event is about as soon as it arrives.
-     */
     @EventHandler
     public void on(WebSocketEvent event) {
         registerSynchronization(new TransactionSynchronization() {
@@ -53,10 +50,6 @@ public class WebSocketEventSender implements DisposableBean {
         contextManager.getContextsBySessionId(event.sessionId()).forEach(context -> send(context, event));
     }
 
-    /**
-     * A snapshot is for the one who connected. Subscribing them here, in line with the events, gives them everything
-     * that happens after the snapshot, and nothing that's already in it.
-     */
     private void sendAndSubscribe(LobbyInfoSetEvent snapshot) {
         snapshot.users().stream()
             .filter(UserInfo::self)

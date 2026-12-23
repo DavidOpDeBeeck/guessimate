@@ -1,9 +1,7 @@
-// What a sticker does to the card it lands on. Each emoji does one small thing, from where the sticker is.
 import {Emoji} from '../../session/models/session.model';
 import {CORAL, emoteSvg, GOLD} from './drawings';
 import {spawn} from './flights';
 
-/** `parts` move together: the card and the stickers on it. `x`, `y` and `size` are the sticker's, in the layer's pixels. */
 export type Act = { layer: HTMLElement; parts: HTMLElement[]; x: number; y: number; size: number };
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
@@ -11,7 +9,6 @@ const between = (low: number, high: number) => low + Math.random() * (high - low
 const move = (parts: HTMLElement[], frames: string[], duration: number) =>
   parts.forEach(part => part.animate(frames.map(transform => ({transform})), {duration, easing: 'ease-out', composite: 'add'}));
 
-/** Short strokes shooting out all round the sticker. */
 function strokes({layer, x, y, size}: Act, angles: number[], color: string) {
   const long = size * 0.3;
   angles.forEach(angle => {
@@ -52,7 +49,6 @@ const ACTS: Record<Emoji, (act: Act) => void> = {
     });
     move(parts, ['none', 'scale(1.035)', 'none', 'scale(1.035)', 'none'], 640);
   },
-  // Only embers: the flame itself is already on the card.
   FIRE({layer, parts, x, y, size}) {
     for (let i = 0; i < 5; i++) {
       spawn(layer, `left:${x + (i - 2) * size * 0.16 - 2}px;top:${y - size * 0.35}px;width:4px;height:4px;border-radius:50%;background:${i % 2 ? GOLD : CORAL}`,

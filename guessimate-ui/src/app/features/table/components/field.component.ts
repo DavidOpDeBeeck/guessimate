@@ -12,12 +12,9 @@ import {ThinkingComponent} from './thinking.component';
 
 type Phase = 'seats' | 'flipping' | 'piles';
 
-/** Between one card turning over and the next. */
 const FLIP_EVERY = 110;
-/** From the last one turning until they gather. */
 const LOOK = 900;
 
-/** The middle of the table: a seat per estimator, and after the reveal the cards gathered into piles. Its size decides the cards'. */
 @Component({
   selector: 'app-field',
   imports: [CardBackDirective, PilesComponent, ThinkingComponent],
@@ -52,7 +49,6 @@ const LOOK = 900;
               @if (player.card) {
                 <div [class]="player.self ? 'card' : 'card deal'" data-card [style.transition-delay]="flipDelay(player) + 'ms'">
                   <div class="face" [appCardBack]="player.cardBack"></div>
-                  <!-- Nobody can look up a card that lies face down: it isn't in the page -->
                   @if (faceUp) {
                     <div class="face front grid place-items-center border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.42)] font-semibold dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900">
                       <span class="absolute top-[6%] left-[9%] text-[max(9px,calc(var(--card)*.15))] leading-none text-stone-400">{{ player.card }}</span>
@@ -82,7 +78,6 @@ const LOOK = 900;
   `
 })
 export class FieldComponent {
-  /** You tapped your card on the table. */
   takenBack = output<void>();
 
   protected readonly table = inject(TableStore);
@@ -91,7 +86,6 @@ export class FieldComponent {
 
   readonly phase = signal<Phase>('seats');
   private gathering = 0;
-  /** How to get each card that's in the air down soon. */
   private readonly rushes = new Set<() => void>();
 
   protected readonly size = signal<Size>({width: 0, height: 0});
@@ -113,7 +107,6 @@ export class FieldComponent {
       clearTimeout(this.gathering);
     });
 
-    // These run before the change is drawn. Someone else's vote comes first, so the reveal knows a card is still on its way.
     let before = new Map<string, string | null>();
     effect(() => {
       const users = this.table.lobby().users;
@@ -125,7 +118,6 @@ export class FieldComponent {
       });
     });
 
-    // Nobody waits for a trick once the round has ended
     effect(() => {
       if (this.table.completed()) untracked(() => this.rushes.forEach(rush => rush()));
     });
@@ -148,7 +140,6 @@ export class FieldComponent {
     });
   }
 
-  /** Your place among the seats, if you have one. */
   readonly mySeat = () => this.host.querySelector<HTMLElement>('[data-my-slot]');
 
   private show(phase: Phase) {
@@ -162,7 +153,6 @@ export class FieldComponent {
     this.gathering = window.setTimeout(() => this.gather(), this.table.votes() * FLIP_EVERY + LOOK);
   }
 
-  /** Each card travels from its seat to its place in a pile. */
   private gather() {
     const before = this.places('[data-card]');
     this.show('piles');
@@ -181,7 +171,6 @@ export class FieldComponent {
     }, {injector: this.injector});
   }
 
-  /** Someone sits down or gets up, and the others make room. */
   private moveOver() {
     const before = this.places();
     if (!before.size || prefersReducedMotion()) return;
@@ -201,7 +190,6 @@ export class FieldComponent {
     }, {injector: this.injector});
   }
 
-  /** Where every seat is now, or something in it. */
   private places(inside?: string) {
     const places = new Map<string, DOMRect>();
     this.host.querySelectorAll<HTMLElement>('[data-seat]').forEach(seat => {
@@ -211,7 +199,6 @@ export class FieldComponent {
     return places;
   }
 
-  /** Someone else's card comes from below, face down, does its trick and lands on their seat. */
   private flyIn(userId: string, thrown: Trick) {
     if (prefersReducedMotion() || document.hidden) return;
     const arrives = this.table.arriving();
@@ -221,7 +208,6 @@ export class FieldComponent {
       const table = this.host.closest<HTMLElement>('app-table');
       const felt = this.host.closest<HTMLElement>('[data-felt]');
       if (!seat || !card || !table || !felt) return arrives(0);
-      // It flies in, so it doesn't also drop in; thrown again before it lay still, it starts afresh
       [card, seat].forEach(element => element.getAnimations().forEach(animation => animation.cancel()));
       const box = seat.getBoundingClientRect();
       const around = felt.getBoundingClientRect();
@@ -229,7 +215,6 @@ export class FieldComponent {
       const from = {x: around.left + around.width / 2 + (hash(userId) % 5 - 2) * 40, y: table.getBoundingClientRect().bottom + box.height / 2, rotation: 0, scale: 1.1};
       const side = from.x > at.x ? -1 : 1;
       const {offsetWidth: width, offsetHeight: height} = seat;
-      // The round may have ended right after it was thrown
       const trick = this.table.completed() ? 'GLIDE' : thrown;
       const flight = flightOf({
         trick,
@@ -237,13 +222,11 @@ export class FieldComponent {
         to: {...at, rotation: tiltOf(userId), scale: 1},
         width,
         height,
-        // Out through the side away from the seat, so it's in sight for most of the way
         side: trick === 'WARP' ? -side : side,
         launch: {x: side * 0.6, y: -0.8},
         walls: around,
       });
       const {duration, twin} = flight;
-      // The flight and the landing are both laid out now, so nothing has to catch up at the moment of contact
       const endTrail = trail(seat, table.querySelector<HTMLElement>('[data-air]')!, duration, trick);
       const inAir = seat.animate(airFrames(duration, flight.at, at), {duration});
       const endTwin = twin && this.showTwin(seat, felt, this.table.players().find(player => player.userId === userId)?.cardBack ?? null);
@@ -268,11 +251,9 @@ export class FieldComponent {
     }, {injector: this.injector});
   }
 
-  /** What sticks out on one side of the table already shows on the other: a second card that goes by where the seat really is in every frame, also while people make room. Call what it returns once the card lands. */
   private showTwin(seat: HTMLElement, felt: HTMLElement, cardBack: string | null) {
     const {offsetWidth: width, offsetHeight: height} = seat;
     const twin = document.createElement('div');
-    // With a layer of its own, or Safari can leave a strip of it behind when it changes sides
     Object.assign(twin.style, {...cardBackLook(cardBack), position: 'absolute', left: '0', top: '0', zIndex: '19', width: `${width}px`, height: `${height}px`, pointerEvents: 'none', willChange: 'transform'});
     felt.appendChild(twin);
     let frame = 0;
@@ -307,5 +288,4 @@ export class FieldComponent {
 
 const hash = (text: string) => [...text].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 7);
 
-/** Nobody puts their cards down straight, but everyone always at the same angle. */
 const tiltOf = (userId: string) => hash(userId) % 7 - 3;

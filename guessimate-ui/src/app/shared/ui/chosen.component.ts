@@ -1,6 +1,5 @@
 import {Component} from '@angular/core';
 
-/** The tick on the corner of what you've chosen. */
 @Component({
   selector: 'app-chosen',
   host: {
