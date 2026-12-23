@@ -1,5 +1,6 @@
 package app.dodb.guessimate.session.usecase;
 
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.api.command.AddEstimationCommand;
 import app.dodb.guessimate.session.api.event.EstimationAddedEvent;
 import app.dodb.guessimate.session.domain.Session;
@@ -13,7 +14,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 import static app.dodb.guessimate.session.api.EstimationInsight.CONSENSUS;
@@ -40,7 +40,7 @@ class AddEstimationCommandHandlerTest {
 
     @Test
     void givenNoSessionExists_whenAddEstimation_thenThrowException() {
-        assertThatThrownBy(() -> smd.send(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Optional.empty())))
+        assertThatThrownBy(() -> smd.send(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), new Turnout.NotEveryone())))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("No session found with id: session-id");
     }
@@ -50,10 +50,10 @@ class AddEstimationCommandHandlerTest {
         sessionRepository.stubSession(SESSION_ID, new Session(new SessionState(SESSION_ID, new HashSet<>())));
         smd.stubTimestamp(TIMESTAMP);
 
-        String estimationId = smd.send(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE, ANOTHER_ESTIMATE_VALUE), Optional.empty()));
+        String estimationId = smd.send(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE, ANOTHER_ESTIMATE_VALUE), new Turnout.NotEveryone()));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimationAddedEvent(SESSION_ID_VALUE, estimationId, TIMESTAMP, aDeckTO(), List.of(ESTIMATE_VALUE, ANOTHER_ESTIMATE_VALUE), Set.of()));
+            .containsExactly(new EstimationAddedEvent(SESSION_ID_VALUE, estimationId, TIMESTAMP, aDeckTO(), List.of(ESTIMATE_VALUE, ANOTHER_ESTIMATE_VALUE), new Turnout.NotEveryone(), Set.of()));
     }
 
     @Test
@@ -61,7 +61,7 @@ class AddEstimationCommandHandlerTest {
         sessionRepository.stubSession(SESSION_ID, new Session(new SessionState(SESSION_ID, new HashSet<>())));
         smd.stubTimestamp(TIMESTAMP);
 
-        smd.send(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE, ESTIMATE_VALUE, ESTIMATE_VALUE), Optional.of(Duration.ofSeconds(2))));
+        smd.send(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE, ESTIMATE_VALUE, ESTIMATE_VALUE), new Turnout.Everyone(Duration.ofSeconds(2))));
 
         assertThat(smd.getEvents())
             .singleElement(type(EstimationAddedEvent.class))

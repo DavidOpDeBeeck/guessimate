@@ -14,6 +14,7 @@ import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.lobby.api.event.Vote;
 import app.dodb.guessimate.lobby.domain.UserId;
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.api.command.AddEstimationCommand;
 import app.dodb.guessimate.session.api.query.FindDeckByNameQuery;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,7 +49,7 @@ class CompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
 
     @BeforeEach
     void setUp() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Optional.of(Duration.ZERO)), ESTIMATION_ID_VALUE);
+        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), new Turnout.Everyone(Duration.ZERO)), ESTIMATION_ID_VALUE);
     }
 
     @Test
@@ -69,7 +70,7 @@ class CompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
 
     @Test
     void whenEveryoneVoted_passesTimeBetweenFirstAndLastVoteOn() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE, ANOTHER_ESTIMATE_VALUE), Optional.of(Duration.ofSeconds(2))), ESTIMATION_ID_VALUE);
+        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE, ANOTHER_ESTIMATE_VALUE), new Turnout.Everyone(Duration.ofSeconds(2))), ESTIMATION_ID_VALUE);
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
@@ -89,7 +90,7 @@ class CompleteEstimationCommandHandlerTest extends CommandHandlerTestBase {
 
     @Test
     void whenSomeoneDidNotVote_passesNoTimeOn() {
-        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), Optional.empty()), ESTIMATION_ID_VALUE);
+        smd.stubCommand(new AddEstimationCommand(SESSION_ID_VALUE, aDeckTO(), List.of(ESTIMATE_VALUE), new Turnout.NotEveryone()), ESTIMATION_ID_VALUE);
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),

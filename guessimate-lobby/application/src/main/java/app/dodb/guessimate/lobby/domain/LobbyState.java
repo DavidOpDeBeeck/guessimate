@@ -34,11 +34,11 @@ import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.lobby.api.event.UsernameSetEvent;
 import app.dodb.guessimate.lobby.api.event.Vote;
+import app.dodb.guessimate.session.api.Turnout;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
@@ -140,15 +140,15 @@ public class LobbyState {
         return !players().isEmpty() && votes().size() == players().size();
     }
 
-    public Optional<Duration> votingTime() {
+    public Turnout turnout() {
         if (!everyoneVoted()) {
-            return Optional.empty();
+            return new Turnout.NotEveryone();
         }
         var votedAt = votes().stream()
             .map(Vote.Voted::votedAt)
             .sorted()
             .toList();
-        return Optional.of(Duration.between(votedAt.getFirst(), votedAt.getLast()));
+        return new Turnout.Everyone(Duration.between(votedAt.getFirst(), votedAt.getLast()));
     }
 
     public List<Player> players() {

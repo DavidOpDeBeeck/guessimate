@@ -72,7 +72,8 @@ public class SessionViewJpaRepository implements SessionRepository, SessionQuery
                 estimation.estimates().stream()
                     .map(Estimate::new)
                     .collect(toList()),
-                Deck.from(estimation.deck()))
+                Deck.from(estimation.deck()),
+                estimation.turnout())
             )
             .collect(Collectors.toSet());
     }

@@ -1,5 +1,6 @@
 package app.dodb.guessimate.session.domain.insight;
 
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.domain.Estimate;
 import app.dodb.guessimate.session.domain.Estimation;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ class SoloEstimationInsightResolverTest {
     @Test
     void resolve_whenOnlyOneEstimate_thenReturnsSoloVote() {
         var firstEstimate = new Estimate("5");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new SoloEstimationInsightResolver();
         var insights = resolver.resolve(estimation, emptySet());
@@ -30,7 +31,7 @@ class SoloEstimationInsightResolverTest {
     void resolve_whenTwoEstimates_thenReturnsEmpty() {
         var firstEstimate = new Estimate("5");
         var secondEstimate = new Estimate("8");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new SoloEstimationInsightResolver();
         var insights = resolver.resolve(estimation, emptySet());
@@ -43,7 +44,7 @@ class SoloEstimationInsightResolverTest {
         var firstEstimate = new Estimate("5");
         var secondEstimate = new Estimate("8");
         var thirdEstimate = new Estimate("13");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new SoloEstimationInsightResolver();
         var insights = resolver.resolve(estimation, emptySet());
@@ -53,7 +54,7 @@ class SoloEstimationInsightResolverTest {
 
     @Test
     void resolve_whenNoEstimates_thenReturnsEmpty() {
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new SoloEstimationInsightResolver();
         var insights = resolver.resolve(estimation, emptySet());

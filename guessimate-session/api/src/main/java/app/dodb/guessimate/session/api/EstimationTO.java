@@ -11,6 +11,7 @@ public record EstimationTO(String estimationId,
                            Instant timestamp,
                            DeckTO deck,
                            List<String> estimates,
+                           Turnout turnout,
                            Set<String> insights,
                            int amountOfParticipants,
                            Map<String, Long> votesByEstimate) {

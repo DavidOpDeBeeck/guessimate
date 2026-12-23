@@ -1,12 +1,11 @@
 package app.dodb.guessimate.session.domain.insight;
 
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.domain.Estimate;
 import app.dodb.guessimate.session.domain.Estimation;
 import org.junit.jupiter.api.Test;
 
-import java.time.Duration;
 import java.time.Instant;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -23,33 +22,33 @@ class QuickDrawEstimationInsightResolverTest {
 
     @Test
     void whenEveryoneVotedWithinThreeSeconds() {
-        var insights = resolver.resolve(aRoundIn(ofSeconds(3), "3", "5", "8"), Set.of());
+        var insights = resolver.resolve(aRound(new Turnout.Everyone(ofSeconds(3)), "3", "5", "8"), Set.of());
 
         assertThat(insights).containsExactly(QUICK_DRAW);
     }
 
     @Test
     void whenItTookLonger_isEmpty() {
-        var insights = resolver.resolve(aRoundIn(ofMillis(3001), "3", "5", "8"), Set.of());
+        var insights = resolver.resolve(aRound(new Turnout.Everyone(ofMillis(3001)), "3", "5", "8"), Set.of());
 
         assertThat(insights).isEmpty();
     }
 
     @Test
-    void whenVotingTimeIsNotKnown_isEmpty() {
-        var insights = resolver.resolve(aRoundIn(null, "3", "5", "8"), Set.of());
+    void whenNotEveryoneVoted_isEmpty() {
+        var insights = resolver.resolve(aRound(new Turnout.NotEveryone(), "3", "5", "8"), Set.of());
 
         assertThat(insights).isEmpty();
     }
 
     @Test
     void whenTooFewVotes_isEmpty() {
-        var insights = resolver.resolve(aRoundIn(ofSeconds(1), "3", "5"), Set.of());
+        var insights = resolver.resolve(aRound(new Turnout.Everyone(ofSeconds(1)), "3", "5"), Set.of());
 
         assertThat(insights).isEmpty();
     }
 
-    private static Estimation aRoundIn(Duration votingTime, String... votes) {
-        return new Estimation(randomEstimationId(), Instant.now(), Stream.of(votes).map(Estimate::new).toList(), modifiedFibonacci(), Optional.ofNullable(votingTime));
+    private static Estimation aRound(Turnout turnout, String... votes) {
+        return new Estimation(randomEstimationId(), Instant.now(), Stream.of(votes).map(Estimate::new).toList(), modifiedFibonacci(), turnout);
     }
 }

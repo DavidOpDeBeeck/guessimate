@@ -186,7 +186,7 @@ public class Lobby {
         var estimates = state.votes().stream()
             .map(Vote.Voted::estimate)
             .toList();
-        return Optional.of(new Votes(configuration().deck(), estimates, state.votingTime()));
+        return Optional.of(new Votes(configuration().deck(), estimates, state.turnout()));
     }
 
     public void completeEstimation(EstimationId estimationId) {

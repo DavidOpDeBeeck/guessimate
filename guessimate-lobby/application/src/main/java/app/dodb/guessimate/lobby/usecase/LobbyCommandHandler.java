@@ -160,7 +160,7 @@ public class LobbyCommandHandler {
 
     private void completeEstimation(Lobby lobby) {
         lobby.votes().ifPresent(votes -> {
-            var estimationId = commandGateway.send(new AddEstimationCommand(lobby.sessionId(), votes.deck(), votes.estimates(), votes.votingTime()));
+            var estimationId = commandGateway.send(new AddEstimationCommand(lobby.sessionId(), votes.deck(), votes.estimates(), votes.turnout()));
             lobby.completeEstimation(new EstimationId(estimationId));
         });
     }
