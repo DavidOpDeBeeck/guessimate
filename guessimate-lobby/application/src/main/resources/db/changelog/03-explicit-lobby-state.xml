@@ -10,7 +10,6 @@
         <sqlFile path="03-explicit-lobby-state.sql" relativeToChangelogFile="true"/>
     </changeSet>
 
-    <!-- A lobby that never finished a round had no status -->
     <changeSet id="lobby-metrics-view-always-has-a-status" author="davidodb">
         <addNotNullConstraint tableName="lobby_metrics_view" columnName="status" columnDataType="varchar" defaultNullValue="ESTIMATING"/>
     </changeSet>

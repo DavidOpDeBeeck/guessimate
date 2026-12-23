@@ -22,9 +22,6 @@ import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Runs the changelog on lobbies as earlier versions saved them.
- */
 @IntegrationTest
 class ExplicitLobbyStateChangelogIntegrationTest {
 
@@ -80,9 +77,6 @@ class ExplicitLobbyStateChangelogIntegrationTest {
         ));
     }
 
-    /**
-     * Without the fields that were added along the way.
-     */
     private static String aSavedLobby(String status, String previousEstimationId) {
         return """
             {

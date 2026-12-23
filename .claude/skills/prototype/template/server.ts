@@ -160,7 +160,6 @@ export class InventedServer {
     this.socket?.onmessage?.({data: JSON.stringify(message)});
   }
 
-  /** What's said meanwhile is this person's doing. */
   private as(userId: string, act: () => void) {
     this.actor = {type: 'PERSON', userId};
     act();

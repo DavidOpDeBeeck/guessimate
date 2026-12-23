@@ -19,17 +19,9 @@ import java.util.regex.Pattern;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.Optional.ofNullable;
 
-/**
- * Each table has a folder in {@code tabletops}, with a {@code tabletop.json} and its drawings: {@code surface}, and if it has them
- * {@code placemat} and {@code overlay}. Each of those is there as {@code -light.svg} and {@code -dark.svg}, or only as a dark one.
- * They fill whatever size they're given, without stretching. The edge of a placemat is the path in its drawing with the id {@code outline}.
- */
 @Component
 public class ClasspathTabletopRepository implements TabletopRepository {
 
-    /**
-     * In the order they're offered: from quiet to outspoken.
-     */
     private static final List<String> IDS = List.of("plain", "linen", "oak", "pond", "felt");
     private static final Pattern OUTLINE = Pattern.compile("<path id=\"outline\" d=\"([^\"]+)\"");
 

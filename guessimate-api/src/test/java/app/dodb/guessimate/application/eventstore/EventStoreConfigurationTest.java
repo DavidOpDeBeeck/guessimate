@@ -15,9 +15,6 @@ class EventStoreConfigurationTest {
 
     private static final Set<String> NOT_STORED = Set.of("KeepAliveEvent", "LobbyInfoSetEvent");
 
-    /**
-     * Without a name, the first event of its kind fails as soon as it's published.
-     */
     @ParameterizedTest
     @MethodSource("storedEvents")
     void everyStoredEventHasAName(Class<?> event) {

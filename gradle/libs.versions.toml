@@ -39,7 +39,6 @@ testcontainers-postgresql = { module = "org.testcontainers:postgresql", version.
 tomcat-embed-websocket = { module = "org.apache.tomcat.embed:tomcat-embed-websocket" }
 
 [bundles]
-# Hibernate reads and writes the JSON columns with Jackson 2. The rest uses Jackson 3.
 hibernate-json = ["jackson2-databind", "jackson2-datatype-jdk8", "jackson2-datatype-jsr310"]
 
 [plugins]

@@ -17,7 +17,6 @@ export class App {
 
   constructor() {
     const app = inject(ApplicationRef);
-    // A new page is there before it's filled in. Without this that's what you see first, and its buttons then turn into what they are.
     inject(Router).events.pipe(takeUntilDestroyed()).subscribe(event => {
       if (event instanceof NavigationEnd) app.tick();
     });

@@ -5,20 +5,16 @@ import {SessionStore} from '../../session/services/session.store';
 import {TableStore} from '../table.store';
 import {Spot} from './spots';
 
-/** Without an answer after this long, your sticker comes back. */
 const PATIENCE = 5000;
 
-/** Which one you want out while the server hasn't answered yet, and what it last said. */
 type Question = { type: 'NONE' } | { type: 'ASKED'; wanted: Reaction; before: Reaction; round: Round };
 
-/** Who has which sticker out. Yours is on the table before the server says so, and goes back when it says no. */
 @Injectable()
 export class StickersStore {
   private readonly session = inject(SessionStore);
   private readonly table = inject(TableStore);
 
   readonly enabled = computed(() => this.table.lobby().configuration.reactionsEnabled);
-  /** The server only listens once you play or watch. */
   readonly canReact = computed(() => this.enabled() && this.table.revealed() && this.decided() && !this.session.disconnected());
 
   private readonly answered = computed(() => this.table.me()?.reaction ?? NO_REACTION);
@@ -29,7 +25,6 @@ export class StickersStore {
     return question.type === 'ASKED' ? question.wanted : this.answered();
   });
 
-  /** Where you put yours, if you did. Only this screen knows. `n` counts up, so it lands again when you move it. */
   readonly place = signal<(Spot & { n: number }) | null>(null);
   private count = 0;
 
@@ -60,21 +55,18 @@ export class StickersStore {
     });
   }
 
-  /** Puts this one out instead of the one you had, in the same place, or takes it back. */
   tap(type: Emoji) {
     if (!this.canReact()) return;
     if (this.mine().type === 'NONE') this.place.set(null);
     this.want(this.isMine(type) ? NO_REACTION : {type: 'GIVEN', emoji: type});
   }
 
-  /** Puts this one here, whether it was out already or not. */
   put(type: Emoji, spot: Spot) {
     if (!this.canReact()) return;
     this.place.set({...spot, n: ++this.count});
     if (!this.isMine(type)) this.want({type: 'GIVEN', emoji: type});
   }
 
-  /** Whether this is the one you have out. */
   isMine(type: Emoji) {
     const mine = this.mine();
     return mine.type === 'GIVEN' && mine.emoji === type;
@@ -86,7 +78,6 @@ export class StickersStore {
   }
 
   private want(wanted: Reaction) {
-    // One question at a time: the same reaction again means taking it off, so the server's answer has to be in first
     const question = this.question();
     if (question.type === 'ASKED') this.question.set({...question, wanted});
     else this.ask(wanted);
@@ -96,7 +87,6 @@ export class StickersStore {
     const before = this.answered();
     this.settle();
     if (isSameReaction(wanted, before)) return;
-    // Taking it back is sending the one you have once more
     const reaction = wanted.type === 'GIVEN' ? wanted : before;
     if (reaction.type === 'GIVEN') this.session.sendReaction(reaction.emoji);
     this.question.set({type: 'ASKED', wanted, before, round: this.table.lobby().round});

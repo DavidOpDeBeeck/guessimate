@@ -1,7 +1,6 @@
 import {afterRenderEffect, Component, computed, ElementRef, inject, viewChild} from '@angular/core';
 import {TabletopStore} from '../../tabletops/services/tabletop.store';
 
-/** The seat of someone still choosing: a line runs along its edge, or along the placemat, in step for everyone. */
 @Component({
   selector: 'app-thinking',
   host: {class: 'relative block size-full', role: 'img', 'aria-label': 'Still choosing'},
@@ -30,7 +29,6 @@ export class ThinkingComponent {
   private readonly runner = viewChild.required<ElementRef<SVGElement>>('runner');
 
   constructor() {
-    // They all run off the page's own clock, whenever they began
     afterRenderEffect(() => this.runner().nativeElement.getAnimations().forEach(run => run.startTime = 0));
   }
 }

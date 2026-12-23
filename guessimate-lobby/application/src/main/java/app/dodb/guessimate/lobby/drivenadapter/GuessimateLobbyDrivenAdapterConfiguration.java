@@ -25,15 +25,8 @@ public class GuessimateLobbyDrivenAdapterConfiguration {
     public static final String LOBBY_METRICS_VIEW = "lobby_metrics_view";
     public static final String WEB_SOCKET_SENDER = "web_socket_sender";
 
-    /**
-     * It comes every fifteen seconds for every lobby, and says nothing the metrics need.
-     */
     private static final EventSelector NOT_A_SIGN_OF_LIFE = eventType(KeepAliveEvent.class).negate();
 
-    /**
-     * The metrics follow in a transaction of their own, a few seconds later at most. So when they fail, nobody loses a
-     * vote, and they're tried again.
-     */
     @Bean
     @ConditionalOnMissingBean(name = "lobbyDrivenAdapterProcessingGroups")
     public ProcessingGroupsConfigurer lobbyDrivenAdapterProcessingGroups(DurableDelivery durableDelivery) {

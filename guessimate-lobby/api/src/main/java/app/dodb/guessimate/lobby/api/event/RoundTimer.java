@@ -7,9 +7,6 @@ import java.time.Instant;
 
 import static java.util.Objects.requireNonNull;
 
-/**
- * How long there is to vote. When it runs out, the cards are revealed.
- */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
     @JsonSubTypes.Type(value = RoundTimer.Off.class, name = "OFF"),

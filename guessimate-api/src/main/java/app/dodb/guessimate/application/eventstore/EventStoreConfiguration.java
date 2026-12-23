@@ -49,15 +49,8 @@ import static java.util.Map.ofEntries;
 @Configuration
 public class EventStoreConfiguration {
 
-    /**
-     * Not something that happened: a sign of life every fifteen seconds, and a copy of what other events already say.
-     */
     static final EventSelector NOT_STORED = eventType(KeepAliveEvent.class, LobbyInfoSetEvent.class);
 
-    /**
-     * An event has this name in the event store, and while it waits for the metrics. So a name and the shape of its event
-     * never change once released.
-     */
     static final Map<String, Class<? extends Event>> EVENTS = ofEntries(
         entry("session.created.v1", SessionCreatedEvent.class),
         entry("session.estimation-added.v1", EstimationAddedEvent.class),

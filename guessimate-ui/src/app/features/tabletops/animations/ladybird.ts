@@ -1,18 +1,15 @@
 import {between, either, move, oneOf, Point, Stage, svg, TableAnimation, times} from './stage';
 
-/** A ladybird from above, heading right: walking, or with its wings out. */
 const drawing = (flying: boolean, shell: string, body: string, wing: string) => svg('0 0 40 40',
   `<path d="M14 9L10 3M21 8L21 2M27 10L31 4M14 31L10 37M21 32L21 38M27 30L31 36" stroke="${body}" stroke-width="2" stroke-linecap="round"/><circle cx="31" cy="20" r="7" fill="${body}"/>` + (flying
     ? `<path fill="${body}" d="M28 20C28 14 23 13 18 13C10 13 6 16 6 20C6 24 10 27 18 27C23 27 28 26 28 20z"/><path fill="${wing}" fill-opacity=".6" d="M24 16C10 15 -1 8 2 3C10 -1 22 6 24 16zM24 24C10 25 -1 32 2 37C10 41 22 34 24 24z"/><path fill="${shell}" d="M28 16C22 14 14 8 14 1C22 0 30 7 28 16zM28 24C22 26 14 32 14 39C22 40 30 33 28 24z"/>`
     : `<path fill="${shell}" d="M31 20C31 11 25 7 18 7C9 7 4 13 4 20C4 27 9 33 18 33C25 33 31 29 31 20z"/><path d="M4 20H31" stroke="${body}" stroke-width="1.6"/><g fill="${body}"><circle cx="23" cy="13.5" r="2.6"/><circle cx="23" cy="26.5" r="2.6"/><circle cx="13" cy="13" r="2.6"/><circle cx="13" cy="27" r="2.6"/></g>`));
 
 type Stop = Point & { turn: number; at: number };
-/** Pixels in a second. */
 const PACE = 48;
 const FLIGHT = 1500;
 const RAD = Math.PI / 180;
 
-/** In from the side in three stretches, with a look around after each. */
 function walk({width, height, scale}: Stage): Stop[] {
   const left = either();
   let [x, y, turn, at] = [left ? -20 : width + 20, between(0.18, 0.82) * height, (left ? 0 : 180) + between(-25, 25), 0];
@@ -37,7 +34,6 @@ function walk({width, height, scale}: Stage): Stop[] {
   return stops;
 }
 
-/** Walks along these stops, opens its wings and flies off. */
 function release(stage: Stage, stops: Stop[]) {
   const size = stage.phone ? 23 : 30;
   const colours: [string, string, string] = stage.dark ? ['#b8452f', '#0c0b0a', '#8b8378'] : ['#e5533a', '#2b2623', '#fff'];
@@ -63,10 +59,8 @@ function release(stage: Stage, stops: Stop[]) {
   stage.play(shadow, [{transform: 'none', opacity: 0.22}, {transform: 'translate(30px, 60px)', opacity: 0}], {duration: FLIGHT * 0.6, delay: off});
 }
 
-/** It walks across the table, stops now and then, and flies off. */
 export const ladybird: TableAnimation = stage => release(stage, stage.clearest(() => walk(stage), stops => stops, 18));
 
-/** A few of them fly up from under the cards. */
 export const ladybirds: TableAnimation = stage => times(stage.phone ? 5 : 7, i => release(stage, [{
   x: stage.width * between(0.45, 0.55),
   y: stage.height * between(0.4, 0.54),

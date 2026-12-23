@@ -6,10 +6,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
 import static java.util.Objects.requireNonNull;
 
-/**
- * Who did something. SMD passes it on from a command to all events and commands that follow from it, and stores it with
- * an event under its class name. So don't move or rename these.
- */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
     @JsonSubTypes.Type(value = Actor.Person.class, name = "PERSON"),
@@ -17,9 +13,6 @@ import static java.util.Objects.requireNonNull;
 })
 public sealed interface Actor extends Principal {
 
-    /**
-     * Someone in a lobby.
-     */
     record Person(String userId) implements Actor {
 
         public Person {
@@ -27,9 +20,6 @@ public sealed interface Actor extends Principal {
         }
     }
 
-    /**
-     * The server itself, such as when a timer ends. Also for a request over HTTP, which doesn't say who it's from.
-     */
     record Server() implements Actor {
     }
 }

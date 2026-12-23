@@ -31,9 +31,6 @@ public class GuessimateLobbyDrivingAdapterConfiguration {
             .processingGroup(ESTIMATION_TIMER_PROCESS_MANAGER).sync();
     }
 
-    /**
-     * For what no command or event led to. The WebSocket says itself who it is.
-     */
     @Bean
     public PrincipalProvider principalProvider() {
         return Actor.Server::new;

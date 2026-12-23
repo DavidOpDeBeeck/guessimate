@@ -218,9 +218,6 @@ class LobbyViewEventHandlerIntegrationTest {
         );
     }
 
-    /**
-     * The lobby as it's read from the database once these events have happened.
-     */
     private LobbyData lobbyAfter(LobbyEvent... events) {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE, aLobbyConfiguration()));
         Stream.of(events).forEach(eventBus::publish);

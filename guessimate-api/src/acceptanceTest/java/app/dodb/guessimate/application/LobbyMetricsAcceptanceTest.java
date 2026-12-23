@@ -80,15 +80,9 @@ class LobbyMetricsAcceptanceTest {
     EventPublisher eventPublisher;
     @Inject
     JdbcTemplate jdbc;
-    /**
-     * Off, as it would send away everyone in these tests: they have no connection.
-     */
     @MockitoBean
     CheckLobbyActivityJob checkLobbyActivityJob;
 
-    /**
-     * One that can't be written or read again would keep all that follow it from the metrics.
-     */
     @Test
     void everyKindOfEventGetsThrough() {
         var lobby = "every-kind-of-event";
@@ -101,9 +95,6 @@ class LobbyMetricsAcceptanceTest {
         assertThat(metricsOf(lobby)).containsEntry("connected_user_count", 0).containsEntry("estimations_completed", 1);
     }
 
-    /**
-     * The names put the lobbies in different lanes. Events in one lane wait for each other.
-     */
     @Test
     void whenTheMetricsOfOneLobbyFail_everyoneStillComesIn_andIsCountedOnceAfterwards() {
         var failing = "failing-metrics";

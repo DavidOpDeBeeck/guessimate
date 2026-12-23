@@ -16,9 +16,6 @@ import org.springframework.context.annotation.Configuration;
 
 import static io.opentelemetry.api.common.AttributeKey.stringKey;
 
-/**
- * SMD records every command, query and event as a span as soon as there is an {@link OpenTelemetry}.
- */
 @Configuration
 @ConditionalOnExpression("${otel.trace.enabled:false} and !'${otel.trace.endpoint:}'.isBlank()")
 public class OpenTelemetryConfig {

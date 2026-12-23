@@ -9,9 +9,6 @@ import java.util.Optional;
 
 import static java.util.Objects.requireNonNull;
 
-/**
- * {@code votingTime} is the time between the first and the last vote. Empty when someone didn't vote.
- */
 public record AddEstimationCommand(String sessionId, DeckTO deck, List<String> estimates, Optional<Duration> votingTime) implements Command<String> {
 
     public AddEstimationCommand {

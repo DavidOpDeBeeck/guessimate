@@ -8,7 +8,6 @@ import {LobbyMetrics} from '../models/lobby-metrics.model';
 import {compact} from '../models/numbers';
 import {NumberCardComponent} from './number-card.component';
 
-/** All rounds ever played, on a pile: the way to the metrics page. Its top card stays face down as long as there's no number. */
 @Component({
   selector: 'app-rounds-pile',
   imports: [CardBackDirective, NumberCardComponent, RouterLink],

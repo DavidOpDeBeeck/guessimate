@@ -45,10 +45,6 @@ public class LobbyMetricsViewEventHandler {
         this.repository = repository;
     }
 
-    /**
-     * Flushes, so that a failure belongs to its event and only the lobbies in the same lane wait. At the commit it would
-     * hold up all of them.
-     */
     @EventHandler
     public void on(LobbyEvent event, Instant timestamp) {
         switch (event) {
@@ -63,7 +59,6 @@ public class LobbyMetricsViewEventHandler {
                 update(event, view -> view.updateLastActivity(timestamp));
             case ReactionSetEvent _, ReactionClearedEvent _, CardBackSetEvent _, UsernameSetEvent _,
                  RevealScheduledEvent _, RevealCancelledEvent _, KeepAliveEvent _ -> {
-                // Doesn't count as activity
             }
         }
     }

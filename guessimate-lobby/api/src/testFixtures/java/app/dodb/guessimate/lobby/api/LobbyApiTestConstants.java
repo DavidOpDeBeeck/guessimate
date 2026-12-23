@@ -20,9 +20,6 @@ public class LobbyApiTestConstants {
     public static final String TABLETOP_VALUE = "plain";
     public static final String ANOTHER_TABLETOP_VALUE = "oak";
 
-    /**
-     * What a new lobby starts with.
-     */
     public static LobbyConfiguration aLobbyConfiguration() {
         return new LobbyConfiguration(aDeckTO(), TABLETOP_VALUE, true, AutoJoin.DISABLED, TimerDuration.DISABLED, true, true);
     }
