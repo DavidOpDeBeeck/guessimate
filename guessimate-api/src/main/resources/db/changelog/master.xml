@@ -8,5 +8,5 @@
 
     <include file="master-lobby-api.xml" relativeToChangelogFile="true"/>
     <include file="master-session-api.xml" relativeToChangelogFile="true"/>
-    <include id="smd-eventstore" file="/db/smd/event-store-schema.sql" relativeToChangelogFile="false"/>
+    <include file="master-smd.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

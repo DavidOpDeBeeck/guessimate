@@ -7,10 +7,11 @@ import app.dodb.smd.api.event.EventHandler;
 import app.dodb.smd.api.event.ProcessingGroup;
 import org.springframework.stereotype.Component;
 
+import static app.dodb.guessimate.session.drivenadapter.GuessimateDrivenAdapterConfiguration.SESSION_VIEW;
 import static java.util.Collections.emptySet;
 
 @Component
-@ProcessingGroup("session_view")
+@ProcessingGroup(SESSION_VIEW)
 public class SessionViewEventHandler {
 
     private final SessionViewSpringRepository repository;

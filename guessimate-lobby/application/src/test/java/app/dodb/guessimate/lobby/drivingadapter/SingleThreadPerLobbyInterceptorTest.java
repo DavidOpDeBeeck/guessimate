@@ -7,7 +7,6 @@ import app.dodb.smd.api.command.Command;
 import app.dodb.smd.api.command.CommandMessage;
 import app.dodb.smd.api.command.bus.CommandBusInterceptorChain;
 import app.dodb.smd.api.metadata.Metadata;
-import app.dodb.smd.api.metadata.principal.SimplePrincipal;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +45,7 @@ class SingleThreadPerLobbyInterceptorTest {
             return null;
         }, List.of());
 
-        interceptor.intercept(CommandMessage.from(command, new Metadata(SimplePrincipal.create(), Instant.now(), null)), chain);
+        interceptor.intercept(CommandMessage.from(command, Metadata.at(Instant.now())), chain);
 
         return thread.get();
     }

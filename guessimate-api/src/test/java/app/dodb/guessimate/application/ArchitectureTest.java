@@ -26,7 +26,7 @@ class ArchitectureTest {
             .whereLayer("Domain").mayOnlyBeAccessedByLayers("Driven Adapter", "Port", "UseCase")
             .whereLayer("Driving Adapter").mayOnlyBeAccessedByLayers("Application", "Driven Adapter")
             .whereLayer("Driven Adapter").mayOnlyBeAccessedByLayers("Application")
-            .whereLayer("Port").mayOnlyBeAccessedByLayers("Driven Adapter", "UseCase", "Domain")
+            .whereLayer("Port").mayOnlyBeAccessedByLayers("Driven Adapter", "UseCase")
             .whereLayer("UseCase").mayOnlyBeAccessedByLayers("Application")
             .check(importedClasses);
     }

@@ -13,8 +13,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
+import static app.dodb.guessimate.lobby.drivenadapter.GuessimateLobbyDrivenAdapterConfiguration.WEB_SOCKET_SENDER;
+
 @Component
-@ProcessingGroup("web_socket_sender")
+@ProcessingGroup(WEB_SOCKET_SENDER)
 public class WebSocketEventSender {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WebSocketEventSender.class);

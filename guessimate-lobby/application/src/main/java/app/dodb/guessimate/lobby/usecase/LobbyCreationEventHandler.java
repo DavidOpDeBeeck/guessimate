@@ -10,8 +10,10 @@ import app.dodb.smd.api.event.ProcessingGroup;
 import app.dodb.smd.api.query.QueryGateway;
 import org.springframework.stereotype.Component;
 
+import static app.dodb.guessimate.lobby.usecase.GuessimateLobbyUseCaseConfiguration.LOBBY_CREATION;
+
 @Component
-@ProcessingGroup("lobby_creation")
+@ProcessingGroup(LOBBY_CREATION)
 public class LobbyCreationEventHandler {
 
     private final EventPublisher eventPublisher;

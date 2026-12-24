@@ -1,4 +1,13 @@
 package app.dodb.guessimate.session.api.event;
 
-public record EstimationRemovedEvent(String sessionId, String estimationId) implements SessionEvent {
+import app.dodb.smd.api.event.SubjectId;
+
+import static java.util.Objects.requireNonNull;
+
+public record EstimationRemovedEvent(@SubjectId("session") String sessionId, String estimationId) implements SessionEvent {
+
+    public EstimationRemovedEvent {
+        requireNonNull(sessionId);
+        requireNonNull(estimationId);
+    }
 }

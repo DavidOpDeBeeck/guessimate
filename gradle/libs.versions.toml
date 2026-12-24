@@ -1,6 +1,6 @@
 [versions]
-spring-boot = "4.0.6"
-smd = "0.0.8"
+spring-boot = "4.1.4"
+smd = "0.0.14"
 junit = "5.10.0"
 archunit = "1.4.1"
 testcontainers = "1.21.3"
@@ -17,7 +17,7 @@ junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 liquibase-core = { module = "org.liquibase:liquibase-core" }
 micrometer-registry-prometheus = { module = "io.micrometer:micrometer-registry-prometheus" }
-micrometer-tracing-bridge-otel = { module = "io.micrometer:micrometer-tracing-bridge-otel" }
+opentelemetry-sdk = { module = "io.opentelemetry:opentelemetry-sdk" }
 opentelemetry-exporter-otlp = { module = "io.opentelemetry:opentelemetry-exporter-otlp" }
 postgresql = { module = "org.postgresql:postgresql" }
 smd-api = { module = "app.dodb:smd-api", version.ref = "smd" }

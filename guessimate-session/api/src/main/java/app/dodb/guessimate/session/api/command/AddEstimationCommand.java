@@ -6,5 +6,13 @@ import app.dodb.smd.api.command.Command;
 import java.time.Duration;
 import java.util.List;
 
+import static java.util.Objects.requireNonNull;
+
 public record AddEstimationCommand(String sessionId, DeckTO deck, List<String> estimates, Duration votingTime) implements Command<String> {
+
+    public AddEstimationCommand {
+        requireNonNull(sessionId);
+        requireNonNull(deck);
+        estimates = List.copyOf(estimates);
+    }
 }

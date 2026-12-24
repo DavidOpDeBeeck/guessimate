@@ -2,6 +2,7 @@ package app.dodb.guessimate.lobby.drivenadapter;
 
 import app.dodb.smd.api.event.bus.ProcessingGroupsConfigurer;
 import app.dodb.smd.spring.EnableSMD;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
@@ -17,11 +18,16 @@ import static java.util.concurrent.Executors.newSingleThreadExecutor;
 @EnableJpaRepositories
 public class GuessimateLobbyDrivenAdapterConfiguration {
 
+    public static final String LOBBY_VIEW = "lobby_view";
+    public static final String LOBBY_METRICS_VIEW = "lobby_metrics_view";
+    public static final String WEB_SOCKET_SENDER = "web_socket_sender";
+
     @Bean
-    public ProcessingGroupsConfigurer drivenAdapterProcessingGroups() {
+    @ConditionalOnMissingBean(name = "lobbyDrivenAdapterProcessingGroups")
+    public ProcessingGroupsConfigurer lobbyDrivenAdapterProcessingGroups() {
         return spec -> spec
-            .processingGroup("lobby_view").sync()
-            .processingGroup("lobby_metrics_view").sync()
-            .processingGroup("web_socket_sender").async().fireAndForget(newSingleThreadExecutor());
+            .processingGroup(LOBBY_VIEW).sync()
+            .processingGroup(LOBBY_METRICS_VIEW).sync()
+            .processingGroup(WEB_SOCKET_SENDER).async().fireAndForget(newSingleThreadExecutor());
     }
 }

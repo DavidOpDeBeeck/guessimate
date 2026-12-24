@@ -1,5 +1,12 @@
 package app.dodb.guessimate.lobby.api.event;
 
-public record ReactionsDisabledEvent(String sessionId) implements WebSocketEvent, LobbyEvent {
-}
+import app.dodb.smd.api.event.SubjectId;
 
+import static java.util.Objects.requireNonNull;
+
+public record ReactionsDisabledEvent(@SubjectId("lobby") String sessionId) implements WebSocketEvent, LobbyEvent {
+
+    public ReactionsDisabledEvent {
+        requireNonNull(sessionId);
+    }
+}

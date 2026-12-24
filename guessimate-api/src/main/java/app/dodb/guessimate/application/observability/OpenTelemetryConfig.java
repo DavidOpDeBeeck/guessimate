@@ -1,56 +1,39 @@
 package app.dodb.guessimate.application.observability;
 
-import io.micrometer.tracing.Tracer;
-import io.micrometer.tracing.otel.bridge.*;
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator;
+import io.opentelemetry.context.propagation.ContextPropagators;
 import io.opentelemetry.exporter.otlp.http.trace.OtlpHttpSpanExporter;
 import io.opentelemetry.sdk.OpenTelemetrySdk;
 import io.opentelemetry.sdk.resources.Resource;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.trace.export.BatchSpanProcessor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import static io.opentelemetry.semconv.ServiceAttributes.SERVICE_NAME;
-import static java.util.Collections.emptyList;
+import static io.opentelemetry.api.common.AttributeKey.stringKey;
 
 @Configuration
-@ConditionalOnBooleanProperty(prefix = "otel.trace.enabled", value = "true")
+@ConditionalOnExpression("${otel.trace.enabled:false} and !'${otel.trace.endpoint:}'.isBlank()")
 public class OpenTelemetryConfig {
 
     @Bean
-    public OpenTelemetry openTelemetry(
-            @Value("${otel.trace.endpoint}") String endpoint,
-            @Value("${spring.application.name}") String serviceName) {
-        var resource = Resource.create(Attributes.of(SERVICE_NAME, serviceName));
-
-        var sdkTracerProvider = SdkTracerProvider.builder()
-            .setResource(resource)
-            .addSpanProcessor(BatchSpanProcessor.builder(
-                OtlpHttpSpanExporter.builder()
-                    .setEndpoint(endpoint)
-                    .build()
-            ).build())
+    public OpenTelemetry openTelemetry(@Value("${otel.trace.endpoint}") String endpoint,
+                                       @Value("${spring.application.name}") String serviceName) {
+        var exporter = OtlpHttpSpanExporter.builder()
+            .setEndpoint(endpoint)
             .build();
-        
+        var tracerProvider = SdkTracerProvider.builder()
+            .setResource(Resource.getDefault().merge(Resource.create(Attributes.of(stringKey("service.name"), serviceName))))
+            .addSpanProcessor(BatchSpanProcessor.builder(exporter).build())
+            .build();
+
         return OpenTelemetrySdk.builder()
-            .setTracerProvider(sdkTracerProvider)
+            .setTracerProvider(tracerProvider)
+            .setPropagators(ContextPropagators.create(W3CTraceContextPropagator.getInstance()))
             .build();
-    }
-
-    @Bean
-    public Tracer tracer(OpenTelemetry openTelemetry, @Value("${spring.application.name}") String serviceName) {
-        var traceContext = new OtelCurrentTraceContext();
-        var otelTracer = openTelemetry.getTracer(serviceName);
-        
-        return new OtelTracer(
-            otelTracer,
-            traceContext,
-            event -> {},
-            new OtelBaggageManager(traceContext, emptyList(), emptyList())
-        );
     }
 }

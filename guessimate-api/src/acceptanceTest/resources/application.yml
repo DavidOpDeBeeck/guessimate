@@ -2,7 +2,7 @@ spring:
   application:
     name: Guessimate API
   datasource:
-    url: jdbc:tc:postgresql:///guessimate
+    url: jdbc:tc:postgresql:17-alpine:///guessimate
     driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
   liquibase:
     change-log: classpath:db/changelog/master.xml
@@ -11,7 +11,7 @@ spring:
     show-sql: true
 
 smd:
-  eventstore:
+  event-store:
     enabled: true
 
 otel:

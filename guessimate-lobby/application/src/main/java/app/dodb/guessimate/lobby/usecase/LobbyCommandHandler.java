@@ -21,6 +21,7 @@ import app.dodb.guessimate.lobby.api.command.SetUsernameCommand;
 import app.dodb.guessimate.lobby.api.command.StartEstimationCommand;
 import app.dodb.guessimate.lobby.api.command.TryCompleteEstimationCommand;
 import app.dodb.guessimate.lobby.api.command.UserActionCommand;
+import app.dodb.guessimate.lobby.domain.EstimationId;
 import app.dodb.guessimate.lobby.domain.Lobby;
 import app.dodb.guessimate.lobby.domain.SessionId;
 import app.dodb.guessimate.lobby.domain.UserId;
@@ -30,6 +31,7 @@ import app.dodb.guessimate.lobby.port.LobbyRepository;
 import app.dodb.guessimate.lobby.port.TabletopRepository;
 import app.dodb.guessimate.lobby.port.UserConnectivityChecker;
 import app.dodb.guessimate.lobby.port.UsernameGenerator;
+import app.dodb.guessimate.session.api.command.AddEstimationCommand;
 import app.dodb.guessimate.session.api.query.FindDeckByNameQuery;
 import app.dodb.smd.api.command.CommandGateway;
 import app.dodb.smd.api.command.CommandHandler;
@@ -41,6 +43,8 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.function.Consumer;
 import java.util.function.Function;
+
+import static java.util.stream.Collectors.toSet;
 
 @Component
 public class LobbyCommandHandler {
@@ -115,7 +119,7 @@ public class LobbyCommandHandler {
                 case SetTrickThrowsCommand(var enabled) -> lobby.setTrickThrows(enabled);
                 case SetReactionCommand(var reaction) -> lobby.setReaction(userId, reaction);
                 case StartEstimationCommand() -> lobby.startEstimation(now);
-                case CompleteEstimationCommand() -> lobby.completeEstimation(commandGateway);
+                case CompleteEstimationCommand() -> completeEstimation(lobby);
             }
         });
     }
@@ -130,7 +134,12 @@ public class LobbyCommandHandler {
     @CommandHandler
     public void handle(CheckLobbyActivityCommand command) {
         var sessionId = new SessionId(command.sessionId());
-        doWithLobby(sessionId, lobby -> lobby.checkActivity(userConnectivityChecker));
+        doWithLobby(sessionId, lobby -> {
+            var connectedUserIds = lobby.userIds().stream()
+                .filter(userConnectivityChecker::isConnected)
+                .collect(toSet());
+            lobby.checkActivity(connectedUserIds);
+        });
     }
 
     private void doWithLobby(SessionId sessionId, Consumer<Lobby> consumer) {
@@ -140,10 +149,19 @@ public class LobbyCommandHandler {
     private <T> T doWithLobby(SessionId sessionId, Consumer<Lobby> consumer, Function<Lobby, T> resultProvider) {
         var lobby = lobbyRepository.findBySessionId(sessionId).orElseThrow();
         consumer.accept(lobby);
-        lobby.tryAutoCompleteEstimation(commandGateway, timeProvider.now());
+        if (lobby.checkReveal(timeProvider.now())) {
+            completeEstimation(lobby);
+        }
         T result = resultProvider.apply(lobby);
         lobby.consumeEvents().forEach(eventPublisher::publish);
         return result;
+    }
+
+    private void completeEstimation(Lobby lobby) {
+        lobby.votes().ifPresent(votes -> {
+            var estimationId = commandGateway.send(new AddEstimationCommand(lobby.sessionId(), votes.deck(), votes.estimates(), votes.votingTime().orElse(null)));
+            lobby.completeEstimation(new EstimationId(estimationId), votes);
+        });
     }
 
     private Username determineUsername(ConnectUserToLobbyCommand command) {

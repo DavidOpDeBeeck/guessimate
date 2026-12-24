@@ -6,6 +6,7 @@ import app.dodb.smd.api.event.bus.ProcessingGroupsConfigurer;
 import app.dodb.smd.spring.EnableSMD;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
@@ -19,10 +20,13 @@ import tools.jackson.databind.json.JsonMapper;
 @EnableSMD
 public class GuessimateLobbyDrivingAdapterConfiguration {
 
+    public static final String ESTIMATION_TIMER_PROCESS_MANAGER = "estimation_timer_process_manager";
+
     @Bean
-    public ProcessingGroupsConfigurer drivingAdapterProcessingGroups() {
+    @ConditionalOnMissingBean(name = "lobbyDrivingAdapterProcessingGroups")
+    public ProcessingGroupsConfigurer lobbyDrivingAdapterProcessingGroups() {
         return spec -> spec
-            .processingGroup("estimation_timer_process_manager").sync();
+            .processingGroup(ESTIMATION_TIMER_PROCESS_MANAGER).sync();
     }
 
     @Bean
