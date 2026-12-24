@@ -29,9 +29,20 @@ const outBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 
 @Component({
   selector: 'app-hand',
-  host: {class: 'relative flex h-full items-end justify-center', '[class.away]': 'away()', '[inert]': 'away()'},
+  host: {
+    class: 'relative flex h-full items-end justify-center',
+    '[class.away]': 'away()',
+    '[inert]': 'away()',
+    '(pointerover)': 'pointAt($event)',
+    '(pointermove)': 'pointAt($event)',
+    '(pointerup)': 'liftPointer($event)',
+    '(pointercancel)': 'pointed.set(null)',
+    '(pointerleave)': 'pointed.set(null)',
+  },
   styles: `
     .card { transform: translateY(var(--y)) rotate(var(--r)); transform-origin: 50% 130%; touch-action: none; transition: transform .3s cubic-bezier(.3,1.6,.5,1), opacity .15s, filter .2s; }
+    .pointed { z-index: 10; transform: translateY(calc(var(--y) - 3px)) rotate(var(--r)) scale(1.09); box-shadow: 0 12px 22px -10px rgba(0,0,0,.55); }
+    .pointed::after { content: ''; position: absolute; inset: 98% 0 auto; height: 22px; }
     .place { transition: transform .45s cubic-bezier(.2,1.25,.4,1), opacity .2s; transition-delay: calc(280ms + var(--i) * 25ms); }
     :host(.away) .place { transform: translateY(calc(var(--hand) * 2.4)); opacity: 0; transition: transform .32s cubic-bezier(.5,0,.75,0), opacity .25s .1s; transition-delay: calc(var(--i) * 22ms); }
     @media (prefers-reduced-motion: reduce) { .card, .place, :host(.away) .place { transition: none; } }
@@ -43,6 +54,7 @@ const outBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
         <span class="place block shrink-0" [style.--i]="i">
           <button type="button" [disabled]="!table.canPlay()" [attr.data-card]="card"
                   (pointerdown)="press($event, card)" (click)="tap($event, card)" (contextmenu)="$event.preventDefault()"
+                  [class.pointed]="isPointed(card)"
                   [class]="'card relative mx-[calc(var(--hand)*-.04)] grid aspect-[5/7] w-(--hand) shrink-0 cursor-grab place-items-center rounded-[calc(var(--hand)*.14)] font-bricolage text-[calc(var(--hand)*.42)] font-semibold disabled:cursor-default ' +
                            (down
                              ? 'border-2 border-dashed border-stone-300 bg-transparent text-stone-300 dark:border-stone-700 dark:text-stone-600 '
@@ -71,6 +83,7 @@ export class HandComponent {
 
   protected readonly out = signal<ReadonlySet<string>>(new Set());
   protected readonly holding = signal(false);
+  protected readonly pointed = signal<string | null>(null);
   private pressed?: Pressed;
   private longPress = 0;
   private held?: Held;
@@ -103,6 +116,19 @@ export class HandComponent {
 
   protected isDown(card: string) {
     return this.table.canPlay() && this.table.myCard() === card;
+  }
+
+  protected pointAt({pointerType, target}: PointerEvent) {
+    const button = pointerType === 'touch' ? null : (target as HTMLElement).closest<HTMLElement>('[data-card]');
+    this.pointed.set(button?.dataset['card'] ?? null);
+  }
+
+  protected liftPointer({pointerType}: PointerEvent) {
+    if (pointerType !== 'mouse') this.pointed.set(null);
+  }
+
+  protected isPointed(card: string) {
+    return this.pointed() === card && this.table.canPlay() && !this.holding() && !this.isDown(card) && !this.out().has(card);
   }
 
   protected lean(i: number) {
@@ -146,7 +172,7 @@ export class HandComponent {
     const element = this.cardLike(card, button);
     const grip = {x: at.clientX - middle.x + button.offsetWidth / 2, y: at.clientY - middle.y + button.offsetHeight / 2};
     element.style.transformOrigin = `${grip.x}px ${grip.y}px`;
-    const held: Held = {card, element, grip, x: at.clientX, y: at.clientY, tilt: rotationOf(button), scale: 1, samples: [], moved: false, frame: 0};
+    const held: Held = {card, element, grip, x: at.clientX, y: at.clientY, tilt: rotationOf(button), scale: scaleOf(button), samples: [], moved: false, frame: 0};
     this.held = held;
     this.dragged = true;
     this.takeOut(card);
@@ -226,7 +252,7 @@ export class HandComponent {
     const button = this.placeOf(card);
     if (!seat || !button) return;
     const element = this.cardLike(card, button);
-    const from = {...middleOf(button), rotation: rotationOf(button), scale: 1};
+    const from = {...middleOf(button), rotation: rotationOf(button), scale: scaleOf(button)};
     this.takeOut(card);
     this.throwTo(seat, card, element, from);
   }
@@ -365,6 +391,11 @@ export class HandComponent {
 function middleOf(element: HTMLElement) {
   const rect = element.getBoundingClientRect();
   return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
+}
+
+function scaleOf(element: HTMLElement) {
+  const {a, b} = new DOMMatrix(getComputedStyle(element).transform);
+  return Math.hypot(a, b);
 }
 
 function rotationOf(element: HTMLElement) {
