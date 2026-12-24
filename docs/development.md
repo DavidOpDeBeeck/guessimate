@@ -57,8 +57,9 @@ Each kind has its own folder in a project's `src`, and its own Gradle task.
   events, and read what they did through the port.
 - An acceptance test plays with a `Game` and a `Person` for each parameter. `given` waits until everyone at the table got
   each step, and `expect` compares all the JSON of the very next message. Name every message someone gets before the one
-  you're after, as only the `KeepAliveEvent` of every second is skipped. IDs, times and durations show as `<id>`, `<time>`
-  and `<duration>`. No other test notices when a name in the JSON changes, so write names as text, not as a class.
+  you're after, as only the `KeepAliveEvent` of every second is skipped. IDs, times, durations and
+  the versions of drawings show as `<id>`, `<time>`, `<duration>` and `<version>`. No other test notices when a name in the
+  JSON changes, so write names as text, not as a class.
 - Don't write a test that only checks which methods were called.
 - Run one class with `./gradlew :guessimate-lobby:application:useCaseTest --tests '*SetEstimateCommandHandlerTest'`.
 - The web app has no unit tests. Check it in a browser, as the
