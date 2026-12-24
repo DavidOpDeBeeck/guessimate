@@ -39,7 +39,7 @@ import {RoundsPileComponent} from '../../metrics/components/rounds-pile.componen
           }
         </div>
         <h1 class="font-bricolage text-6xl font-bold tracking-tight @max-[22rem]:text-5xl @xl:text-7xl">Guessimate</h1>
-        <p class="mt-3 text-lg text-stone-500 @xl:text-xl dark:text-stone-400">Estimate together. Decide smarter.</p>
+        <p class="mt-3 text-lg text-stone-500 @xl:text-xl dark:text-stone-400">Game night for your backlog.</p>
         <button type="button" (click)="createSession()" [attr.aria-disabled]="creating()" [class]="primary + ' mt-9 px-7'">
           Start estimating
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="size-4"><path d="M4 10h12m-5-5 5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
