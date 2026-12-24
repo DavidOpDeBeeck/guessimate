@@ -8,8 +8,10 @@ import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import org.junit.jupiter.api.Test;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
+import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
 import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
 import static app.dodb.guessimate.lobby.api.event.UserRole.OBSERVER;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_VALUE;
@@ -22,7 +24,7 @@ class SetUserRoleCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void toEstimator() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetUserRoleCommand(ESTIMATOR));
@@ -34,7 +36,7 @@ class SetUserRoleCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void toObserver() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetUserRoleCommand(OBSERVER));
@@ -46,7 +48,7 @@ class SetUserRoleCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void toEstimator_whenAlreadyEstimator() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR)
         );
 
@@ -58,7 +60,7 @@ class SetUserRoleCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void toObserver_whenAlreadyObserver() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, OBSERVER)
         );
 
@@ -70,8 +72,8 @@ class SetUserRoleCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void toObserver_withExistingEstimate() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE)
         );
 
         send(new SetUserRoleCommand(OBSERVER));
@@ -85,7 +87,7 @@ class SetUserRoleCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void toEstimator_whenObserver() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, OBSERVER)
         );
 

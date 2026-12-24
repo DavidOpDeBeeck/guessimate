@@ -3,6 +3,7 @@ package app.dodb.guessimate.lobby.drivenadapter.lobbyview;
 import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.CardBackSetEvent;
 import app.dodb.guessimate.lobby.api.event.DeckSetEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
@@ -14,9 +15,14 @@ import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
+import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
+import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRole;
@@ -30,6 +36,7 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.JdbcTypeCode;
 
 import java.io.Serializable;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -60,6 +67,10 @@ public class LobbyView implements Serializable {
         this.data = data.apply(event);
     }
 
+    void apply(TabletopSetEvent event) {
+        this.data = data.apply(event);
+    }
+
     void apply(AutoRevealEnabledEvent event) {
         this.data = data.apply(event);
     }
@@ -81,6 +92,22 @@ public class LobbyView implements Serializable {
     }
 
     void apply(ReactionsDisabledEvent event) {
+        this.data = data.apply(event);
+    }
+
+    void apply(TrickThrowsEnabledEvent event) {
+        this.data = data.apply(event);
+    }
+
+    void apply(TrickThrowsDisabledEvent event) {
+        this.data = data.apply(event);
+    }
+
+    void apply(RevealScheduledEvent event) {
+        this.data = data.apply(event);
+    }
+
+    void apply(RevealCancelledEvent event) {
         this.data = data.apply(event);
     }
 
@@ -108,6 +135,10 @@ public class LobbyView implements Serializable {
         this.data = data.apply(event);
     }
 
+    void apply(CardBackSetEvent event) {
+        this.data = data.apply(event);
+    }
+
     void apply(EstimateSetEvent event) {
         this.data = data.apply(event);
     }
@@ -132,6 +163,10 @@ public class LobbyView implements Serializable {
         return data.deck();
     }
 
+    public Optional<String> getTabletop() {
+        return data.getTabletop();
+    }
+
     public boolean isAutoReveal() {
         return data.autoReveal();
     }
@@ -148,6 +183,10 @@ public class LobbyView implements Serializable {
         return data.reactionsEnabled();
     }
 
+    public boolean isTrickThrows() {
+        return data.trickThrows();
+    }
+
     public Optional<String> getPreviousEstimationId() {
         return data.getPreviousEstimationId();
     }
@@ -156,6 +195,10 @@ public class LobbyView implements Serializable {
         return data.getTimerExpiresAt()
             .<RoundTimer>map(RoundTimer.Running::new)
             .orElseGet(RoundTimer.Off::new);
+    }
+
+    public Optional<Instant> getRevealAt() {
+        return data.getRevealAt();
     }
 
     public LobbyStatus getStatus() {

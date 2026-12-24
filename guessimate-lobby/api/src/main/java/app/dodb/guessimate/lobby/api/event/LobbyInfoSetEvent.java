@@ -7,7 +7,8 @@ public record LobbyInfoSetEvent(String sessionId,
                                 String previousEstimationId,
                                 LobbyStatus status,
                                 List<UserInfo> users,
-                                RoundTimer timer) implements WebSocketEvent {
+                                RoundTimer timer,
+                                String revealAt) implements WebSocketEvent {
 
     public static LobbyInfoSetEvent from(LobbyInfo lobbyInfo) {
         return new LobbyInfoSetEvent(
@@ -16,7 +17,8 @@ public record LobbyInfoSetEvent(String sessionId,
             lobbyInfo.previousEstimationId(),
             lobbyInfo.status(),
             lobbyInfo.users(),
-            lobbyInfo.timer()
+            lobbyInfo.timer(),
+            lobbyInfo.revealAt()
         );
     }
 }

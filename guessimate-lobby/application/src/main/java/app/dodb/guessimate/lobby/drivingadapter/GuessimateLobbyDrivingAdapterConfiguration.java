@@ -37,15 +37,18 @@ public class GuessimateLobbyDrivingAdapterConfiguration {
     @JsonTypeInfo(use = JsonTypeInfo.Id.SIMPLE_NAME, include = JsonTypeInfo.As.PROPERTY, property = "type")
     @JsonSubTypes({
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetUsernameCommand.class, name = "SetUsernameCommand"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetCardBackCommand.class, name = "SetCardBackCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetEstimateCommand.class, name = "SetEstimateCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.ClearEstimateCommand.class, name = "ClearEstimateCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.StartEstimationCommand.class, name = "StartEstimationCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.CompleteEstimationCommand.class, name = "CompleteEstimationCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetUserRoleCommand.class, name = "SetUserRoleCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetDeckCommand.class, name = "SetDeckCommand"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetTabletopCommand.class, name = "SetTabletopCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetAutoRevealCommand.class, name = "SetAutoRevealCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetTimerDurationCommand.class, name = "SetTimerDurationCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetReactionsEnabledCommand.class, name = "SetReactionsEnabledCommand"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetTrickThrowsCommand.class, name = "SetTrickThrowsCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetReactionCommand.class, name = "SetReactionCommand"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.command.SetAutoJoinCommand.class, name = "SetAutoJoinCommand")
     })
@@ -63,8 +66,10 @@ public class GuessimateLobbyDrivingAdapterConfiguration {
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.UserConnectedEvent.class, name = "UserConnectedEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent.class, name = "UserDisconnectedEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.UsernameSetEvent.class, name = "UsernameSetEvent"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.CardBackSetEvent.class, name = "CardBackSetEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.UserRoleSetEvent.class, name = "UserRoleSetEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.DeckSetEvent.class, name = "DeckSetEvent"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.TabletopSetEvent.class, name = "TabletopSetEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent.class, name = "AutoRevealEnabledEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent.class, name = "AutoRevealDisabledEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent.class, name = "TimerDurationSetEvent"),
@@ -72,6 +77,10 @@ public class GuessimateLobbyDrivingAdapterConfiguration {
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent.class, name = "ReactionsEnabledEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.ReactionSetEvent.class, name = "ReactionSetEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.ReactionClearedEvent.class, name = "ReactionClearedEvent"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.TrickThrowsEnabledEvent.class, name = "TrickThrowsEnabledEvent"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent.class, name = "TrickThrowsDisabledEvent"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.RevealScheduledEvent.class, name = "RevealScheduledEvent"),
+        @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.RevealCancelledEvent.class, name = "RevealCancelledEvent"),
         @JsonSubTypes.Type(value = app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent.class, name = "AutoJoinUpdatedEvent")
     })
     private interface WebSocketEventMixin {

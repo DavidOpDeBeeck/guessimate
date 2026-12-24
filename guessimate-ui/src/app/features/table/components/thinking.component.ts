@@ -11,8 +11,8 @@ import {afterNextRender, Component, ElementRef, viewChild} from '@angular/core';
   `,
   template: `
     <svg fill="none" aria-hidden="true" class="absolute inset-0 size-full overflow-visible">
-      <rect stroke-width="2" class="stroke-stone-200 dark:stroke-stone-700"/>
-      <rect #runner stroke-width="2.5" stroke-linecap="round" pathLength="1" class="runner stroke-stone-500 dark:stroke-stone-300"/>
+      <rect stroke-width="2" class="stroke-on-table-track"/>
+      <rect #runner stroke-width="2.5" stroke-linecap="round" pathLength="1" class="runner stroke-on-table-runner"/>
     </svg>
   `
 })

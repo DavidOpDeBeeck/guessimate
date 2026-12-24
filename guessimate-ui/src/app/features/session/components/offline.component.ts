@@ -33,7 +33,7 @@ type Card = { id: number; number: number };
           <span class="absolute inset-0 -rotate-3 rounded-[22px] bg-stone-200 dark:bg-stone-600"></span>
           @for (card of [card()]; track card.id) {
             <span animate.leave="off" class="absolute inset-0 [perspective:700px]">
-              <app-countdown-card class="absolute inset-0" [number]="card.number" [turning]="retry.trying()"/>
+              <app-countdown-card class="absolute inset-0" [number]="card.number" [turning]="retry.trying()" [cardBack]="cardBack()"/>
             </span>
           }
         </div>
@@ -52,6 +52,7 @@ export class OfflineComponent {
 
   private readonly store = inject(SessionStore);
   protected readonly retry = this.store.retry;
+  protected readonly cardBack = this.store.cardBack;
   protected readonly primary = PRIMARY;
   protected readonly waiting = 'cursor-not-allowed! translate-y-0! bg-stone-300! shadow-none! dark:bg-stone-700! dark:text-stone-400!';
   protected readonly card = linkedSignal<Count, Card>({

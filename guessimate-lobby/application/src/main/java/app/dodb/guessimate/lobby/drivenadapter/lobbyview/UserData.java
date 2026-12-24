@@ -10,11 +10,12 @@ public record UserData(
     String username,
     String estimate,
     Emoji reaction,
-    UserRole role
+    UserRole role,
+    String cardBack
 ) {
 
-    public UserData(String userId, String username) {
-        this(userId, username, null, null, null);
+    public UserData(String userId, String username, String cardBack) {
+        this(userId, username, null, null, null, cardBack);
     }
 
     public Optional<String> getEstimate() {
@@ -29,6 +30,10 @@ public record UserData(
         return Optional.ofNullable(role);
     }
 
+    public Optional<String> getCardBack() {
+        return Optional.ofNullable(cardBack);
+    }
+
     public String getUserId() {
         return userId;
     }
@@ -38,18 +43,22 @@ public record UserData(
     }
 
     public UserData withUsername(String username) {
-        return new UserData(userId, username, estimate, reaction, role);
+        return new UserData(userId, username, estimate, reaction, role, cardBack);
     }
 
     public UserData withEstimate(String estimate) {
-        return new UserData(userId, username, estimate, reaction, role);
+        return new UserData(userId, username, estimate, reaction, role, cardBack);
     }
 
     public UserData withReaction(Emoji reaction) {
-        return new UserData(userId, username, estimate, reaction, role);
+        return new UserData(userId, username, estimate, reaction, role, cardBack);
     }
 
     public UserData withRole(UserRole role) {
-        return new UserData(userId, username, estimate, reaction, role);
+        return new UserData(userId, username, estimate, reaction, role, cardBack);
+    }
+
+    public UserData withCardBack(String cardBack) {
+        return new UserData(userId, username, estimate, reaction, role, cardBack);
     }
 }

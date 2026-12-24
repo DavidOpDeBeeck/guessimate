@@ -7,6 +7,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import org.junit.jupiter.api.Test;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
@@ -18,7 +19,7 @@ class SetReactionsEnabledCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void enabled() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetReactionsEnabledCommand(true));
@@ -30,7 +31,7 @@ class SetReactionsEnabledCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void disabled_whenPreviouslyEnabled() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new ReactionsEnabledEvent(SESSION_ID_VALUE)
         );
 
@@ -43,7 +44,7 @@ class SetReactionsEnabledCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void enabled_whenAlreadyEnabled() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new ReactionsEnabledEvent(SESSION_ID_VALUE)
         );
 
@@ -55,7 +56,7 @@ class SetReactionsEnabledCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void disabled_whenAlreadyDisabled() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetReactionsEnabledCommand(false));

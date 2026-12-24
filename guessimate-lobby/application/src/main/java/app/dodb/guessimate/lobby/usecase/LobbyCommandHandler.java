@@ -1,5 +1,6 @@
 package app.dodb.guessimate.lobby.usecase;
 
+import app.dodb.guessimate.lobby.api.command.SetTrickThrowsCommand;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
 import app.dodb.guessimate.lobby.api.command.CheckLobbyActivityCommand;
 import app.dodb.guessimate.lobby.api.command.ClearEstimateCommand;
@@ -8,10 +9,12 @@ import app.dodb.guessimate.lobby.api.command.ConnectUserToLobbyCommand;
 import app.dodb.guessimate.lobby.api.command.DisconnectUserFromLobbyCommand;
 import app.dodb.guessimate.lobby.api.command.SetAutoJoinCommand;
 import app.dodb.guessimate.lobby.api.command.SetAutoRevealCommand;
+import app.dodb.guessimate.lobby.api.command.SetCardBackCommand;
 import app.dodb.guessimate.lobby.api.command.SetDeckCommand;
 import app.dodb.guessimate.lobby.api.command.SetEstimateCommand;
 import app.dodb.guessimate.lobby.api.command.SetReactionCommand;
 import app.dodb.guessimate.lobby.api.command.SetReactionsEnabledCommand;
+import app.dodb.guessimate.lobby.api.command.SetTabletopCommand;
 import app.dodb.guessimate.lobby.api.command.SetTimerDurationCommand;
 import app.dodb.guessimate.lobby.api.command.SetUserRoleCommand;
 import app.dodb.guessimate.lobby.api.command.SetUsernameCommand;
@@ -22,7 +25,9 @@ import app.dodb.guessimate.lobby.domain.Lobby;
 import app.dodb.guessimate.lobby.domain.SessionId;
 import app.dodb.guessimate.lobby.domain.UserId;
 import app.dodb.guessimate.lobby.domain.Username;
+import app.dodb.guessimate.lobby.port.CardBackRepository;
 import app.dodb.guessimate.lobby.port.LobbyRepository;
+import app.dodb.guessimate.lobby.port.TabletopRepository;
 import app.dodb.guessimate.lobby.port.UserConnectivityChecker;
 import app.dodb.guessimate.lobby.port.UsernameGenerator;
 import app.dodb.guessimate.session.api.query.FindDeckByNameQuery;
@@ -45,6 +50,8 @@ public class LobbyCommandHandler {
     private final EventPublisher eventPublisher;
     private final LobbyRepository lobbyRepository;
     private final UsernameGenerator usernameGenerator;
+    private final CardBackRepository cardBackRepository;
+    private final TabletopRepository tabletopRepository;
     private final TimeProvider timeProvider;
     private final UserConnectivityChecker userConnectivityChecker;
 
@@ -53,6 +60,8 @@ public class LobbyCommandHandler {
                                EventPublisher eventPublisher,
                                LobbyRepository lobbyRepository,
                                UsernameGenerator usernameGenerator,
+                               CardBackRepository cardBackRepository,
+                               TabletopRepository tabletopRepository,
                                TimeProvider timeProvider,
                                UserConnectivityChecker userConnectivityChecker) {
         this.queryGateway = queryGateway;
@@ -60,6 +69,8 @@ public class LobbyCommandHandler {
         this.eventPublisher = eventPublisher;
         this.lobbyRepository = lobbyRepository;
         this.usernameGenerator = usernameGenerator;
+        this.cardBackRepository = cardBackRepository;
+        this.tabletopRepository = tabletopRepository;
         this.timeProvider = timeProvider;
         this.userConnectivityChecker = userConnectivityChecker;
     }
@@ -70,7 +81,7 @@ public class LobbyCommandHandler {
         var sessionId = new SessionId(command.sessionId());
         LobbyInfoSetEvent snapshot = doWithLobby(
             sessionId,
-            lobby -> lobby.connect(userId, determineUsername(command)),
+            lobby -> lobby.connect(userId, determineUsername(command), determineCardBack(command)),
             lobby -> lobby.snapshotFor(userId)
         );
         eventPublisher.publish(snapshot);
@@ -92,13 +103,16 @@ public class LobbyCommandHandler {
             switch (command.command()) {
                 case SetUserRoleCommand(var role) -> lobby.setUserRole(userId, role);
                 case SetUsernameCommand(var username) -> Username.limitedFrom(username).ifPresent(name -> lobby.setUserName(userId, name));
-                case SetEstimateCommand(var estimate) -> lobby.setEstimate(userId, estimate);
+                case SetCardBackCommand(var cardBack) -> cardBackRepository.findById(cardBack).ifPresent(found -> lobby.setCardBack(userId, found.id()));
+                case SetEstimateCommand(var estimate, var trick) -> lobby.setEstimate(userId, estimate, trick, now);
                 case ClearEstimateCommand() -> lobby.clearEstimate(userId);
                 case SetDeckCommand(var name) -> queryGateway.send(new FindDeckByNameQuery(name)).ifPresent(lobby::setDeck);
+                case SetTabletopCommand(var tabletop) -> tabletopRepository.findById(tabletop).ifPresent(found -> lobby.setTabletop(found.id()));
                 case SetAutoRevealCommand(var enabled) -> lobby.setAutoReveal(enabled);
                 case SetAutoJoinCommand(var role) -> lobby.setAutoJoin(role);
                 case SetTimerDurationCommand(var timerDuration) -> lobby.setTimerDuration(timerDuration, now);
                 case SetReactionsEnabledCommand(var enabled) -> lobby.setReactionsEnabled(enabled);
+                case SetTrickThrowsCommand(var enabled) -> lobby.setTrickThrows(enabled);
                 case SetReactionCommand(var reaction) -> lobby.setReaction(userId, reaction);
                 case StartEstimationCommand() -> lobby.startEstimation(now);
                 case CompleteEstimationCommand() -> lobby.completeEstimation(commandGateway);
@@ -109,7 +123,8 @@ public class LobbyCommandHandler {
     @CommandHandler
     public void handle(TryCompleteEstimationCommand command) {
         var sessionId = new SessionId(command.sessionId());
-        doWithLobby(sessionId, lobby -> lobby.tryAutoCompleteEstimation(commandGateway, timeProvider.now()));
+        doWithLobby(sessionId, _ -> {
+        });
     }
 
     @CommandHandler
@@ -135,5 +150,12 @@ public class LobbyCommandHandler {
         return command.username()
             .flatMap(Username::limitedFrom)
             .orElseGet(usernameGenerator::generate);
+    }
+
+    private String determineCardBack(ConnectUserToLobbyCommand command) {
+        return command.cardBack()
+            .flatMap(cardBackRepository::findById)
+            .orElseGet(cardBackRepository::getDefault)
+            .id();
     }
 }

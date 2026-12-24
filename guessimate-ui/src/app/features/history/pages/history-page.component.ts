@@ -48,7 +48,7 @@ const STICKER_TILTS = ['-rotate-6', 'rotate-3', '-rotate-2'];
       <div class="flex flex-col items-center gap-4 py-10 text-center">
         <div class="relative h-24 w-16">
           <div class="absolute inset-0 -rotate-6 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700"></div>
-          <div class="absolute inset-0 rotate-6" appCardBack></div>
+          <div class="absolute inset-0 rotate-6" [appCardBack]="cardBack()"></div>
         </div>
         <div>
           <p class="font-bricolage text-xl font-semibold">No rounds yet</p>
@@ -64,6 +64,7 @@ export class HistoryPageComponent {
   private readonly now = signal(Date.now());
 
   protected readonly sticker = STICKER;
+  protected readonly cardBack = this.store.cardBack;
   protected readonly rounds = computed(() =>
     this.store.estimations().map(estimation => ({
       id: estimation.estimationId,

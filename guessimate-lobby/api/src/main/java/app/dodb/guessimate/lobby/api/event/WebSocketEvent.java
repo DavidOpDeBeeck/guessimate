@@ -12,8 +12,10 @@ public sealed interface WebSocketEvent extends Event
     UserConnectedEvent,
     UserDisconnectedEvent,
     UsernameSetEvent,
+    CardBackSetEvent,
     UserRoleSetEvent,
     DeckSetEvent,
+    TabletopSetEvent,
     AutoRevealEnabledEvent,
     AutoRevealDisabledEvent,
     TimerDurationSetEvent,
@@ -21,6 +23,10 @@ public sealed interface WebSocketEvent extends Event
     ReactionsEnabledEvent,
     ReactionSetEvent,
     ReactionClearedEvent,
+    TrickThrowsEnabledEvent,
+    TrickThrowsDisabledEvent,
+    RevealScheduledEvent,
+    RevealCancelledEvent,
     AutoJoinUpdatedEvent {
 
     String sessionId();

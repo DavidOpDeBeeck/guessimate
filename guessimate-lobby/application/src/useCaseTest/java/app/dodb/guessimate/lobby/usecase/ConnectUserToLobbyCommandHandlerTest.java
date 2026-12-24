@@ -15,7 +15,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
@@ -39,25 +41,45 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
         given();
 
         smd.send(
-            new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of(ANOTHER_USERNAME_VALUE))
+            new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of(ANOTHER_USERNAME_VALUE), Optional.empty())
         );
 
         assertThat(changes())
-            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, ANOTHER_USERNAME_VALUE));
+            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE));
         assertThat(snapshot().users())
-            .containsExactly(new UserInfo(USER_ID_VALUE, ANOTHER_USERNAME_VALUE, null, null, null, true));
+            .containsExactly(new UserInfo(USER_ID_VALUE, ANOTHER_USERNAME_VALUE, null, null, null, CARD_BACK_VALUE, true));
     }
 
     @Test
     void withoutUsername() {
         given();
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty()));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty(), Optional.empty()));
 
         assertThat(changes())
-            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
+            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
         assertThat(snapshot().users())
-            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, null, null, null, true));
+            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, null, null, null, CARD_BACK_VALUE, true));
+    }
+
+    @Test
+    void withCardBack() {
+        given();
+
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty(), Optional.of(ANOTHER_CARD_BACK_VALUE)));
+
+        assertThat(changes())
+            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, ANOTHER_CARD_BACK_VALUE));
+    }
+
+    @Test
+    void withCardBackThatIsNotOffered_getsTheDefault() {
+        given();
+
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty(), Optional.of("unknown")));
+
+        assertThat(changes())
+            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
     }
 
     @Test
@@ -66,14 +88,14 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
             new AutoJoinUpdatedEvent(SESSION_ID_VALUE, ESTIMATOR)
         );
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty()));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty(), Optional.empty()));
 
         assertThat(changes())
             .containsExactly(
-                new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+                new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
                 new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR));
         assertThat(snapshot().users())
-            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, null, null, ESTIMATOR, true));
+            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, null, null, ESTIMATOR, CARD_BACK_VALUE, true));
     }
 
     @Test
@@ -82,34 +104,34 @@ class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
             new AutoJoinUpdatedEvent(SESSION_ID_VALUE, OBSERVER)
         );
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty()));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.empty(), Optional.empty()));
 
         assertThat(changes())
             .containsExactly(
-                new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+                new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
                 new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, OBSERVER));
         assertThat(snapshot().users())
-            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, null, null, OBSERVER, true));
+            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, null, null, OBSERVER, CARD_BACK_VALUE, true));
     }
 
     @Test
     void withTooLongUsername_keepsFirstCharacters() {
         given();
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("abcdefghijklmnopqrs")));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("abcdefghijklmnopqrs"), Optional.empty()));
 
         assertThat(changes())
-            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmnop"));
+            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmnop", CARD_BACK_VALUE));
     }
 
     @Test
     void withBlankUsername_generatesUsername() {
         given();
 
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("  ")));
+        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE, Optional.of("  "), Optional.empty()));
 
         assertThat(changes())
-            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
+            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
     }
 
     private List<Event> changes() {

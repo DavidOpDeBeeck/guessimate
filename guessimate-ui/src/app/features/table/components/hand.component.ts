@@ -1,12 +1,15 @@
 import {ApplicationRef, Component, DestroyRef, effect, ElementRef, inject, input, signal, untracked} from '@angular/core';
+import {cardBackLook} from '../../../shared/ui/card-back.directive';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
-import {airShadow, airTransform, bend, clamp, glide, Pose, touchdown} from '../motion/flight';
+import {Trick} from '../../session/models/session.model';
+import {SessionStore} from '../../session/services/session.store';
+import {Air, airShadow, airTransform, bend, clamp, flightOf, isTurnedOver, Point, Pose, RUSH, touchdown} from '../motion/flight';
+import {Gesture, isFree, Sample, trickOf} from '../motion/gesture';
 import {land} from '../motion/landing';
 import {trail} from '../motion/trail';
 import {TableStore} from '../table.store';
 
-type Sample = { x: number; y: number; t: number };
-type Pressed = { card: string; button: HTMLElement; x: number; y: number };
+type Pressed = { card: string; button: HTMLElement } & Sample;
 type Held = {
   card: string;
   element: HTMLElement;
@@ -16,12 +19,21 @@ type Held = {
   tilt: number;
   scale: number;
   samples: Sample[];
+  path: Sample[];
+  still: Sample;
+  charged: number;
+  charge: number;
+  dip: number;
+  twin?: HTMLElement;
   moved: boolean;
   frame: number;
 };
 
 const DRAG = 6;
 const LONG_PRESS = 300;
+const CHARGE = 550;
+const CHARGED = 450;
+const LONGEST_PATH = 600;
 
 const outCubic = (t: number) => 1 - (1 - t) ** 3;
 const outQuad = (t: number) => 1 - (1 - t) ** 2;
@@ -57,7 +69,7 @@ const outBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
                   [class.pointed]="isPointed(card)"
                   [class]="'card relative mx-[calc(var(--hand)*-.04)] grid aspect-[5/7] w-(--hand) shrink-0 cursor-grab place-items-center rounded-[calc(var(--hand)*.14)] font-bricolage text-[calc(var(--hand)*.42)] font-semibold disabled:cursor-default ' +
                            (down
-                             ? 'border-2 border-dashed border-stone-300 bg-transparent text-stone-300 dark:border-stone-700 dark:text-stone-600 '
+                             ? 'border-2 border-dashed border-on-table-line bg-transparent text-on-table-faint '
                              : 'border border-stone-200 bg-white shadow-[0_6px_14px_-8px_rgba(0,0,0,.5)] dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900 ') +
                            (out().has(card) ? 'opacity-0' : '')"
                   [style.--y]="'calc(var(--hand) * ' + sink(i) + ' + ' + (holding() ? 6 : 0) + 'px)'"
@@ -78,6 +90,7 @@ export class HandComponent {
   away = input(false);
 
   protected readonly table = inject(TableStore);
+  private readonly session = inject(SessionStore);
   private readonly app = inject(ApplicationRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -147,7 +160,7 @@ export class HandComponent {
     if (event.button || !event.isPrimary) return;
     this.dragged = false;
     if (!this.table.canPlay() || this.isDown(card) || this.out().has(card)) return;
-    this.pressed = {card, button: event.currentTarget as HTMLElement, x: event.clientX, y: event.clientY};
+    this.pressed = {card, button: event.currentTarget as HTMLElement, x: event.clientX, y: event.clientY, t: event.timeStamp};
     this.longPress = window.setTimeout(() => this.pressed && !this.held && this.pickUp(this.pressed, event), LONG_PRESS);
     window.addEventListener('pointermove', this.move);
     window.addEventListener('pointerup', this.release);
@@ -162,25 +175,40 @@ export class HandComponent {
     held.moved ||= far;
     held.x = event.clientX;
     held.y = event.clientY;
-    held.samples.push({x: event.clientX, y: event.clientY, t: event.timeStamp});
+    const point = {x: event.clientX, y: event.clientY, t: event.timeStamp};
+    if (Math.hypot(point.x - held.still.x, point.y - held.still.y) > 12) {
+      if (point.t - held.still.t >= CHARGE) held.charged = point.t;
+      held.still = point;
+    }
+    held.samples.push(point);
     if (held.samples.length > 8) held.samples.shift();
+    if (held.path.length < LONGEST_PATH) held.path.push(point);
   };
 
-  private pickUp({card, button}: Pressed, at: { clientX: number; clientY: number }): Held {
+  private pickUp({card, button, x, y, t}: Pressed, at: { clientX: number; clientY: number }): Held {
     clearTimeout(this.longPress);
     const middle = middleOf(button);
     const element = this.cardLike(card, button);
     const grip = {x: at.clientX - middle.x + button.offsetWidth / 2, y: at.clientY - middle.y + button.offsetHeight / 2};
     element.style.transformOrigin = `${grip.x}px ${grip.y}px`;
-    const held: Held = {card, element, grip, x: at.clientX, y: at.clientY, tilt: rotationOf(button), scale: scaleOf(button), samples: [], moved: false, frame: 0};
+    const held: Held = {card, element, grip, x: at.clientX, y: at.clientY, tilt: rotationOf(button), scale: scaleOf(button), samples: [], path: [{x, y, t}], still: {x, y, t}, charged: 0, charge: 0, dip: clamp(button.offsetHeight * 0.4, 26, 44), moved: false, frame: 0};
     this.held = held;
     this.dragged = true;
     this.takeOut(card);
     this.holding.set(true);
+    const calm = prefersReducedMotion() || !this.table.trickThrows();
     const follow = () => {
       held.tilt += (clamp(velocityOf(held.samples).x * 16, -28, 28) - held.tilt) * 0.22;
-      held.scale += (1.08 - held.scale) * 0.4;
-      element.style.transform = `translate(${held.x - grip.x}px, ${held.y - grip.y}px) rotate(${held.tilt}deg) scale(${held.scale})`;
+      const now = performance.now();
+      const ready = isCharged(held, now) ? 1 : clamp((now - held.still.t - 200) / (CHARGE - 200), 0, 1);
+      held.charge += ((calm ? 0 : ready) - held.charge) * 0.3;
+      const wentUp = held.path.some(point => held.path[0]!.y - point.y > held.dip);
+      const pulled = calm || wentUp ? 0 : clamp((held.y - held.path[0]!.y) / held.dip, 0, 1);
+      held.scale += (1.08 + 0.05 * held.charge - held.scale) * 0.4;
+      const turn = held.tilt + held.charge * Math.sin(now * 0.075) * 2;
+      const pose = `rotate(${turn}deg) scale(${held.scale * (1 - 0.05 * pulled)}, ${held.scale * (1 + 0.1 * pulled)})`;
+      element.style.transform = `translate(${held.x - grip.x}px, ${held.y - grip.y}px) ${pose}`;
+      if (!calm) this.showTwin(held, pose);
       held.frame = this.nextFrame(follow);
     };
     follow();
@@ -192,14 +220,16 @@ export class HandComponent {
     const held = this.letGo();
     if (!held) return;
     held.samples.push({x: event.clientX, y: event.clientY, t: event.timeStamp});
+    held.path.push(held.samples.at(-1)!);
     const from = {...middleOf(held.element), rotation: held.tilt, scale: held.scale};
     const seat = this.seat()();
-    const thrown = seat && (!held.moved || this.isAimed(event, velocityOf(held.samples), seat));
-    if (thrown && this.table.canPlay() && this.table.deck().includes(held.card)) {
-      this.throwTo(seat, held.card, held.element, from);
-    } else {
-      this.springBack(held.card, held.element, from);
+    if (seat && this.table.canPlay() && this.table.deck().includes(held.card)) {
+      if (!held.moved) return this.throwTo(seat, held.card, held.element, from);
+      const gesture = this.gestureOf(event, held, seat);
+      const trick = this.table.trickThrows() ? trickOf(gesture) : 'GLIDE';
+      if (isFree(trick) || this.isAimed(event, gesture)) return this.throwTo(seat, held.card, held.element, from, trick, gesture);
     }
+    this.springBack(held.card, held.element, from);
   };
 
   private readonly cancel = (event: PointerEvent) => {
@@ -217,6 +247,7 @@ export class HandComponent {
     if (held) {
       cancelAnimationFrame(held.frame);
       this.frames.delete(held.frame);
+      held.twin?.remove();
     }
     return held;
   }
@@ -228,16 +259,44 @@ export class HandComponent {
     window.removeEventListener('pointercancel', this.cancel);
   }
 
-  private isAimed(event: PointerEvent, velocity: { x: number; y: number }, seat: HTMLElement) {
-    const rect = seat.getBoundingClientRect();
-    const beside = {x: Math.max(rect.left - event.clientX, event.clientX - rect.right), y: Math.max(rect.top - event.clientY, event.clientY - rect.bottom)};
-    if (beside.x < 24 && beside.y < 24) return true;
+  private showTwin(held: Held, pose: string) {
+    const {left, right} = this.air().getBoundingClientRect();
+    const width = held.element.offsetWidth;
+    const middle = held.x - held.grip.x + width / 2;
+    const beyond = middle - width < left ? 1 : middle + width > right ? -1 : 0;
+    if (!beyond) {
+      held.twin?.remove();
+      held.twin = undefined;
+      return;
+    }
+    held.twin ??= this.air().appendChild(held.element.cloneNode(true) as HTMLElement);
+    held.twin.style.transform = `translate(${held.x - held.grip.x + beyond * (right - left)}px, ${held.y - held.grip.y}px) ${pose}`;
+  }
+
+  private gestureOf(event: PointerEvent, held: Held, seat: HTMLElement): Gesture {
+    const {left, right} = this.air().getBoundingClientRect();
+    const at = middleOf(seat);
+    const toSeat = {x: at.x - event.clientX, y: at.y - event.clientY};
+    const rim = clamp(held.element.offsetWidth * 0.35, 28, 40);
+    return {
+      velocity: velocityOf(held.samples),
+      path: held.path,
+      toSeat,
+      seatSide: Math.abs(toSeat.x) >= 40 ? Math.sign(toSeat.x) : Math.sign(at.x - (left + right) / 2) || 1,
+      over: isOver(event, seat),
+      edge: event.clientX < left + rim ? -1 : event.clientX > right - rim ? 1 : 0,
+      dip: held.dip,
+      charged: isCharged(held, performance.now()),
+    };
+  }
+
+  private isAimed(event: PointerEvent, {velocity, toSeat, over}: Gesture) {
+    if (over) return true;
     const speed = Math.hypot(velocity.x, velocity.y);
     if (speed < 0.3) return false;
     if (velocity.y < -0.25 && event.clientY < this.host.getBoundingClientRect().top - 40) return true;
     if (velocity.y < -0.6 && -velocity.y > Math.abs(velocity.x)) return true;
-    const to = {x: rect.left + rect.width / 2 - event.clientX, y: rect.top + rect.height / 2 - event.clientY};
-    const towards = (to.x * velocity.x + to.y * velocity.y) / (Math.hypot(to.x, to.y) * speed);
+    const towards = (toSeat.x * velocity.x + toSeat.y * velocity.y) / (Math.hypot(toSeat.x, toSeat.y) * speed);
     return towards > 0.72 || (velocity.y < -0.8 && towards > 0.4);
   }
 
@@ -257,32 +316,59 @@ export class HandComponent {
     this.throwTo(seat, card, element, from);
   }
 
-  private throwTo(seat: HTMLElement, card: string, element: HTMLElement, from: Pose) {
+  private throwTo(seat: HTMLElement, card: string, element: HTMLElement, from: Pose, trick: Trick = 'GLIDE', gesture?: Gesture) {
     if (prefersReducedMotion()) {
       this.remove(element);
       this.putBack(card);
-      this.table.vote(card);
+      this.table.vote(card, trick);
       return;
     }
     const onSeat = this.table.myCard();
     this.table.takeOff();
-    this.table.vote(card);
-    const flight = glide(from, this.poseOnSeat(seat, element));
-    const endTrail = trail(element, this.air(), flight.duration);
-    const start = performance.now();
+    this.table.vote(card, trick);
+    const {offsetWidth: width, offsetHeight: height} = element;
+    const flight = flightOf({
+      trick,
+      from,
+      to: this.poseOnSeat(seat, element),
+      width,
+      height,
+      side: ((trick === 'WARP' ? gesture?.edge : gesture?.velocity.x) ?? 1) < 0 ? -1 : 1,
+      launch: gesture ? directionOf(gesture.velocity) : {x: 0, y: -1},
+      walls: this.air().getBoundingClientRect(),
+    });
+    const endTrail = trail(element, this.air(), flight.duration, trick);
+    const twin = flight.twin && this.air().appendChild(element.cloneNode(true) as HTMLElement);
+    if (twin) this.flying.add(twin);
     element.style.transformOrigin = '50% 50%';
+    if (trick === 'DROP') element.style.willChange = 'auto';
+    const back = element.querySelector<HTMLElement>('[data-back]')!;
+    const show = (it: HTMLElement, air: Air) => it.style.transform = `translate(${air.x - width / 2}px, ${air.y - height / 2}px) ${airTransform(air)}`;
+
+    let course = {from: 0, since: performance.now(), duration: flight.duration};
     const step = (now: number) => {
-      const t = clamp((now - start) / flight.duration, 0, 1);
+      const reached = () => course.from + (1 - course.from) * clamp((now - course.since) / course.duration, 0, 1);
+      if (this.table.completed() && course.since + course.duration - now > RUSH) {
+        course = {from: reached(), since: now, duration: RUSH};
+        endTrail();
+      }
+      const t = reached();
       const air = flight.at(t);
       if (!this.table.isMyVote(card)) {
         endTrail();
+        if (twin) this.remove(twin);
         this.table.turnedBack();
-        this.springBack(card, element, air);
+        this.springBack(card, element, air, outCubic);
         return;
       }
       if (t < 1) {
-        element.style.transform = `translate(${air.x - element.offsetWidth / 2}px, ${air.y - element.offsetHeight / 2}px) ${airTransform(air)}`;
+        show(element, air);
+        if (twin) {
+          twin.style.transformOrigin = '50% 50%';
+          show(twin, flight.twin!(t));
+        }
         element.style.filter = airShadow(air.up);
+        back.style.opacity = isTurnedOver(air) ? '1' : '0';
         this.nextFrame(step);
         return;
       }
@@ -292,7 +378,8 @@ export class HandComponent {
       this.table.landed(card);
       this.app.tick();
       this.remove(element);
-      land(seat, touchdown(flight), start + flight.duration - now, true);
+      if (twin) this.remove(twin);
+      land(seat, trick, touchdown(flight), course.since + course.duration - now, true);
     };
     this.nextFrame(step);
   }
@@ -306,10 +393,10 @@ export class HandComponent {
     this.flyToHand(card, element, this.poseOnSeat(seat, element), button, {duration: 480, bow: {x: 30, y: 40}, easing: outQuad, lift: 0.14});
   }
 
-  private springBack(card: string, element: HTMLElement, from: Pose) {
+  private springBack(card: string, element: HTMLElement, from: Pose & Partial<Air>, easing = outBack) {
     const button = this.placeOf(card);
     if (button && !prefersReducedMotion()) {
-      this.flyToHand(card, element, from, button, {duration: 420, bow: {x: 0, y: 0}, easing: outBack, lift: 0});
+      this.flyToHand(card, element, from, button, {duration: 420, bow: {x: 0, y: 0}, easing, lift: 0});
       return;
     }
     this.putBack(card);
@@ -318,20 +405,33 @@ export class HandComponent {
     element.animate([{opacity: 1}, {opacity: 0}], {duration: 200, fill: 'forwards'}).finished.then(remove, remove);
   }
 
-  private flyToHand(card: string, element: HTMLElement, from: Pose, button: HTMLElement, way: { duration: number; bow: { x: number; y: number }; easing: (t: number) => number; lift: number }) {
-    const to = {...middleOf(button), rotation: rotationOf(button)};
-    const bow = {x: (from.x + to.x) / 2 + way.bow.x, y: Math.min(from.y, to.y) - way.bow.y};
+  private flyToHand(card: string, element: HTMLElement, from: Pose & Partial<Air>, button: HTMLElement, way: { duration: number; bow: { x: number; y: number }; easing: (t: number) => number; lift: number }) {
+    const back = element.querySelector<HTMLElement>('[data-back]')!;
+    const rotation = nearest(from.rotation, rotationOf(button));
+    const rx = nearest(from.rx ?? 0, 0);
+    const ry = nearest(from.ry ?? 0, 0);
     const start = performance.now();
     element.style.transformOrigin = '50% 50%';
     const step = (now: number) => {
       const t = clamp((now - start) / way.duration, 0, 1);
       const e = way.easing(t);
       const up = Math.sin(Math.PI * t);
-      const x = bend(e, from.x, bow.x, to.x) - element.offsetWidth / 2;
-      const y = bend(e, from.y, bow.y, to.y) - element.offsetHeight / 2;
-      const rotation = from.rotation + (to.rotation - from.rotation) * outCubic(t);
-      const scale = (from.scale + (1 - from.scale) * e) * (1 + way.lift * up);
-      element.style.transform = `translate(${x}px, ${y}px) rotate(${rotation}deg) scale(${scale})`;
+      const to = middleOf(button);
+      const straight = outCubic(t);
+      const turn = (from: number, to: number) => from + (to - from) * straight;
+      const air: Air = {
+        x: bend(e, from.x, (from.x + to.x) / 2 + way.bow.x, to.x),
+        y: bend(e, from.y, Math.min(from.y, to.y) - way.bow.y, to.y),
+        rotation: turn(rotation, rotationOf(button)),
+        scale: (from.scale + (1 - from.scale) * e) * (1 + way.lift * up),
+        rx: turn(rx, 0),
+        ry: turn(ry, 0),
+        sx: turn(from.sx ?? 1, 1),
+        sy: turn(from.sy ?? 1, 1),
+        up,
+      };
+      element.style.transform = `translate(${air.x - element.offsetWidth / 2}px, ${air.y - element.offsetHeight / 2}px) ${airTransform(air)}`;
+      back.style.opacity = isTurnedOver(air) ? '1' : '0';
       element.style.filter = `drop-shadow(0 ${6 + 16 * up}px ${8 + 12 * up}px rgba(0,0,0,${0.18 + 0.12 * up}))`;
       if (t < 1) {
         this.nextFrame(step);
@@ -359,7 +459,10 @@ export class HandComponent {
     corner.className = 'absolute top-[6%] left-[9%] leading-none text-stone-400';
     corner.style.fontSize = `${Math.max(9, width * 0.15)}px`;
     corner.textContent = card;
-    element.append(corner, card);
+    const back = document.createElement('div');
+    back.dataset['back'] = '';
+    Object.assign(back.style, {...cardBackLook(this.session.cardBack()), position: 'absolute', inset: '-1px', opacity: '0'});
+    element.append(corner, card, back);
     this.air().appendChild(element);
     this.flying.add(element);
     return element;
@@ -393,6 +496,8 @@ function middleOf(element: HTMLElement) {
   return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
 }
 
+const nearest = (degrees: number, to: number) => degrees - 360 * Math.round((degrees - to) / 360);
+
 function scaleOf(element: HTMLElement) {
   const {a, b} = new DOMMatrix(getComputedStyle(element).transform);
   return Math.hypot(a, b);
@@ -401,6 +506,18 @@ function scaleOf(element: HTMLElement) {
 function rotationOf(element: HTMLElement) {
   const {a, b} = new DOMMatrix(getComputedStyle(element).transform);
   return (Math.atan2(b, a) * 180) / Math.PI;
+}
+
+function isOver({clientX: x, clientY: y}: PointerEvent, element: HTMLElement) {
+  const {left, right, top, bottom} = element.getBoundingClientRect();
+  return Math.max(left - x, x - right) < 24 && Math.max(top - y, y - bottom) < 24;
+}
+
+const isCharged = ({charged}: Held, now: number) => charged > 0 && now - charged < CHARGED;
+
+function directionOf({x, y}: Point): Point {
+  const far = Math.hypot(x, y) || 1;
+  return {x: x / far, y: y / far};
 }
 
 function velocityOf(samples: Sample[]) {

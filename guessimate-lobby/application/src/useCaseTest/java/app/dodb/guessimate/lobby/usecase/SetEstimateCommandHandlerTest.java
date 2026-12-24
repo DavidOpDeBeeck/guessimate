@@ -6,6 +6,9 @@ import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
 import app.dodb.guessimate.lobby.api.event.EstimationCompletedEvent;
+import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.session.api.command.AddEstimationCommand;
@@ -14,10 +17,14 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
+import static app.dodb.guessimate.lobby.api.event.Trick.BOOMERANG;
+import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
 import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
 import static app.dodb.guessimate.lobby.api.event.UserRole.OBSERVER;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.ANOTHER_ESTIMATE_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_NOT_IN_DECK_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATION_ID_VALUE;
@@ -36,38 +43,95 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void setsEstimate() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
-        send(new SetEstimateCommand(ESTIMATE_VALUE));
+        send(new SetEstimateCommand(ESTIMATE_VALUE, GLIDE));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE));
+            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
     }
 
     @Test
-    void withAutoRevealEnabled() {
+    void withAutoReveal_whenEveryoneVoted_schedulesReveal() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new AutoRevealEnabledEvent(SESSION_ID_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR)
         );
 
-        send(new SetEstimateCommand(ESTIMATE_VALUE));
+        send(new SetEstimateCommand(ESTIMATE_VALUE, GLIDE));
 
         assertThat(smd.getEvents())
             .containsExactly(
-                new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE),
-                new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE)));
+                new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE),
+                new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(3)));
+    }
+
+    @Test
+    void whenRevealScheduled_anotherEstimateStartsCountdownAgain() {
+        given(
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new AutoRevealEnabledEvent(SESSION_ID_VALUE),
+            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE),
+            new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(1))
+        );
+
+        send(new SetEstimateCommand(ANOTHER_ESTIMATE_VALUE, GLIDE));
+
+        assertThat(smd.getEvents())
+            .containsExactly(
+                new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ANOTHER_ESTIMATE_VALUE, GLIDE),
+                new RevealScheduledEvent(SESSION_ID_VALUE, TIMESTAMP.plusSeconds(3)));
+    }
+
+    @Test
+    void withTrickThrows_passesTrickOn() {
+        given(
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new TrickThrowsEnabledEvent(SESSION_ID_VALUE)
+        );
+
+        send(new SetEstimateCommand(ESTIMATE_VALUE, BOOMERANG));
+
+        assertThat(smd.getEvents())
+            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, BOOMERANG));
+    }
+
+    @Test
+    void withoutTrickThrows_everyThrowIsAGlide() {
+        given(
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new TrickThrowsDisabledEvent(SESSION_ID_VALUE)
+        );
+
+        send(new SetEstimateCommand(ESTIMATE_VALUE, BOOMERANG));
+
+        assertThat(smd.getEvents())
+            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
+    }
+
+    @Test
+    void withoutTrick_isAGlide() {
+        given(
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new TrickThrowsEnabledEvent(SESSION_ID_VALUE)
+        );
+
+        send(new SetEstimateCommand(ESTIMATE_VALUE, null));
+
+        assertThat(smd.getEvents())
+            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
     }
 
     @Test
     void whenEstimateNotInDeck() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
-        send(new SetEstimateCommand(ESTIMATE_NOT_IN_DECK_VALUE));
+        send(new SetEstimateCommand(ESTIMATE_NOT_IN_DECK_VALUE, GLIDE));
 
         assertThat(smd.getEvents()).isEmpty();
     }
@@ -75,24 +139,24 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void asObserver() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, OBSERVER)
         );
 
-        send(new SetEstimateCommand(ESTIMATE_VALUE));
+        send(new SetEstimateCommand(ESTIMATE_VALUE, GLIDE));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE));
+            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
     }
 
     @Test
     void whenSameEstimate() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE)
         );
 
-        send(new SetEstimateCommand(ESTIMATE_VALUE));
+        send(new SetEstimateCommand(ESTIMATE_VALUE, GLIDE));
 
         assertThat(smd.getEvents()).isEmpty();
     }
@@ -100,27 +164,27 @@ class SetEstimateCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void afterClearingEstimate() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE),
             new EstimateClearedEvent(SESSION_ID_VALUE, USER_ID_VALUE)
         );
 
-        send(new SetEstimateCommand(ESTIMATE_VALUE));
+        send(new SetEstimateCommand(ESTIMATE_VALUE, GLIDE));
 
         assertThat(smd.getEvents())
-            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE));
+            .containsExactly(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
     }
 
     @Test
     void afterCompletingEstimation() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE),
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE),
             new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(ESTIMATE_VALUE))
         );
 
-        send(new SetEstimateCommand(ESTIMATE_VALUE));
+        send(new SetEstimateCommand(ESTIMATE_VALUE, GLIDE));
 
         assertThat(smd.getEvents()).isEmpty();
     }

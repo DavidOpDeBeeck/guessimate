@@ -1,9 +1,9 @@
 import {computed, effect, inject, Injectable, linkedSignal, signal} from '@angular/core';
 import {rank} from '../../shared/estimation/outcome';
-import {LobbyInfo, RoundTimer, TimerDuration, UserInfo} from '../session/models/session.model';
+import {LobbyInfo, RoundTimer, TimerDuration, Trick, UserInfo} from '../session/models/session.model';
 import {SessionStore} from '../session/services/session.store';
 
-export type Player = { userId: string; username: string; self: boolean; card: string | null };
+export type Player = { userId: string; username: string; self: boolean; cardBack: string | null; card: string | null };
 export type PileCard = { id: string; player: Player | null };
 export type Pile = { card: string; cards: PileCard[] };
 
@@ -11,6 +11,7 @@ type RevealedRound = { estimationId: string; seen: boolean; deck: string[]; play
 
 const SECONDS: Record<TimerDuration, number> = {DISABLED: 0, FIVE_SECONDS: 5, TEN_SECONDS: 10, THIRTY_SECONDS: 30};
 const BEAT = 250;
+const PAUSE = 3000;
 const PATIENCE = 5000;
 
 @Injectable()
@@ -23,7 +24,9 @@ export class TableStore {
   readonly iWatch = computed(() => this.me()?.role !== 'ESTIMATOR');
   readonly otherWatchers = computed(() => this.lobby().users.filter(user => !user.self && user.role !== 'ESTIMATOR'));
 
-  private readonly completed = computed(() => this.lobby().status === 'ESTIMATION_COMPLETED');
+  readonly trickThrows = computed(() => this.lobby().configuration.trickThrows);
+
+  readonly completed = computed(() => this.lobby().status === 'ESTIMATION_COMPLETED');
   private readonly moving = signal(0);
   readonly revealed = computed(() => this.completed() && !this.moving());
 
@@ -61,6 +64,14 @@ export class TableStore {
       : this.lobby().users.filter(user => user.role === 'ESTIMATOR')
         .map(user => user.self ? {...toPlayer(user), card: this.myCard()} : toPlayer(user));
     return [...players.filter(player => player.self), ...players.filter(player => !player.self)];
+  });
+  readonly thrown = linkedSignal<Player[], Player[]>({
+    source: () => this.players().filter(player => player.card),
+    computation: (now, previous) => {
+      const before = (previous?.value ?? []).map(player => player.userId);
+      const place = ({userId}: Player) => before.includes(userId) ? before.indexOf(userId) : before.length;
+      return [...now].sort((a, b) => place(a) - place(b));
+    }
   });
   readonly votes = computed(() => this.players().filter(player => player.card).length);
   readonly votesRemaining = computed(() => this.players().length - this.votes());
@@ -111,8 +122,23 @@ export class TableStore {
     }
   });
   readonly expiresAt = computed(() => this.revealed() ? null : this.timeUpAt());
+  private readonly countdown = linkedSignal<string | null, number | null>({
+    source: () => this.completed() ? null : this.lobby().revealAt,
+    computation: (at, previous) => {
+      if (!at) return null;
+      const left = previous ? PAUSE : Math.min(PAUSE, Math.max(0, Date.parse(at) - Date.now()));
+      return Date.now() + left;
+    }
+  });
+  readonly revealsAt = computed(() => {
+    const at = this.countdown();
+    const throwing = this.throwing();
+    return throwing && !throwing.seat ? null : at;
+  });
   private readonly now = signal(Date.now());
   readonly secondsLeft = computed(() => {
+    const revealsAt = this.revealsAt();
+    if (revealsAt !== null) return Math.min(PAUSE / 1000, Math.max(1, Math.ceil((revealsAt - this.now()) / 1000)));
     const at = this.expiresAt();
     return at === null ? null : Math.min(this.timerSeconds(), Math.max(1, Math.ceil((at - this.now()) / 1000)));
   });
@@ -136,7 +162,7 @@ export class TableStore {
       if (this.answer() === 'yes') this.settle();
     });
     effect(onCleanup => {
-      if (this.expiresAt() === null) return;
+      if (this.expiresAt() === null && this.countdown() === null) return;
       const tick = () => this.now.set(Date.now());
       tick();
       const interval = setInterval(tick, 100);
@@ -149,9 +175,9 @@ export class TableStore {
     return (this.asked() ? this.asked()!.card : this.me()?.estimate) === card;
   }
 
-  vote(card: string) {
+  vote(card: string, trick: Trick) {
     this.ask(card);
-    this.session.setEstimate(card);
+    this.session.setEstimate(card, trick);
   }
 
   takeBack() {
@@ -172,17 +198,26 @@ export class TableStore {
 
   landed(card: string) {
     this.throwing.update(now => now && now.cards > 1 ? {seat: card, cards: now.cards - 1} : null);
-    this.stillIn(BEAT);
+    window.setTimeout(() => this.moving.update(count => count - 1), BEAT);
   }
 
   turnedBack() {
     this.throwing.update(now => now && now.cards > 1 ? {...now, cards: now.cards - 1} : null);
-    this.stillIn(0);
+    this.moving.update(count => count - 1);
   }
 
   arriving(): (duration: number) => void {
     this.moving.update(count => count + 1);
-    return duration => this.stillIn(duration + BEAT);
+    let landing = 0;
+    let landed = false;
+    return duration => {
+      if (landed) return;
+      clearTimeout(landing);
+      landing = window.setTimeout(() => {
+        landed = true;
+        this.moving.update(count => count - 1);
+      }, duration + BEAT);
+    };
   }
 
   switchRole() {
@@ -203,12 +238,6 @@ export class TableStore {
     this.patience = window.setTimeout(() => this.asked.update(asked => asked && {...asked, late: true}), PATIENCE);
   }
 
-  private stillIn(ms: number) {
-    const done = () => this.moving.update(count => count - 1);
-    if (ms) setTimeout(done, ms);
-    else done();
-  }
-
   private revealedCardOfMine() {
     return this.round()?.players.find(player => player.self)?.card ?? null;
   }
@@ -220,6 +249,6 @@ export class TableStore {
 
 const idOfSelf = (lobby: LobbyInfo) => lobby.users.find(user => user.self)?.userId;
 
-const toPlayer = (user: UserInfo): Player => ({userId: user.userId, username: user.username, self: user.self, card: user.estimate});
+const toPlayer = (user: UserInfo): Player => ({userId: user.userId, username: user.username, self: user.self, cardBack: user.cardBack, card: user.estimate});
 
 const endOf = (timer: RoundTimer) => timer.type === 'RUNNING' ? timer.expiresAt : null;

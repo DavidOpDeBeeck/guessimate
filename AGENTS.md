@@ -64,9 +64,9 @@ guessimate/
 - `LobbyState` - mutable state container
 - `User` - participant with role (ESTIMATOR/OBSERVER)
 
-**Key Commands**: `ConnectUserToLobbyCommand`, `SetEstimateCommand`, `StartEstimationCommand`, `CompleteEstimationCommand`, `SetReactionCommand`, `SetAutoRevealCommand`
+**Key Commands**: `ConnectUserToLobbyCommand`, `SetEstimateCommand`, `StartEstimationCommand`, `CompleteEstimationCommand`, `SetReactionCommand`, `SetAutoRevealCommand`, `SetTrickThrowsCommand`, `SetCardBackCommand`, `SetTabletopCommand`
 
-**Key Events**: `UserConnectedEvent`, `EstimateSetEvent`, `EstimationCompletedEvent`, `ReactionSetEvent`
+**Key Events**: `UserConnectedEvent`, `EstimateSetEvent`, `RevealScheduledEvent`, `EstimationCompletedEvent`, `ReactionSetEvent`
 
 **Key Queries**: `FindLobbyInfoForUserQuery`, `FindActiveLobbiesQuery`, `FindLobbyMetricsQuery`
 
@@ -104,6 +104,7 @@ guessimate/
 - `session` - the page of a session: joining, the connection, and the frame around the table
 - `table` - the card table: seats, voting, the reveal and its result
 - `settings` - session settings and your profile
+- `card-backs`, `tabletops` - the backs and the tables to choose from; the drawings come from the server
 - `history` - past estimations
 - `debug` - log of what was sent and received, when switched on in the profile
 - `metrics` - a few numbers about the whole app

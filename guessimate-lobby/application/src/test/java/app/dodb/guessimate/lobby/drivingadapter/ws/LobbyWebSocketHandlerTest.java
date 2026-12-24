@@ -42,7 +42,7 @@ class LobbyWebSocketHandlerTest {
 
         InOrder inOrder = inOrder(contextManager, commandGateway);
         inOrder.verify(contextManager).addSession(webSocketSession);
-        inOrder.verify(commandGateway).send(new ConnectUserToLobbyCommand("session", "user", Optional.of("Alice")));
+        inOrder.verify(commandGateway).send(new ConnectUserToLobbyCommand("session", "user", Optional.of("Alice"), Optional.empty()));
     }
 
     @Test

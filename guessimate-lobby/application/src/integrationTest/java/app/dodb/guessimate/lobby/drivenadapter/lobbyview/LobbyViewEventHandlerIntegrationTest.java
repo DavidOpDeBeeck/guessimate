@@ -4,6 +4,7 @@ import app.dodb.guessimate.lobby.IntegrationTest;
 import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.CardBackSetEvent;
 import app.dodb.guessimate.lobby.api.event.DeckSetEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
@@ -14,8 +15,13 @@ import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
+import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
+import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
@@ -30,10 +36,14 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
 import java.time.Instant;
 import java.util.List;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_CARD_BACK_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_TABLETOP_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.Emoji.THUMBS_UP;
@@ -41,6 +51,7 @@ import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATING;
 import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATION_COMPLETED;
 import static app.dodb.guessimate.lobby.api.event.TimerDuration.DISABLED;
 import static app.dodb.guessimate.lobby.api.event.TimerDuration.THIRTY_SECONDS;
+import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
 import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
 import static app.dodb.guessimate.lobby.api.event.UserRole.OBSERVER;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_VALUE;
@@ -92,6 +103,15 @@ class LobbyViewEventHandlerIntegrationTest {
 
         assertThat(actual).isNotNull();
         assertThat(actual.getDeck()).isEqualTo(newDeck);
+    }
+
+    @Test
+    void handleTabletopSetEvent() {
+        eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
+        assertThat(repository.findById(SESSION_ID_VALUE).orElseThrow().getTabletop()).isEmpty();
+
+        eventBus.publish(new TabletopSetEvent(SESSION_ID_VALUE, ANOTHER_TABLETOP_VALUE));
+        assertThat(repository.findById(SESSION_ID_VALUE).orElseThrow().getTabletop()).contains(ANOTHER_TABLETOP_VALUE);
     }
 
     @Test
@@ -176,6 +196,40 @@ class LobbyViewEventHandlerIntegrationTest {
     }
 
     @Test
+    void handleTrickThrowsDisabledAndEnabledEvent() {
+        eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
+        assertThat(repository.findById(SESSION_ID_VALUE).orElseThrow().isTrickThrows()).isTrue();
+
+        eventBus.publish(new TrickThrowsDisabledEvent(SESSION_ID_VALUE));
+        assertThat(repository.findById(SESSION_ID_VALUE).orElseThrow().isTrickThrows()).isFalse();
+
+        eventBus.publish(new TrickThrowsEnabledEvent(SESSION_ID_VALUE));
+        assertThat(repository.findById(SESSION_ID_VALUE).orElseThrow().isTrickThrows()).isTrue();
+    }
+
+    @Test
+    void handleRevealScheduledAndCancelledEvent() {
+        var revealAt = Instant.now();
+        eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
+
+        eventBus.publish(new RevealScheduledEvent(SESSION_ID_VALUE, revealAt));
+        assertThat(repository.findById(SESSION_ID_VALUE).orElseThrow().getRevealAt()).contains(revealAt);
+
+        eventBus.publish(new RevealCancelledEvent(SESSION_ID_VALUE));
+        assertThat(repository.findById(SESSION_ID_VALUE).orElseThrow().getRevealAt()).isEmpty();
+    }
+
+    @Test
+    void handleEstimationCompletedEvent_endsCountdown() {
+        eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
+        eventBus.publish(new RevealScheduledEvent(SESSION_ID_VALUE, Instant.now()));
+
+        eventBus.publish(new EstimationCompletedEvent(SESSION_ID_VALUE, UUID.randomUUID().toString(), List.of("1")));
+
+        assertThat(repository.findById(SESSION_ID_VALUE).orElseThrow().getRevealAt()).isEmpty();
+    }
+
+    @Test
     void handleEstimationCompletedEvent() {
         var estimationId = "estimation-123";
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
@@ -191,7 +245,7 @@ class LobbyViewEventHandlerIntegrationTest {
     @Test
     void handleUserConnectedEvent() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 
@@ -204,7 +258,7 @@ class LobbyViewEventHandlerIntegrationTest {
     @Test
     void handleUserDisconnectedEvent() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
         eventBus.publish(new UserDisconnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
@@ -216,7 +270,7 @@ class LobbyViewEventHandlerIntegrationTest {
     @Test
     void handleUserRoleSetEvent() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
         eventBus.publish(new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
@@ -228,7 +282,7 @@ class LobbyViewEventHandlerIntegrationTest {
     @Test
     void handleUsernameSetEvent() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
         eventBus.publish(new UsernameSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ANOTHER_USERNAME_VALUE));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
@@ -238,10 +292,22 @@ class LobbyViewEventHandlerIntegrationTest {
     }
 
     @Test
+    void handleCardBackSetEvent() {
+        eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
+        eventBus.publish(new CardBackSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ANOTHER_CARD_BACK_VALUE));
+
+        var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
+
+        assertThat(actual).isNotNull();
+        assertThat(actual.getUsers().getFirst().getCardBack()).contains(ANOTHER_CARD_BACK_VALUE);
+    }
+
+    @Test
     void handleEstimateSetEvent() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
-        eventBus.publish(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
+        eventBus.publish(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 
@@ -252,8 +318,8 @@ class LobbyViewEventHandlerIntegrationTest {
     @Test
     void handleEstimateClearedEvent() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
-        eventBus.publish(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
+        eventBus.publish(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
         eventBus.publish(new EstimateClearedEvent(SESSION_ID_VALUE, USER_ID_VALUE));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
@@ -265,7 +331,7 @@ class LobbyViewEventHandlerIntegrationTest {
     @Test
     void handleReactionSetEvent() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
         eventBus.publish(new ReactionSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, THUMBS_UP));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
@@ -277,7 +343,7 @@ class LobbyViewEventHandlerIntegrationTest {
     @Test
     void handleReactionClearedEvent() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE));
+        eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
         eventBus.publish(new ReactionSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, THUMBS_UP));
         eventBus.publish(new ReactionClearedEvent(SESSION_ID_VALUE, USER_ID_VALUE));
 

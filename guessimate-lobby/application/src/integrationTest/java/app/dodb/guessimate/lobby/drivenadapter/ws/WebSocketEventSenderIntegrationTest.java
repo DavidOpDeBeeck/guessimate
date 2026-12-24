@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USER_ID_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATING;
@@ -75,10 +76,10 @@ class WebSocketEventSenderIntegrationTest {
     @Test
     void sendsSnapshotToConnectedUserOnly_andSubscribesThemToWhatFollows() throws Exception {
         var newSession = connect("new-user", false);
-        var user = new UserInfo("new-user", USERNAME_VALUE, null, null, null, true);
+        var user = new UserInfo("new-user", USERNAME_VALUE, null, null, null, CARD_BACK_VALUE, true);
 
-        eventPublisher.publish(new UserConnectedEvent(SESSION_ID_VALUE, user.userId(), user.username()));
-        eventPublisher.publish(new LobbyInfoSetEvent(SESSION_ID_VALUE, null, null, ESTIMATING, List.of(user), new RoundTimer.Off()));
+        eventPublisher.publish(new UserConnectedEvent(SESSION_ID_VALUE, user.userId(), user.username(), CARD_BACK_VALUE));
+        eventPublisher.publish(new LobbyInfoSetEvent(SESSION_ID_VALUE, null, null, ESTIMATING, List.of(user), new RoundTimer.Off(), null));
         eventPublisher.publish(new KeepAliveEvent(SESSION_ID_VALUE));
 
         assertThat(messageTypes(newSession)).containsExactly("LobbyInfoSetEvent", "KeepAliveEvent");

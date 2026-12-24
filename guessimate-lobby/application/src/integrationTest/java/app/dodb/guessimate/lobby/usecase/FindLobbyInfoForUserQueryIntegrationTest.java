@@ -18,8 +18,10 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.List;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_TABLETOP_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USER_ID_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.Emoji.THUMBS_UP;
@@ -44,18 +46,22 @@ class FindLobbyInfoForUserQueryIntegrationTest {
     @Test
     void whenLobbyExists_thenReturnLobbyInfo() {
         Instant timerExpiresAt = Instant.now();
+        Instant revealAt = timerExpiresAt.plusSeconds(3);
         var lobbyView = new LobbyView(SESSION_ID_VALUE, new LobbyData.Builder()
             .deck(aDeckTO())
+            .tabletop(ANOTHER_TABLETOP_VALUE)
             .autoReveal(true)
             .autoJoinRole(ESTIMATOR)
             .timerDuration(FIVE_SECONDS)
             .reactionsEnabled(true)
+            .trickThrows(false)
             .previousEstimationId(ESTIMATION_ID_VALUE)
             .timerExpiresAt(timerExpiresAt)
+            .revealAt(revealAt)
             .status(LobbyStatus.ESTIMATING)
             .users(List.of(
-                new UserData(USER_ID_VALUE, USERNAME_VALUE, ESTIMATE_VALUE, THUMBS_UP, ESTIMATOR),
-                new UserData(ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE)
+                new UserData(USER_ID_VALUE, USERNAME_VALUE, ESTIMATE_VALUE, THUMBS_UP, ESTIMATOR, CARD_BACK_VALUE),
+                new UserData(ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE)
             ))
             .build());
         entityManager.persist(lobbyView);
@@ -64,14 +70,15 @@ class FindLobbyInfoForUserQueryIntegrationTest {
 
         assertThat(actual).contains(new LobbyInfo(
             SESSION_ID_VALUE,
-            new LobbyConfiguration(aDeckTO(), true, ESTIMATOR, FIVE_SECONDS, true),
+            new LobbyConfiguration(aDeckTO(), ANOTHER_TABLETOP_VALUE, true, ESTIMATOR, FIVE_SECONDS, true, false),
             ESTIMATION_ID_VALUE,
             ESTIMATING,
             List.of(
-                new UserInfo(USER_ID_VALUE, USERNAME_VALUE, ESTIMATE_VALUE, THUMBS_UP, ESTIMATOR, true),
-                new UserInfo(ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, null, null, null, false)
+                new UserInfo(USER_ID_VALUE, USERNAME_VALUE, ESTIMATE_VALUE, THUMBS_UP, ESTIMATOR, CARD_BACK_VALUE, true),
+                new UserInfo(ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, null, null, null, CARD_BACK_VALUE, false)
             ),
-            new RoundTimer.Running(timerExpiresAt)
+            new RoundTimer.Running(timerExpiresAt),
+            revealAt.toString()
         ));
     }
 

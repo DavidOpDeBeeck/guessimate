@@ -7,7 +7,7 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'UserConnectedEvent':
       return {
         ...lobby,
-        users: [...lobby.users, {userId: event.userId, username: event.username, role: null, self: false, estimate: null, reaction: null}]
+        users: [...lobby.users, {userId: event.userId, username: event.username, role: null, cardBack: event.cardBack, self: false, estimate: null, reaction: null}]
       };
     case 'UserDisconnectedEvent':
       return {...lobby, users: lobby.users.filter(user => user.userId !== event.userId)};
@@ -15,8 +15,10 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
       return withUser(lobby, event.userId, {role: event.role});
     case 'UsernameSetEvent':
       return withUser(lobby, event.userId, {username: event.username});
+    case 'CardBackSetEvent':
+      return withUser(lobby, event.userId, {cardBack: event.cardBack});
     case 'EstimateSetEvent':
-      return withUser(lobby, event.userId, {estimate: event.estimate});
+      return withUser(lobby, event.userId, {estimate: event.estimate, trick: event.trick});
     case 'EstimateClearedEvent':
       return withUser(lobby, event.userId, {estimate: null});
     case 'ReactionSetEvent':
@@ -26,9 +28,15 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'EstimationStartedEvent':
       return {...lobby, status: 'ESTIMATING', timer: event.timer};
     case 'EstimationCompletedEvent':
-      return {...lobby, status: 'ESTIMATION_COMPLETED', previousEstimationId: event.estimationId};
+      return {...lobby, status: 'ESTIMATION_COMPLETED', revealAt: null, previousEstimationId: event.estimationId};
+    case 'RevealScheduledEvent':
+      return {...lobby, revealAt: event.revealAt};
+    case 'RevealCancelledEvent':
+      return {...lobby, revealAt: null};
     case 'DeckSetEvent':
       return withConfiguration(lobby, {deck: event.deck});
+    case 'TabletopSetEvent':
+      return withConfiguration(lobby, {tabletop: event.tabletop});
     case 'AutoRevealEnabledEvent':
       return withConfiguration(lobby, {autoReveal: true});
     case 'AutoRevealDisabledEvent':
@@ -41,6 +49,10 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
       return withConfiguration(lobby, {reactionsEnabled: true});
     case 'ReactionsDisabledEvent':
       return withConfiguration(lobby, {reactionsEnabled: false});
+    case 'TrickThrowsEnabledEvent':
+      return withConfiguration(lobby, {trickThrows: true});
+    case 'TrickThrowsDisabledEvent':
+      return withConfiguration(lobby, {trickThrows: false});
     default:
       return lobby;
   }

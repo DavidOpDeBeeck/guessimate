@@ -5,7 +5,9 @@ import {catchError, EMPTY, filter, forkJoin, Observable, retry, Subject, Subscri
 import {environment} from '../../../../environments/environment';
 import {Retry} from '../../../websocket/services/retry';
 import {WebSocketConnection} from '../../../websocket/services/websocket-connection';
+import {CardBackService} from '../../card-backs/services/card-back.service';
 import {DebugService} from '../../debug/services/debug.service';
+import {TabletopService} from '../../tabletops/services/tabletop.service';
 import {
   Emoji,
   Estimation,
@@ -14,6 +16,7 @@ import {
   SessionWebSocketCommands,
   SessionWebSocketEvents,
   TimerDuration,
+  Trick,
   UserRole
 } from '../models/session.model';
 import {applyEvent, withUser} from './lobby-events';
@@ -26,9 +29,14 @@ export class SessionStore {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly debugService = inject(DebugService);
+  private readonly cardBackService = inject(CardBackService);
+  private readonly tabletopService = inject(TabletopService);
 
   readonly lobby = signal<LobbyInfo | null>(null);
   readonly estimations = signal<Estimation[]>([]);
+
+  private readonly chosenCardBack = signal(localStorage.getItem('cardBack'));
+  readonly cardBack = computed(() => this.lobby()?.users.find(user => user.self)?.cardBack ?? this.cardBackService.find(this.chosenCardBack())?.id ?? null);
 
   private readonly phase = signal<Phase>('loading');
   readonly ready = computed(() => this.phase() !== 'loading');
@@ -102,8 +110,8 @@ export class SessionStore {
     this.send({type: 'CompleteEstimationCommand'});
   }
 
-  setEstimate(estimate: string): void {
-    this.send({type: 'SetEstimateCommand', estimate});
+  setEstimate(estimate: string, trick: Trick): void {
+    this.send({type: 'SetEstimateCommand', estimate, trick});
   }
 
   clearEstimate(): void {
@@ -123,8 +131,18 @@ export class SessionStore {
     this.send({type: 'SetUsernameCommand', username});
   }
 
+  setCardBack(cardBack: string): void {
+    localStorage.setItem('cardBack', cardBack);
+    this.chosenCardBack.set(cardBack);
+    if (this.joined()) this.send({type: 'SetCardBackCommand', cardBack});
+  }
+
   setDeck(name: string): void {
     this.send({type: 'SetDeckCommand', name});
+  }
+
+  setTabletop(tabletop: string): void {
+    this.send({type: 'SetTabletopCommand', tabletop});
   }
 
   setAutoReveal(enabled: boolean): void {
@@ -143,6 +161,10 @@ export class SessionStore {
     this.send({type: 'SetReactionsEnabledCommand', enabled});
   }
 
+  setTrickThrows(enabled: boolean): void {
+    this.send({type: 'SetTrickThrowsCommand', enabled});
+  }
+
   private send(command: SessionWebSocketCommands): void {
     if (this.connection.send(command)) this.debugService.logSent(this.sessionId, command);
   }
@@ -151,7 +173,9 @@ export class SessionStore {
     this.loading?.unsubscribe();
     this.loading = forkJoin([
       this.http.get<Session>(`/api/sessions/${encodeURIComponent(this.sessionId)}`),
-      this.fetchHistory()
+      this.fetchHistory(),
+      this.cardBackService.load(),
+      this.tabletopService.load()
     ]).pipe(timeout(10_000)).subscribe({
       next: ([, estimations]) => {
         this.retry.stop();
@@ -183,8 +207,9 @@ export class SessionStore {
 
   private connect(): void {
     const username = this.lobby()?.users.find(user => user.self)?.username || this.chosen.username;
-    const query = username ? `?${new URLSearchParams({username})}` : '';
-    this.connection.open(`${environment.webSocketBaseUrl}/ws/lobby/${encodeURIComponent(this.sessionId)}${query}`);
+    const cardBack = this.chosenCardBack();
+    const query = new URLSearchParams({...(username && {username}), ...(cardBack && {cardBack})});
+    this.connection.open(`${environment.webSocketBaseUrl}/ws/lobby/${encodeURIComponent(this.sessionId)}?${query}`);
   }
 
   private receive(event: SessionWebSocketEvents): void {

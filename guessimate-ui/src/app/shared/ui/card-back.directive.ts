@@ -1,4 +1,4 @@
-import {Directive} from '@angular/core';
+import {computed, Directive, input} from '@angular/core';
 
 const DRAWING =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140" preserveAspectRatio="none">' +
@@ -6,26 +6,30 @@ const DRAWING =
   '<path fill="#ff5a3c" d="M0 0h100v140H0z"/><path fill="url(#p)" d="M5 5h90v130H5z"/>' +
   '<rect x="4.5" y="4.5" width="91" height="131" rx="10" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6"/></svg>';
 
-const IMAGE = `url("data:image/svg+xml,${encodeURIComponent(DRAWING)}")`;
+const CORAL = `url("data:image/svg+xml,${encodeURIComponent(DRAWING)}")`;
 
-export const CARD_BACK_STYLE: Partial<CSSStyleDeclaration> = {
-  backgroundImage: IMAGE,
+export const cardBackDrawing = (id: string) => `/api/card-backs/${encodeURIComponent(id)}.svg`;
+
+export const cardBackLook = (id: string | null) => ({
+  backgroundImage: id ? `url("${cardBackDrawing(id)}"), ${CORAL}` : CORAL,
   backgroundSize: '100% 100%',
   borderRadius: '14% / 10%',
   overflow: 'hidden',
   boxShadow: '0 3px 8px -2px rgba(40,20,10,.38)',
-};
+});
 
 @Directive({
   selector: '[appCardBack]',
   host: {
-    '[style.background-image]': 'look.backgroundImage',
-    '[style.background-size]': 'look.backgroundSize',
-    '[style.border-radius]': 'look.borderRadius',
-    '[style.overflow]': 'look.overflow',
-    '[style.box-shadow]': 'look.boxShadow',
+    '[style.background-image]': 'look().backgroundImage',
+    '[style.background-size]': 'look().backgroundSize',
+    '[style.border-radius]': 'look().borderRadius',
+    '[style.overflow]': 'look().overflow',
+    '[style.box-shadow]': 'look().boxShadow',
   },
 })
 export class CardBackDirective {
-  protected readonly look = CARD_BACK_STYLE;
+  readonly appCardBack = input<string | null>('');
+
+  protected readonly look = computed(() => cardBackLook(this.appCardBack()));
 }

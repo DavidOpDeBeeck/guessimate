@@ -9,6 +9,7 @@ import app.dodb.guessimate.lobby.usecase.stubs.UserConnectivityCheckerStub;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
@@ -23,7 +24,7 @@ class CheckLobbyActivityCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void disconnectsInactiveUsers() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         smd.send(new CheckLobbyActivityCommand(SESSION_ID_VALUE));
@@ -37,7 +38,7 @@ class CheckLobbyActivityCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void keepsActiveUsers_andSendsKeepAlive() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
         userConnectivityPort.setConnected(new UserId(USER_ID_VALUE), true);
 

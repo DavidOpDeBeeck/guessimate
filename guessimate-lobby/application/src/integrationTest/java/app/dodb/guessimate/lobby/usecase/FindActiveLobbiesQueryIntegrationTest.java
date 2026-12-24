@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
@@ -41,7 +42,7 @@ class FindActiveLobbiesQueryIntegrationTest {
             .timerExpiresAt(null)
             .status(LobbyStatus.ESTIMATING)
             .users(List.of(
-                new UserData(USER_ID_VALUE, USERNAME_VALUE)
+                new UserData(USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
             ))
             .build();
         entityManager.persist(new LobbyView(SESSION_ID_VALUE, lobbyData));

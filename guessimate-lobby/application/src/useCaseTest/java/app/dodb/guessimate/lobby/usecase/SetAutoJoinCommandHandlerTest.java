@@ -6,6 +6,7 @@ import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import org.junit.jupiter.api.Test;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
@@ -18,7 +19,7 @@ class SetAutoJoinCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void setsAutoJoin() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetAutoJoinCommand(ESTIMATOR));
@@ -30,7 +31,7 @@ class SetAutoJoinCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void whenSameAutoJoin() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new AutoJoinUpdatedEvent(SESSION_ID_VALUE, ESTIMATOR)
         );
 
@@ -42,7 +43,7 @@ class SetAutoJoinCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void toNull() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new AutoJoinUpdatedEvent(SESSION_ID_VALUE, ESTIMATOR)
         );
 

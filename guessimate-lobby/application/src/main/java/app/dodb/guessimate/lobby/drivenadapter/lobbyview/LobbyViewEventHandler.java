@@ -3,6 +3,7 @@ package app.dodb.guessimate.lobby.drivenadapter.lobbyview;
 import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.CardBackSetEvent;
 import app.dodb.guessimate.lobby.api.event.DeckSetEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
@@ -14,8 +15,13 @@ import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
+import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
+import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
+import app.dodb.guessimate.lobby.api.event.TrickThrowsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
@@ -47,12 +53,15 @@ public class LobbyViewEventHandler {
             event.sessionId(),
             new LobbyData.Builder()
                 .deck(queryGateway.send(new FindDefaultDeckQuery()))
+                .tabletop(null)
                 .autoReveal(true)
                 .autoJoinRole(null)
                 .timerDuration(TimerDuration.DISABLED)
                 .reactionsEnabled(true)
+                .trickThrows(true)
                 .previousEstimationId(null)
                 .timerExpiresAt(null)
+                .revealAt(null)
                 .status(LobbyStatus.ESTIMATING)
                 .users(new ArrayList<>())
                 .build()
@@ -61,6 +70,11 @@ public class LobbyViewEventHandler {
 
     @EventHandler
     public void on(DeckSetEvent event) {
+        updateView(event.sessionId(), view -> view.apply(event));
+    }
+
+    @EventHandler
+    public void on(TabletopSetEvent event) {
         updateView(event.sessionId(), view -> view.apply(event));
     }
 
@@ -95,6 +109,26 @@ public class LobbyViewEventHandler {
     }
 
     @EventHandler
+    public void on(TrickThrowsEnabledEvent event) {
+        updateView(event.sessionId(), view -> view.apply(event));
+    }
+
+    @EventHandler
+    public void on(TrickThrowsDisabledEvent event) {
+        updateView(event.sessionId(), view -> view.apply(event));
+    }
+
+    @EventHandler
+    public void on(RevealScheduledEvent event) {
+        updateView(event.sessionId(), view -> view.apply(event));
+    }
+
+    @EventHandler
+    public void on(RevealCancelledEvent event) {
+        updateView(event.sessionId(), view -> view.apply(event));
+    }
+
+    @EventHandler
     public void on(EstimationStartedEvent event) {
         updateView(event.sessionId(), view -> view.apply(event));
     }
@@ -121,6 +155,11 @@ public class LobbyViewEventHandler {
 
     @EventHandler
     public void on(UsernameSetEvent event) {
+        updateView(event.sessionId(), view -> view.apply(event));
+    }
+
+    @EventHandler
+    public void on(CardBackSetEvent event) {
         updateView(event.sessionId(), view -> view.apply(event));
     }
 

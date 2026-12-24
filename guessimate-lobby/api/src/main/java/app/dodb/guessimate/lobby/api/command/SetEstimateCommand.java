@@ -1,4 +1,6 @@
 package app.dodb.guessimate.lobby.api.command;
 
-public record SetEstimateCommand(String estimate) implements WebSocketCommand {
+import app.dodb.guessimate.lobby.api.event.Trick;
+
+public record SetEstimateCommand(String estimate, Trick trick) implements WebSocketCommand {
 }

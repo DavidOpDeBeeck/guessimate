@@ -25,7 +25,7 @@ public class LobbyWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
         var context = contextManager.addSession(session);
-        commandGateway.send(new ConnectUserToLobbyCommand(context.sessionId(), context.userId(), context.userName()));
+        commandGateway.send(new ConnectUserToLobbyCommand(context.sessionId(), context.userId(), context.userName(), context.cardBack()));
     }
 
     @Override

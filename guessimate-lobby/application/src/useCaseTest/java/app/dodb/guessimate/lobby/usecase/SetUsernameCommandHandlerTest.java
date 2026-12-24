@@ -7,6 +7,7 @@ import app.dodb.guessimate.lobby.api.event.UsernameSetEvent;
 import org.junit.jupiter.api.Test;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
@@ -18,7 +19,7 @@ class SetUsernameCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void setsUsername() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetUsernameCommand(ANOTHER_USERNAME_VALUE));
@@ -30,7 +31,7 @@ class SetUsernameCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void whenSameUsername() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetUsernameCommand(USERNAME_VALUE));
@@ -41,7 +42,7 @@ class SetUsernameCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void whenTooLong_keepsFirstCharacters() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetUsernameCommand("abcdefghijklmnopqrs"));
@@ -53,7 +54,7 @@ class SetUsernameCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void whenBlank() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetUsernameCommand("  "));

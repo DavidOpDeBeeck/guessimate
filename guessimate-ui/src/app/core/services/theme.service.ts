@@ -9,6 +9,7 @@ export class ThemeService {
 
   private readonly STORAGE_KEY = 'theme';
   readonly theme = signal<ThemePreference>('dark');
+  readonly dark = signal(true);
 
   constructor() {
     const stored = localStorage.getItem(this.STORAGE_KEY) as ThemePreference | null;
@@ -26,15 +27,9 @@ export class ThemeService {
   }
 
   private applyTheme() {
-    const html = document.documentElement;
     const preference = this.theme();
-
-    if (preference === 'system') {
-      const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      html.classList.toggle('dark', isDark);
-    } else {
-      html.classList.toggle('dark', preference === 'dark');
-    }
+    this.dark.set(preference === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : preference === 'dark');
+    document.documentElement.classList.toggle('dark', this.dark());
   }
 
   private listenToSystemChanges() {

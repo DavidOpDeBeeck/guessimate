@@ -7,5 +7,6 @@ public record LobbyInfo(String sessionId,
                         String previousEstimationId,
                         LobbyStatus status,
                         List<UserInfo> users,
-                        RoundTimer timer) {
+                        RoundTimer timer,
+                        String revealAt) {
 }

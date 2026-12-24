@@ -1,8 +1,9 @@
 import {afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, output, signal, untracked} from '@angular/core';
-import {CardBackDirective} from '../../../shared/ui/card-back.directive';
+import {CardBackDirective, cardBackLook} from '../../../shared/ui/card-back.directive';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
+import {Trick} from '../../session/models/session.model';
 import {fitSeats, SEAT, Size} from '../fit';
-import {airFrames, glide, touchdown} from '../motion/flight';
+import {airFrames, flightOf, RUSH, touchdown} from '../motion/flight';
 import {land} from '../motion/landing';
 import {trail} from '../motion/trail';
 import {Player, TableStore} from '../table.store';
@@ -47,7 +48,7 @@ const LOOK = 900;
                  [style.transform]="'rotate(' + tilt(player) + 'deg)'">
               @if (player.card) {
                 <div [class]="player.self ? 'card' : 'card deal'" data-card [style.transition-delay]="flipDelay(player) + 'ms'">
-                  <div class="face" appCardBack></div>
+                  <div class="face" [appCardBack]="player.cardBack"></div>
                   @if (faceUp) {
                     <div class="face front grid place-items-center border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.42)] font-semibold dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900">
                       <span class="absolute top-[6%] left-[9%] text-[max(9px,calc(var(--card)*.15))] leading-none text-stone-400">{{ player.card }}</span>
@@ -58,16 +59,16 @@ const LOOK = 900;
               } @else if (!table.revealed() && !player.self) {
                 <app-thinking/>
               } @else {
-                <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (player.self ? 'border-coral/60 bg-coral/5' : 'border-stone-300 dark:border-stone-700')">
+                <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (player.self ? 'border-on-table-turn/60 bg-coral/5' : 'border-on-table-line')">
                   @if (table.revealed()) {
-                    <span class="text-lg text-stone-300 dark:text-stone-600">–</span>
+                    <span class="text-lg text-on-table-faint">–</span>
                   } @else {
-                    <span class="text-center text-[max(10px,calc(var(--card)*.14))] leading-tight font-semibold text-coral">Your<br>turn</span>
+                    <span class="text-center text-[max(10px,calc(var(--card)*.14))] leading-tight font-semibold text-on-table-turn">Your<br>turn</span>
                   }
                 </div>
               }
             </div>
-            <span [class]="'h-5 w-full truncate text-center text-xs leading-5 @xl:text-sm @xl:leading-5 ' + (player.self ? 'font-semibold text-coral-text dark:text-coral-text-dark' : 'text-stone-600 dark:text-stone-300')" [title]="player.username">
+            <span [class]="'h-5 w-full truncate text-center text-xs leading-5 @xl:text-sm @xl:leading-5 ' + (player.self ? 'font-semibold text-on-table-coral' : 'text-on-table-name')" [title]="player.username">
               {{ player.self ? 'You' : player.username }}
             </span>
           </li>
@@ -85,6 +86,7 @@ export class FieldComponent {
 
   readonly phase = signal<Phase>('seats');
   private gathering = 0;
+  private readonly rushes = new Set<() => void>();
 
   protected readonly size = signal<Size>({width: 0, height: 0});
   protected readonly fit = computed(() => {
@@ -109,11 +111,15 @@ export class FieldComponent {
     effect(() => {
       const users = this.table.lobby().users;
       untracked(() => {
-        for (const {userId, self, role, estimate} of users) {
-          if (!self && role === 'ESTIMATOR' && estimate && before.has(userId) && before.get(userId) !== estimate) this.flyIn(userId);
+        for (const {userId, self, role, estimate, trick} of users) {
+          if (!self && role === 'ESTIMATOR' && estimate && before.has(userId) && before.get(userId) !== estimate) this.flyIn(userId, trick ?? 'GLIDE');
         }
         before = new Map(users.map(user => [user.userId, user.estimate]));
       });
+    });
+
+    effect(() => {
+      if (this.table.completed()) untracked(() => this.rushes.forEach(rush => rush()));
     });
 
     const seated = computed(() => this.table.players().map(player => player.userId).join());
@@ -193,25 +199,86 @@ export class FieldComponent {
     return places;
   }
 
-  private flyIn(userId: string) {
+  private flyIn(userId: string, thrown: Trick) {
     if (prefersReducedMotion() || document.hidden) return;
     const arrives = this.table.arriving();
     afterNextRender(() => {
       const seat = this.host.querySelector<HTMLElement>(`[data-seat="${userId}"] .seat`);
       const card = seat?.querySelector<HTMLElement>('[data-card]');
       const table = this.host.closest<HTMLElement>('app-table');
-      if (!seat || !card || !table) return arrives(0);
+      const felt = this.host.closest<HTMLElement>('[data-felt]');
+      if (!seat || !card || !table || !felt) return arrives(0);
       [card, seat].forEach(element => element.getAnimations().forEach(animation => animation.cancel()));
       const box = seat.getBoundingClientRect();
-      const around = table.getBoundingClientRect();
+      const around = felt.getBoundingClientRect();
       const at = {x: box.left + box.width / 2, y: box.top + box.height / 2};
-      const from = {x: around.left + around.width / 2 + (hash(userId) % 5 - 2) * 40, y: around.bottom + box.height / 2, rotation: 0, scale: 1.1};
-      const flight = glide(from, {...at, rotation: tiltOf(userId), scale: 1});
-      const endTrail = trail(seat, table.querySelector<HTMLElement>('[data-air]')!, flight.duration);
-      seat.animate(airFrames(flight, at), {duration: flight.duration}).finished.then(endTrail, endTrail);
-      land(seat, touchdown(flight), flight.duration, false);
-      arrives(flight.duration);
+      const from = {x: around.left + around.width / 2 + (hash(userId) % 5 - 2) * 40, y: table.getBoundingClientRect().bottom + box.height / 2, rotation: 0, scale: 1.1};
+      const side = from.x > at.x ? -1 : 1;
+      const {offsetWidth: width, offsetHeight: height} = seat;
+      const trick = this.table.completed() ? 'GLIDE' : thrown;
+      const flight = flightOf({
+        trick,
+        from,
+        to: {...at, rotation: tiltOf(userId), scale: 1},
+        width,
+        height,
+        side: trick === 'WARP' ? -side : side,
+        launch: {x: side * 0.6, y: -0.8},
+        walls: around,
+      });
+      const {duration, twin} = flight;
+      const endTrail = trail(seat, table.querySelector<HTMLElement>('[data-air]')!, duration, trick);
+      const inAir = seat.animate(airFrames(duration, flight.at, at), {duration});
+      const endTwin = twin && this.showTwin(seat, felt, this.table.players().find(player => player.userId === userId)?.cardBack ?? null);
+      const landing = land(seat, trick, touchdown(flight), duration, false);
+      arrives(duration);
+
+      const rush = () => {
+        const left = duration - Number(inAir.currentTime ?? 0);
+        if (left <= RUSH) return;
+        endTrail();
+        inAir.updatePlaybackRate(left / RUSH);
+        landing.forEach(animation => animation.currentTime = Number(animation.currentTime ?? 0) + left - RUSH);
+        arrives(RUSH);
+      };
+      this.rushes.add(rush);
+      if (this.table.completed()) rush();
+      const landed = () => {
+        endTrail();
+        endTwin?.();
+        this.rushes.delete(rush);
+      };
+      inAir.finished.then(landed, () => {
+        landed();
+        arrives(0);
+      });
     }, {injector: this.injector});
+  }
+
+  private showTwin(seat: HTMLElement, felt: HTMLElement, cardBack: string | null) {
+    const {offsetWidth: width, offsetHeight: height} = seat;
+    const twin = document.createElement('div');
+    Object.assign(twin.style, {...cardBackLook(cardBack), position: 'absolute', left: '0', top: '0', zIndex: '19', width: `${width}px`, height: `${height}px`, pointerEvents: 'none', willChange: 'transform'});
+    felt.appendChild(twin);
+    let frame = 0;
+    const follow = () => {
+      const around = felt.getBoundingClientRect();
+      const box = seat.getBoundingClientRect();
+      const x = box.left + box.width / 2 - around.left;
+      const y = box.top + box.height / 2 - around.top;
+      const {transform, filter} = getComputedStyle(seat);
+      const {a, b, c, d} = new DOMMatrix(transform);
+      const grown = box.width / (width * Math.abs(a) + height * Math.abs(c));
+      const beyond = x > around.width / 2 ? -around.width : around.width;
+      twin.style.transform = `translate(${x + beyond - width / 2}px, ${y - height / 2}px) scale(${grown}) matrix(${a}, ${b}, ${c}, ${d}, 0, 0)`;
+      twin.style.filter = filter;
+      frame = requestAnimationFrame(follow);
+    };
+    follow();
+    return () => {
+      cancelAnimationFrame(frame);
+      twin.remove();
+    };
   }
 
   protected flipDelay(player: Player) {

@@ -1,6 +1,7 @@
 import {Component, computed, DestroyRef, inject, linkedSignal} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {ThemePreference, ThemeService} from '../../../core/services/theme.service';
+import {CardBackPickerComponent} from '../../card-backs/components/card-back-picker.component';
 import {DebugService} from '../../debug/services/debug.service';
 import {SessionStore} from '../../session/services/session.store';
 import {ChoiceComponent, Option} from '../components/choice.component';
@@ -9,7 +10,7 @@ import {SwitchComponent} from '../components/switch.component';
 
 @Component({
   selector: 'app-preferences-page',
-  imports: [ChoiceComponent, RouterLink, SwitchComponent],
+  imports: [CardBackPickerComponent, ChoiceComponent, RouterLink, SwitchComponent],
   host: {class: 'flex flex-col gap-2 motion-safe:animate-page @xl:gap-2.5'},
   template: `
     <label [class]="row + ' flex-nowrap'">
@@ -18,6 +19,7 @@ import {SwitchComponent} from '../components/switch.component';
              [value]="name()" (input)="name.set(field.value)" (blur)="saveName(); field.value = name()" (keydown.enter)="field.blur()"
              class="h-10 w-48 min-w-0 rounded-xl bg-stone-100 px-3 font-semibold outline-none focus:ring-2 focus:ring-coral @xl:w-64 dark:bg-stone-800"/>
     </label>
+    <app-card-back-picker class="my-3" [current]="store.cardBack()" (changed)="store.setCardBack($event)"/>
     <app-choice label="Look" [options]="looks" [value]="themeService.theme()" (changed)="themeService.setTheme($event)"/>
     <div>
       <app-switch label="Debug log" [on]="debugService.debugMode()" (changed)="debugService.setDebugMode($event)"/>
@@ -35,7 +37,7 @@ import {SwitchComponent} from '../components/switch.component';
 })
 export class PreferencesPageComponent {
 
-  private readonly store = inject(SessionStore);
+  protected readonly store = inject(SessionStore);
   protected readonly themeService = inject(ThemeService);
   protected readonly debugService = inject(DebugService);
 

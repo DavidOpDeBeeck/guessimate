@@ -14,6 +14,7 @@ import static java.util.Optional.ofNullable;
 public record WebSocketContext(WebSocketSession webSocketSession, ObjectMapper objectMapper) {
 
     public static final String USERNAME = "username";
+    public static final String CARD_BACK = "cardBack";
     public static final String SESSION_ID = "sessionId";
 
     public String userId() {
@@ -26,6 +27,11 @@ public record WebSocketContext(WebSocketSession webSocketSession, ObjectMapper o
 
     public Optional<String> userName() {
         return ofNullable(webSocketSession.getAttributes().get(USERNAME))
+            .map(Object::toString);
+    }
+
+    public Optional<String> cardBack() {
+        return ofNullable(webSocketSession.getAttributes().get(CARD_BACK))
             .map(Object::toString);
     }
 

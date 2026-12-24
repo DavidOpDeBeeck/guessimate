@@ -7,6 +7,7 @@ import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import org.junit.jupiter.api.Test;
 
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
@@ -18,7 +19,7 @@ class SetAutoRevealCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void enabled() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetAutoRevealCommand(true));
@@ -30,7 +31,7 @@ class SetAutoRevealCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void enabledTwice() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new AutoRevealEnabledEvent(SESSION_ID_VALUE)
         );
 
@@ -42,7 +43,7 @@ class SetAutoRevealCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void disabled() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
         send(new SetAutoRevealCommand(false));
@@ -53,7 +54,7 @@ class SetAutoRevealCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void disabled_whenPreviouslyEnabled() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new AutoRevealEnabledEvent(SESSION_ID_VALUE)
         );
 
@@ -66,7 +67,7 @@ class SetAutoRevealCommandHandlerTest extends CommandHandlerTestBase {
     @Test
     void disabledTwice() {
         given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE),
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
             new AutoRevealDisabledEvent(SESSION_ID_VALUE)
         );
 

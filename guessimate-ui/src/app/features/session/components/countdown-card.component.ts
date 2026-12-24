@@ -25,7 +25,7 @@ const SLOW_DOWN = {share: 1.3, easing: 'cubic-bezier(.4,.52,.5,1)'};
             <span class="absolute right-4 bottom-2.5 rotate-180 text-xl font-semibold text-stone-400">{{ side.number }}</span>
           </span>
         } @else {
-          <span class="absolute inset-0" appCardBack></span>
+          <span class="absolute inset-0" [appCardBack]="cardBack()"></span>
         }
       </span>
     }
@@ -34,6 +34,7 @@ const SLOW_DOWN = {share: 1.3, easing: 'cubic-bezier(.4,.52,.5,1)'};
 export class CountdownCardComponent {
   number = input.required<number>();
   turning = input.required<boolean>();
+  cardBack = input.required<string | null>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private animation: Animation | undefined;

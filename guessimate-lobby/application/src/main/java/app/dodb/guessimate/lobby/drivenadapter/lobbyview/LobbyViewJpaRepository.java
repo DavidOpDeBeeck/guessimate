@@ -16,6 +16,7 @@ import app.dodb.guessimate.lobby.port.LobbyQueryRepository;
 import app.dodb.guessimate.lobby.port.LobbyRepository;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,10 +43,12 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
                 view.getSessionId(),
                 new LobbyConfiguration(
                     view.getDeck(),
+                    view.getTabletop().orElse(null),
                     view.isAutoReveal(),
                     view.getAutoJoinRole().orElse(null),
                     view.getTimerDuration(),
-                    view.isReactionsEnabled()
+                    view.isReactionsEnabled(),
+                    view.isTrickThrows()
                 ),
                 view.getPreviousEstimationId().orElse(null),
                 view.getStatus(),
@@ -56,10 +59,12 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
                         user.getEstimate().orElse(null),
                         user.getReaction().orElse(null),
                         user.getRole().orElse(null),
+                        user.getCardBack().orElse(null),
                         user.getUserId().equals(query.userId())
                     ))
                     .toList(),
-                view.getTimer()
+                view.getTimer(),
+                view.getRevealAt().map(Instant::toString).orElse(null)
             ));
     }
 
@@ -73,14 +78,18 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
         return new Lobby(new LobbyState(
             new SessionId(view.getSessionId()),
             view.getDeck(),
+            view.getTabletop().orElse(null),
             view.isAutoReveal(),
             view.getAutoJoinRole().orElse(null),
             view.getTimerDuration(),
             view.isReactionsEnabled(),
+            view.isTrickThrows(),
             view.getPreviousEstimationId()
                 .map(EstimationId::new)
                 .orElse(null),
             view.getTimer(),
+            view.getRevealAt()
+                .orElse(null),
             view.getStatus(),
             view.getUsers().stream()
                 .map(user -> new User(
@@ -88,7 +97,8 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
                     new Username(user.getUsername()),
                     user.getEstimate().orElse(null),
                     user.getReaction().orElse(null),
-                    user.getRole().orElse(null)
+                    user.getRole().orElse(null),
+                    user.getCardBack().orElse(null)
                 ))
                 .collect(toList())
         ));

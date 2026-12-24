@@ -12,10 +12,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class LobbyTest {
 
     @Test
-    void newLobby_hasAutoRevealAndReactionsEnabled() {
+    void newLobby_hasAutoRevealReactionsAndTrickThrowsEnabled() {
         var lobby = new Lobby(new SessionId(SESSION_ID_VALUE), aDeckTO());
 
         assertThat(lobby.snapshotFor(new UserId(USER_ID_VALUE)).configuration())
-            .isEqualTo(new LobbyConfiguration(aDeckTO(), true, null, DISABLED, true));
+            .isEqualTo(new LobbyConfiguration(aDeckTO(), null, true, null, DISABLED, true, true));
     }
 }

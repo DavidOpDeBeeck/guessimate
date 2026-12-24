@@ -1,5 +1,5 @@
 import {Component, inject, input} from '@angular/core';
-import {ReplayDirective} from '../components/replay.directive';
+import {ReplayDirective} from '../../../shared/ui/replay.directive';
 import {EMOJIS} from './drawings';
 import {EmoteComponent} from './emote.component';
 import {StickersStore} from './stickers.store';

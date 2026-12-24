@@ -1,7 +1,8 @@
 import {Component, computed, effect, inject} from '@angular/core';
 import {CardBackDirective} from '../../../shared/ui/card-back.directive';
+import {SessionStore} from '../../session/services/session.store';
 import {TableStore} from '../table.store';
-import {ReplayDirective} from './replay.directive';
+import {ReplayDirective} from '../../../shared/ui/replay.directive';
 
 const MOST = 8;
 const TILTS = [-6, 5, -2, 8, -7, 3, 6, -4];
@@ -44,7 +45,7 @@ const paceFrom = (time: number, seconds: number) => {
       <button type="button" (click)="press()" class="group flex cursor-pointer flex-col items-center gap-1 @4xl:gap-3">
         <span class="relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem]">
           @for (tilt of FRESH; track tilt; let i = $index) {
-            <span appCardBack class="card drop absolute inset-0" [style.animation-delay]="i * 90 + 'ms'"
+            <span [appCardBack]="cardBack()" class="card drop absolute inset-0" [style.animation-delay]="i * 90 + 'ms'"
                   [style]="'--y:' + -i * 3 + 'px;--r:' + tilt + 'deg;--fan:' + tilt * 4 + 'deg'"></span>
           }
           <span class="absolute inset-0 grid -translate-y-1 place-items-center @4xl:-translate-y-1.5">
@@ -65,22 +66,22 @@ const paceFrom = (time: number, seconds: number) => {
         @let seconds = table.secondsLeft();
         <span [class]="'relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem] ' + (allIn() && seconds === null ? 'ready' : '')">
           @if (!stack().length) {
-            <span class="absolute inset-0 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700"></span>
+            <span class="absolute inset-0 rounded-xl border-2 border-dashed border-on-table-line"></span>
           }
           @if (seconds !== null) {
             <span class="absolute inset-0 opacity-15">
-              @for (card of stack(); track $index) {
-                <span class="card faded absolute inset-0 rounded-[14%/10%] border-2 border-stone-300 bg-stone-500" [style]="card"></span>
+              @for (card of stack(); track card.id) {
+                <span class="card faded absolute inset-0 rounded-[14%/10%] border-2 border-stone-300 bg-stone-500" [style]="card.place"></span>
               }
             </span>
           }
           <span [appReplay]="clock()" [class]="'pointer-events-none absolute -inset-x-20 -top-5 -bottom-8 ' + (clock() ? 'left' : '')" [style]="clock()" [style.--top.px]="16 - rise()" [style.--bottom.px]="stack().length ? 29 : 32">
             <span class="absolute inset-x-20 top-5 bottom-8">
-              @for (card of stack(); track $index) {
-                <span appCardBack class="card drop absolute inset-0" [style]="card"></span>
+              @for (card of stack(); track card.id) {
+                <span [appCardBack]="card.back" class="card drop absolute inset-0" [style]="card.place"></span>
               } @empty {
                 @if (seconds !== null) {
-                  <span class="absolute inset-0 rounded-xl bg-stone-300 dark:bg-stone-600"></span>
+                  <span class="absolute inset-0 rounded-xl bg-on-table-faint"></span>
                 }
               }
             </span>
@@ -94,17 +95,17 @@ const paceFrom = (time: number, seconds: number) => {
             </span>
           }
           @if (table.canReveal()) {
-            @let left = table.votesRemaining();
+            @let left = revealing() ? 0 : table.votesRemaining();
             <span [appReplay]="left" [style.top.px]="-rise() - 13"
                   [class]="'tag absolute -right-3 z-10 rounded-md px-1.5 py-0.5 font-bricolage text-[11px] font-semibold whitespace-nowrap tabular-nums shadow-[0_2px_6px_-2px_rgba(0,0,0,.3)] @4xl:-right-7 ' +
                            (left ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-sunny text-stone-900')">{{ left ? left + ' left' : 'All in' }}</span>
           }
         </span>
-        <span [class]="'font-bricolage text-sm font-semibold whitespace-nowrap transition ' + (table.canReveal() ? '' : 'text-stone-400 dark:text-stone-600')">
-          {{ table.canReveal() ? 'Tap to reveal' : 'Cards land here' }}
+        <span [class]="'font-bricolage text-sm font-semibold whitespace-nowrap transition ' + (table.canReveal() ? '' : 'text-on-table-off')">
+          {{ revealing() ? 'Revealing' : table.canReveal() ? 'Tap to reveal' : 'Cards land here' }}
         </span>
         @if (table.lobby().configuration.autoReveal) {
-          <span [class.invisible]="!table.canReveal()" class="-mt-1 text-xs whitespace-nowrap text-stone-500 @4xl:-mt-2.5 dark:text-stone-400">or when everyone’s in</span>
+          <span [class.invisible]="!table.canReveal() || revealing()" class="-mt-1 text-xs whitespace-nowrap text-on-table-soft @4xl:-mt-2.5">or when everyone’s in</span>
         }
       </button>
     }
@@ -113,25 +114,35 @@ const paceFrom = (time: number, seconds: number) => {
 export class DeckComponent {
   protected readonly table = inject(TableStore);
 
+  protected readonly cardBack = inject(SessionStore).cardBack;
+
   protected readonly HURRY = HURRY;
   protected readonly FRESH = [-4, 2, -1];
   protected readonly allIn = computed(() => this.table.canReveal() && !this.table.votesRemaining());
 
+  protected readonly revealing = computed(() => this.table.revealsAt() !== null);
+
   private readonly size = computed(() => Math.min(MOST, this.table.votes()));
   private readonly step = computed(() => Math.min(3, 12 / Math.max(1, this.size() - 1)));
   protected readonly rise = computed(() => Math.max(0, this.size() - 1) * this.step());
-  protected readonly stack = computed(() => Array.from({length: this.size()}, (_, i) =>
-    `--x:${SHIFTS[i]}px;--y:${-i * this.step()}px;--r:${TILTS[i]}deg;--fan:${(i - (this.size() - 1) / 2) * 11}deg`));
+  protected readonly stack = computed(() => this.table.thrown().slice(-MOST).map(({userId, cardBack}, i) => ({
+    id: userId,
+    back: cardBack,
+    place: `--x:${SHIFTS[i]}px;--y:${-i * this.step()}px;--r:${TILTS[i]}deg;--fan:${(i - (this.size() - 1) / 2) * 11}deg`
+  })));
 
   protected readonly clock = computed(() => {
     const at = this.table.expiresAt();
-    if (at === null) return '';
+    const revealsAt = this.table.revealsAt();
+    if (at === null && revealsAt === null) return '';
     const seconds = this.table.timerSeconds();
     const total = seconds * 1000;
-    const left = Math.min(total, Math.max(0, at - Date.now()));
+    const left = at === null ? total : Math.min(total, Math.max(0, at - Date.now()));
+    const time = total ? 1 - left / total : 0;
+    const from = total ? gone(time, seconds) : 0;
+    if (revealsAt !== null) return `--from:${from};--ms:${Math.max(0, revealsAt - Date.now())}ms;--pace:linear`;
     if (!left) return '--from:1;--ms:0ms;--pace:linear';
-    const time = 1 - left / total;
-    return `--from:${gone(time, seconds)};--ms:${left}ms;--pace:${paceFrom(time, seconds)}`;
+    return `--from:${from};--ms:${left}ms;--pace:${paceFrom(time, seconds)}`;
   });
 
   private changed = 0;
