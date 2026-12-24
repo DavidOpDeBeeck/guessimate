@@ -104,7 +104,7 @@ guessimate/
 - `session` - the page of a session: joining, the connection, and the frame around the table
 - `table` - the card table: seats, voting, the reveal and its result
 - `settings` - session settings and your profile
-- `card-backs`, `tabletops` - the backs and the tables to choose from; the drawings come from the server
+- `card-backs`, `tabletops` - the backs and the tables to choose from; the drawings come from the server. What moves on a table is in `tabletops/animations`
 - `history` - past estimations
 - `debug` - log of what was sent and received, when switched on in the profile
 - `metrics` - a few numbers about the whole app
@@ -497,6 +497,23 @@ class SetTopicCommandHandlerTest extends CommandHandlerTestBase {
 2. Update SessionStore to handle new event
 3. Add UI component/controls
 4. Wire up WebSocket command sending
+
+### Adding a Tabletop
+
+A table is a folder in `guessimate-lobby/application/src/main/resources/tabletops`, and its id in the list in `ClasspathTabletopRepository`.
+
+| File | What it is |
+|---|---|
+| `tabletop.json` | its name, `placematText` (`light` or null) and the names of its `animations` |
+| `surface-light.svg`, `surface-dark.svg` | the table itself; only a dark one means everyone sees that |
+| `placemat-light.svg`, `placemat-dark.svg` | what a card goes on; the path with the id `outline` is its edge |
+| `overlay-light.svg`, `overlay-dark.svg` | optional: scenery at the left and right edge, over anything that moves |
+
+Every table but Plain has a surface, a placemat, at least one `ambient` animation (now and then) and one for `consensus` (everyone picked the same card). `cardLanded` (your own card landed on your seat) and the overlay are optional.
+
+An overlay stays within 136 pixels of the left and right edge, and 108 of the top. It only shows on a wide screen, when the cards leave that much free on both sides. Put things at a fixed distance from the top or the bottom, not at a share of the height.
+
+The animations are in `tabletops/animations` in the UI, one file per kind, and get their name in `library.ts` there. Tables can share them.
 
 ### Feature Implementation Checklist
 

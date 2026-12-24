@@ -3,6 +3,7 @@ import {cardBackLook} from '../../../shared/ui/card-back.directive';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {Trick} from '../../session/models/session.model';
 import {SessionStore} from '../../session/services/session.store';
+import {TabletopAnimations} from '../../tabletops/services/tabletop-animations';
 import {Air, airShadow, airTransform, bend, clamp, flightOf, isTurnedOver, Point, Pose, RUSH, touchdown} from '../motion/flight';
 import {DRAG, Gesture, isFree, LONG_PRESS, Sample, trickOf, velocityOf} from '../motion/gesture';
 import {land} from '../motion/landing';
@@ -90,6 +91,7 @@ export class HandComponent {
 
   protected readonly table = inject(TableStore);
   private readonly session = inject(SessionStore);
+  private readonly tabletopAnimations = inject(TabletopAnimations);
   private readonly app = inject(ApplicationRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -402,6 +404,7 @@ export class HandComponent {
       this.remove(element);
       if (twin) this.remove(twin);
       land(seat, trick, touchdown(flight), course.since + course.duration - now, true);
+      this.tabletopAnimations.cardLanded(seat);
     };
     this.nextFrame(step);
   }

@@ -1,15 +1,20 @@
 package app.dodb.guessimate.lobby.drivenadapter.tabletop;
 
+import app.dodb.guessimate.lobby.api.tabletop.AnimationsTO;
+import app.dodb.guessimate.lobby.api.tabletop.DrawingTO;
+import app.dodb.guessimate.lobby.api.tabletop.PlacematTO;
 import app.dodb.guessimate.lobby.api.tabletop.TabletopTO;
 import app.dodb.guessimate.lobby.port.TabletopRepository;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.Optional.ofNullable;
@@ -17,47 +22,76 @@ import static java.util.Optional.ofNullable;
 @Component
 public class ClasspathTabletopRepository implements TabletopRepository {
 
-    private static final List<TabletopTO> TABLETOPS = List.of(
-        new TabletopTO("plain", "Plain", false),
-        new TabletopTO("linen", "Linen", false),
-        new TabletopTO("marble", "Marble", false),
-        new TabletopTO("zen-garden", "Zen garden", false),
-        new TabletopTO("oak", "Oak", false),
-        new TabletopTO("pond", "Pond", false),
-        new TabletopTO("night-sky", "Night sky", true),
-        new TabletopTO("felt", "Felt", true)
-    );
+    private static final List<String> IDS = List.of("plain", "linen", "oak", "pond", "felt");
+    private static final Pattern OUTLINE = Pattern.compile("<path id=\"outline\" d=\"([^\"]+)\"");
 
-    private final Map<String, String> lightDrawings = new HashMap<>();
-    private final Map<String, String> darkDrawings = new HashMap<>();
+    private final List<TabletopTO> tabletops;
+    private final Map<String, Map<String, String>> drawings = new HashMap<>();
 
-    public ClasspathTabletopRepository() throws IOException {
-        for (var tabletop : TABLETOPS) {
-            darkDrawings.put(tabletop.id(), read(tabletop.id() + "-dark"));
-            if (!tabletop.alwaysDark()) {
-                lightDrawings.put(tabletop.id(), read(tabletop.id() + "-light"));
-            }
-        }
+    public ClasspathTabletopRepository() {
+        this.tabletops = IDS.stream().map(this::load).toList();
     }
 
     @Override
     public List<TabletopTO> findAll() {
-        return TABLETOPS;
+        return tabletops;
     }
 
     @Override
     public Optional<TabletopTO> findById(String id) {
-        return TABLETOPS.stream()
+        return tabletops.stream()
             .filter(tabletop -> tabletop.id().equals(id))
             .findFirst();
     }
 
     @Override
-    public Optional<String> findDrawing(String id, boolean dark) {
-        return ofNullable((dark ? darkDrawings : lightDrawings).get(id));
+    public Optional<String> findDrawing(String id, String drawing) {
+        return ofNullable(drawings.get(id))
+            .map(drawingsOfTabletop -> drawingsOfTabletop.get(drawing));
     }
 
-    private static String read(String name) throws IOException {
-        return new ClassPathResource("tabletops/" + name + ".svg").getContentAsString(UTF_8);
+    private TabletopTO load(String id) {
+        var description = JsonMapper.shared().readValue(read(id, "tabletop.json").orElseThrow(), Description.class);
+        var surface = loadDrawing(id, "surface").orElseThrow(() -> new IllegalStateException("No surface for " + id));
+        var placemat = loadDrawing(id, "placemat")
+            .map(drawing -> new PlacematTO(drawing.light(), drawing.dark(), outlineOf(id), description.placematText()));
+        var overlay = loadDrawing(id, "overlay");
+        return new TabletopTO(id, description.name(), surface, placemat.orElse(null), overlay.orElse(null), description.animations());
+    }
+
+    private Optional<DrawingTO> loadDrawing(String id, String name) {
+        var light = loadAddress(id, name + "-light");
+        return loadAddress(id, name + "-dark")
+            .map(dark -> new DrawingTO(light.orElse(null), dark));
+    }
+
+    private Optional<String> loadAddress(String id, String drawing) {
+        return read(id, drawing + ".svg").map(svg -> {
+            drawings.computeIfAbsent(id, _ -> new HashMap<>()).put(drawing, svg);
+            return "/tabletops/%s/%s.svg?v=%08x".formatted(id, drawing, svg.hashCode());
+        });
+    }
+
+    private String outlineOf(String id) {
+        var outline = OUTLINE.matcher(drawings.get(id).get("placemat-dark"));
+        if (!outline.find()) {
+            throw new IllegalStateException("No outline in the placemat of " + id);
+        }
+        return outline.group(1);
+    }
+
+    private static Optional<String> read(String id, String file) {
+        var resource = new ClassPathResource("tabletops/" + id + "/" + file);
+        if (!resource.exists()) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(resource.getContentAsString(UTF_8));
+        } catch (IOException e) {
+            throw new IllegalStateException("Can't read " + resource.getPath(), e);
+        }
+    }
+
+    private record Description(String name, String placematText, AnimationsTO animations) {
     }
 }

@@ -16,10 +16,10 @@ const LEAN = [-9, 6, -2];
     @media (prefers-reduced-motion: reduce) { .played { animation: none; transition: none; } }
   `,
   template: `
-    <a routerLink="history" title="History" class="flex cursor-pointer flex-col items-center gap-1 @4xl:gap-3">
+    <a routerLink="history" data-opens="history" title="History" class="flex cursor-pointer flex-col items-center gap-1 @4xl:gap-3">
       <span class="relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem]">
         @for (round of rounds(); track round.id; let i = $index) {
-          <span [style.--lean]="LEAN[i] + 'deg'" [style.--shift]="LEAN[i]"
+          <span data-played [style.--lean]="LEAN[i] + 'deg'" [style.--shift]="LEAN[i]"
                 [class]="'played absolute inset-0 grid place-items-center rounded-lg border border-stone-200 bg-white font-bricolage font-semibold text-stone-900 shadow-[0_3px_8px_-5px_rgba(0,0,0,.5)] @4xl:rounded-xl dark:border-stone-300 dark:bg-paper-dark ' +
                          (round.label.length > 2 ? 'text-sm @4xl:text-2xl' : 'text-xl @4xl:text-4xl')">{{ round.label }}</span>
         } @empty {

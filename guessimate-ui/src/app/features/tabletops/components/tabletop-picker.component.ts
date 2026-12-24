@@ -6,10 +6,11 @@ import {TabletopService} from '../services/tabletop.service';
 @Component({
   selector: 'app-tabletop-picker',
   imports: [CardBackDirective, ChosenComponent],
-  host: {role: 'group', 'aria-label': 'Table', class: 'grid grid-cols-4 gap-x-2.5 gap-y-3 @xl:gap-x-3'},
+  host: {role: 'group', 'aria-label': 'Table', class: 'grid grid-cols-5 gap-x-2.5 gap-y-3 @xl:gap-x-3'},
   template: `
     @for (tabletop of tabletops(); track tabletop.id) {
       @let chosen = tabletop.id === shown();
+      @let look = service.lookOf(tabletop);
       <button type="button" (click)="changed.emit(tabletop.id)" [attr.aria-pressed]="chosen"
               class="group relative flex cursor-pointer flex-col items-center gap-2 transition duration-200 active:scale-[.98]">
         @if (chosen) {
@@ -17,10 +18,10 @@ import {TabletopService} from '../services/tabletop.service';
         }
         <span class="relative block aspect-square w-full overflow-hidden rounded-xl shadow-[0_0_0_1px_rgba(120,113,108,.25)] outline-offset-[3px] group-hover:outline-2 group-hover:outline-stone-300 group-aria-pressed:outline-[3px] group-aria-pressed:outline-coral @xl:aspect-8/5 @xl:rounded-2xl dark:group-hover:outline-stone-600 dark:group-aria-pressed:outline-coral">
           <svg viewBox="0 0 400 250" preserveAspectRatio="xMinYMid slice" aria-hidden="true" class="absolute inset-0 size-full">
-            <image [attr.href]="service.lookOf(tabletop).drawing" y="-370" width="1000" height="700" preserveAspectRatio="none"/>
+            <image [attr.href]="look.surface" y="-370" width="1000" height="700" preserveAspectRatio="none"/>
           </svg>
           <span appCardBack class="absolute top-1/2 left-1/2 aspect-[1/1.4] w-[17%] -translate-x-[95%] -translate-y-1/2 -rotate-6"></span>
-          <span [class]="'absolute top-1/2 left-1/2 aspect-[1/1.4] w-[17%] translate-x-[10%] -translate-y-1/2 rotate-5 rounded-[14%/10%] shadow-[0_3px_8px_-3px_rgba(0,0,0,.45)] ' + (service.lookOf(tabletop).dark ? 'bg-paper-dark' : 'bg-white')"></span>
+          <span [class]="'absolute top-1/2 left-1/2 aspect-[1/1.4] w-[17%] translate-x-[10%] -translate-y-1/2 rotate-5 rounded-[14%/10%] shadow-[0_3px_8px_-3px_rgba(0,0,0,.45)] ' + (look.dark ? 'bg-paper-dark' : 'bg-white')"></span>
         </span>
         <span class="text-xs font-semibold @xl:text-sm">{{ tabletop.name }}</span>
       </button>

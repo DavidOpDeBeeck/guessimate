@@ -1,6 +1,7 @@
-import {Component, computed, inject} from '@angular/core';
+import {Component, computed, inject, input} from '@angular/core';
 import {LogoComponent} from '../../shared/ui/logo.component';
 import {TabletopComponent} from '../tabletops/components/tabletop.component';
+import {TabletopAnimations} from '../tabletops/services/tabletop-animations';
 import {TabletopStore} from '../tabletops/services/tabletop.store';
 import {CornerComponent} from './components/corner.component';
 import {DockComponent} from './components/dock.component';
@@ -15,14 +16,15 @@ import {TableStore} from './table.store';
 @Component({
   selector: 'app-table',
   imports: [CornerComponent, DockComponent, FieldComponent, LogoComponent, StickerSheetComponent, TabletopComponent, WatchersComponent],
-  providers: [TableStore, StickersStore, StickerDrag, TabletopStore],
+  providers: [TableStore, StickersStore, StickerDrag, TabletopStore, TabletopAnimations],
   host: {
     class: 'relative isolate flex min-h-0 flex-1 flex-col text-stone-900 dark:text-stone-100',
+    '[class.aside]': 'aside()',
     '[class.dark]': 'tabletop.look()?.dark',
     '[attr.data-ink]': 'tabletop.look()?.ink',
   },
   template: `
-    <app-tabletop/>
+    <app-tabletop [taken]="field.taken()"/>
     <main class="min-h-0 flex-1 overflow-y-auto">
       <div data-felt class="relative flex h-full min-h-[29rem] flex-col overflow-clip px-[max(0px,calc(50%-50rem))]">
         <header class="relative z-20 grid min-h-21 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start items-start gap-x-2.5 px-4 pt-3 pb-1.5 @4xl:min-h-27 @4xl:gap-x-8 @4xl:px-6 @4xl:pt-4">
@@ -46,12 +48,21 @@ import {TableStore} from './table.store';
     <div #air data-air class="pointer-events-none fixed inset-0 z-50 overflow-clip" aria-hidden="true"></div>
   `,
   styles: `
+    app-corner { transition: opacity .1s .15s ease-out; }
+    :host(.aside) app-corner { opacity: 0; transition: opacity .07s ease-out; }
+    header > :not(app-corner), app-field, app-dock { transition: opacity .2s ease-out; }
+    :host(.aside) :is(header > :not(app-corner), app-field, app-dock) { opacity: 0; transition: opacity .15s ease-out; }
     .fade { animation: fade .45s ease-out both; }
     @keyframes fade { from { opacity: 0; transform: translateY(6px); } }
-    @media (prefers-reduced-motion: reduce) { .fade { animation: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .fade { animation: none; }
+      :host :is(header > *, app-field, app-dock) { transition: none; }
+    }
   `
 })
 export class TableComponent {
+  aside = input(false);
+
   protected readonly table = inject(TableStore);
   protected readonly stickers = inject(StickersStore);
   protected readonly tabletop = inject(TabletopStore);

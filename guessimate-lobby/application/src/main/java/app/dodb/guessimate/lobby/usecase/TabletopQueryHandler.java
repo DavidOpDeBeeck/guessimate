@@ -26,6 +26,6 @@ public class TabletopQueryHandler {
 
     @QueryHandler
     public Optional<String> handle(FindTabletopDrawingQuery query) {
-        return tabletopRepository.findDrawing(query.tabletop(), query.dark());
+        return tabletopRepository.findDrawing(query.tabletop(), query.drawing());
     }
 }

@@ -15,25 +15,30 @@ export class TabletopStore {
   private readonly wanted = computed(() => {
     const tabletop = this.tabletops.find(this.session.lobby()?.configuration.tabletop ?? null);
     return tabletop && this.tabletops.lookOf(tabletop);
-  }, {equal: (a, b) => a?.drawing === b?.drawing});
+  }, {equal: (a, b) => a?.surface === b?.surface});
   private count = 0;
 
   constructor() {
     effect(onCleanup => {
       const look = this.wanted();
-      if (!look || look.drawing === untracked(this.look)?.drawing) return;
-      const image = new Image();
+      if (!look || look.surface === untracked(this.look)?.surface) return;
       let replaced = false;
       onCleanup(() => replaced = true);
       const lay = () => {
         if (!replaced) this.layers.update(layers => [...layers, {id: this.count++, look}]);
       };
-      image.src = look.drawing;
-      image.decode().then(lay, lay);
+      Promise.allSettled([look.surface, look.placemat?.drawing, look.overlay].map(drawn)).then(lay);
     });
   }
 
   covered(top: Layer) {
     this.layers.update(layers => layers.slice(layers.indexOf(top)));
   }
+}
+
+async function drawn(drawing: string | null | undefined) {
+  if (!drawing) return;
+  const image = new Image();
+  image.src = drawing;
+  await image.decode();
 }

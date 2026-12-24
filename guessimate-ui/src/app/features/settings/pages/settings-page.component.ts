@@ -11,7 +11,7 @@ import {DeckService} from '../services/deck.service';
 @Component({
   selector: 'app-settings-page',
   imports: [ChoiceComponent, DeckPickerComponent, SwitchComponent, TabletopPickerComponent],
-  host: {class: 'flex flex-col gap-2 motion-safe:animate-page @xl:gap-2.5'},
+  host: {class: 'flex flex-col gap-2 @xl:gap-2.5'},
   template: `
     @if (configuration(); as configuration) {
       <h3 [class]="heading">Deck</h3>

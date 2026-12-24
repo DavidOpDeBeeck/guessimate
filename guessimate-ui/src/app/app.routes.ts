@@ -5,9 +5,7 @@ import {SessionPageComponent} from './features/session/pages/session-page.compon
 import {SettingsPageComponent} from './features/settings/pages/settings-page.component';
 import {PreferencesPageComponent} from './features/settings/pages/preferences-page.component';
 import {HistoryPageComponent} from './features/history/pages/history-page.component';
-import {DebugLogPageComponent} from './features/debug/pages/debug-log-page.component';
 import {DebugService} from './features/debug/services/debug.service';
-import {MetricsPageComponent} from './features/metrics/pages/metrics-page.component';
 import {ScreenComponent, ScreenData} from './layout/screen/screen.component';
 
 const screen = (data: ScreenData) => data;
@@ -22,7 +20,7 @@ export const routes: Routes = [
   },
   {
     path: 'metrics',
-    component: MetricsPageComponent
+    loadComponent: () => import('./features/metrics/pages/metrics-page.component').then(page => page.MetricsPageComponent)
   },
   {
     path: ':id',
@@ -50,7 +48,7 @@ export const routes: Routes = [
           },
           {
             path: 'debug',
-            component: DebugLogPageComponent,
+            loadComponent: () => import('./features/debug/pages/debug-log-page.component').then(page => page.DebugLogPageComponent),
             data: screen({title: 'Debug log'}),
             canActivate: [debugModeOn]
           }

@@ -27,7 +27,7 @@ export class TableStore {
   readonly trickThrows = computed(() => this.lobby().configuration.trickThrows);
 
   readonly completed = computed(() => this.lobby().status === 'ESTIMATION_COMPLETED');
-  private readonly moving = signal(0);
+  readonly moving = signal(0);
   readonly revealed = computed(() => this.completed() && !this.moving());
 
   private readonly round = linkedSignal<LobbyInfo, RevealedRound | null>({

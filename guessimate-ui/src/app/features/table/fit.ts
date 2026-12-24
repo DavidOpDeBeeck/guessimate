@@ -2,7 +2,10 @@ export type Size = { width: number; height: number };
 
 export const CARD_RATIO = 1.4;
 
-export const SEAT = {gapX: 14, gapY: 14, pad: 10, name: 32, min: 40};
+export const SEAT = {gapY: 8, pad: 10, name: 25, min: 40};
+export type Spacing = { gapX: number; above: number; beside: number };
+export const BARE: Spacing = {gapX: 10, above: 0.08, beside: 0.08};
+export const WITH_PLACEMATS: Spacing = {gapX: 4, above: 0.13, beside: 0.26};
 export const PILE = {small: 0.7, step: 0.14, min: 40};
 
 const ROOMY = {gapX: 36, gapY: 20, label: 70, top: 18, narrowest: 84};
@@ -12,13 +15,13 @@ export const pileRoom = (field: Size) => (isCompact(field) ? COMPACT : ROOMY);
 
 const largest = (field: Size, share: number, low: number, high: number) => Math.round(Math.min(high, Math.max(low, field.height * share)));
 
-export function fitSeats(count: number, field: Size): { card: number; columns: number } {
+export function fitSeats(count: number, field: Size, {gapX, above, beside}: Spacing): { card: number; columns: number } {
   let best = {card: 0, columns: Math.max(1, count), open: 0};
   for (let columns = Math.max(1, count); columns >= 1; columns--) {
     const rows = Math.ceil(count / columns);
     if (rows > 1 && columns > 2 && count % columns === 1) continue;
-    const wide = (field.width - (columns - 1) * SEAT.gapX) / columns - SEAT.pad;
-    const high = ((field.height - (rows - 1) * SEAT.gapY) / rows - SEAT.name) / CARD_RATIO;
+    const wide = (field.width - columns * SEAT.pad - (columns - 1) * gapX) / (columns + (columns - 1) * beside);
+    const high = ((field.height - (rows - 1) * SEAT.gapY) / rows - SEAT.name) / (CARD_RATIO + 2 * above);
     const card = Math.floor(Math.min(largest(field, 0.35, 120, 210), wide, high));
     const open = rows * columns - count;
     if (card > best.card || (card === best.card && open < best.open)) best = {card, columns, open};
@@ -41,6 +44,13 @@ export function fitPiles(piles: PileShape[], field: Size): number {
     if (pilesHeight(piles, card, field) <= field.height) return card;
   }
   return PILE.min;
+}
+
+export function pilesWidth(counts: number[], field: Size): number {
+  const shapes = counts.map(cards => ({cards, big: cards === counts[0]}));
+  const card = fitPiles(shapes, field);
+  const row = shapes.reduce((width, pile) => width + pileSize(pile, card, field).column, 0) + (counts.length - 1) * pileRoom(field).gapX;
+  return Math.min(row, field.width);
 }
 
 function pilesHeight(piles: PileShape[], card: number, field: Size) {

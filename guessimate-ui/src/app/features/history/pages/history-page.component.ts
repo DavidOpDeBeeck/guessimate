@@ -14,13 +14,13 @@ const stickerTilt = (i: number) => STICKER_TILTS[i % STICKER_TILTS.length]!;
 @Component({
   selector: 'app-history-page',
   imports: [CardBackDirective, InsightsComponent],
-  host: {class: 'my-auto block motion-safe:animate-page'},
+  host: {class: 'my-auto block'},
   template: `
     @if (rounds().length) {
       <ol class="flex flex-col">
         @for (round of rounds(); track round.id; let i = $index) {
           <li class="flex items-start gap-4 border-b border-dashed border-stone-300 py-5 first:pt-1 last:border-0 last:pb-10 @xl:gap-6 dark:border-stone-700">
-            <div [class]="'grid h-[4.2rem] w-12 shrink-0 place-items-center rounded-xl bg-white font-bricolage font-semibold shadow-[0_4px_10px_-6px_rgba(0,0,0,.45)] @xl:h-[5.6rem] @xl:w-16 dark:bg-paper-dark dark:text-stone-900 ' +
+            <div data-result [class]="'grid h-[4.2rem] w-12 shrink-0 place-items-center rounded-xl bg-white font-bricolage font-semibold shadow-[0_4px_10px_-6px_rgba(0,0,0,.45)] @xl:h-[5.6rem] @xl:w-16 dark:bg-paper-dark dark:text-stone-900 ' +
                    (round.label.length > 3 ? 'text-base @xl:text-lg ' : 'text-2xl @xl:text-3xl ') + (round.top ? 'border-2 border-coral' : 'border border-stone-200 dark:border-stone-300')"
                  [style.rotate.deg]="cardTilt(i)">{{ round.label }}</div>
             <div class="min-w-0 flex-1">

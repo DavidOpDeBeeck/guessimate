@@ -1,5 +1,6 @@
-import {Component, inject} from '@angular/core';
-import {RouterOutlet} from '@angular/router';
+import {ApplicationRef, Component, inject} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {NavigationEnd, Router, RouterOutlet} from '@angular/router';
 import {ThemeService} from './core/services/theme.service';
 
 @Component({
@@ -13,5 +14,12 @@ import {ThemeService} from './core/services/theme.service';
 })
 export class App {
   private readonly themeService = inject(ThemeService);
+
+  constructor() {
+    const app = inject(ApplicationRef);
+    inject(Router).events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (event instanceof NavigationEnd) app.tick();
+    });
+  }
 }
 

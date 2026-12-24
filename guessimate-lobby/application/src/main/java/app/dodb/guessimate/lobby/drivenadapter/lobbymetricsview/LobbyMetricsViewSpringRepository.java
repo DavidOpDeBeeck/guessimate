@@ -1,25 +1,33 @@
 package app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview;
 
-import app.dodb.guessimate.lobby.api.LobbyMetricsTO;
-import app.dodb.guessimate.lobby.api.query.FindLobbyMetricsQuery;
-import app.dodb.guessimate.lobby.port.LobbyMetricsQueryRepository;
+import app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview.LobbyMetricsViewJpaRepository.Totals;
+import app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview.LobbyMetricsViewJpaRepository.WeekCount;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 
-public interface LobbyMetricsViewSpringRepository extends JpaRepository<LobbyMetricsView, String>, LobbyMetricsQueryRepository {
+public interface LobbyMetricsViewSpringRepository extends JpaRepository<LobbyMetricsView, String> {
 
-    @Override
     @Query("""
-        SELECT new app.dodb.guessimate.lobby.api.LobbyMetricsTO(
+        SELECT new app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview.LobbyMetricsViewJpaRepository$Totals(
             COUNT(CASE WHEN m.connectedUserCount > 0 THEN 1 END),
             COALESCE(SUM(m.connectedUserCount), 0L),
-            COALESCE(SUM(m.estimationsCompleted), 0L)
+            COALESCE(SUM(m.estimationsCompleted), 0L),
+            COUNT(CASE WHEN m.connectedUserCount > 0 AND (m.status IS NULL OR m.status = 'ESTIMATING') THEN 1 END)
         ) FROM LobbyMetricsView m
         """)
-    LobbyMetricsTO find(FindLobbyMetricsQuery query);
+    Totals findTotals();
+
+    @Query(value = """
+        SELECT CAST(FLOOR(GREATEST(:now - EXTRACT(EPOCH FROM created_at), 0) / 604800) AS INT) AS "weeksAgo", COUNT(*) AS "lobbies"
+        FROM lobby_metrics_view
+        WHERE estimations_completed > 0 AND EXTRACT(EPOCH FROM created_at) > :now - :weeks * 604800
+        GROUP BY 1
+        """, nativeQuery = true)
+    List<WeekCount> countNewLobbiesByWeeksAgo(@Param("now") double now, @Param("weeks") int weeks);
 
     @Query("SELECT COUNT(m) FROM LobbyMetricsView m WHERE m.connectedUserCount > 0")
     long countActiveLobbies();

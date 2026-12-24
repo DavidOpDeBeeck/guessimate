@@ -12,7 +12,7 @@ import {SwitchComponent} from '../components/switch.component';
 @Component({
   selector: 'app-preferences-page',
   imports: [CardBackPickerComponent, ChoiceComponent, RouterLink, SwitchComponent],
-  host: {class: 'flex flex-col gap-2 motion-safe:animate-page @xl:gap-2.5'},
+  host: {class: 'flex flex-col gap-2 @xl:gap-2.5'},
   template: `
     <label [class]="row + ' flex-nowrap'">
       <span [class]="rowName">Name</span>

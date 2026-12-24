@@ -32,13 +32,13 @@ public class TabletopController {
         return ResponseEntity.ok(queryGateway.send(new FindAllTabletopsQuery()));
     }
 
-    @GetMapping("/tabletops/{id}/{look:light|dark}.svg")
-    public ResponseEntity<String> findDrawing(@PathVariable String id, @PathVariable String look) {
-        return queryGateway.send(new FindTabletopDrawingQuery(id, look.equals("dark")))
-            .map(drawing -> ResponseEntity.ok()
+    @GetMapping("/tabletops/{id}/{drawing}.svg")
+    public ResponseEntity<String> findDrawing(@PathVariable String id, @PathVariable String drawing) {
+        return queryGateway.send(new FindTabletopDrawingQuery(id, drawing))
+            .map(svg -> ResponseEntity.ok()
                 .contentType(SVG)
                 .cacheControl(maxAge(1, DAYS))
-                .body(drawing))
+                .body(svg))
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

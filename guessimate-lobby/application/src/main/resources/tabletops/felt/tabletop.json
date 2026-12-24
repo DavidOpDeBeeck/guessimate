@@ -1,0 +1,7 @@
+{
+  "name": "Felt",
+  "animations": {
+    "ambient": ["lone-ball", "balls-collide"],
+    "consensus": "billiards"
+  }
+}

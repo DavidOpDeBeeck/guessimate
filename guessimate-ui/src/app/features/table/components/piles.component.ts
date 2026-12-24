@@ -1,8 +1,9 @@
-import {Component, computed, ElementRef, inject, input} from '@angular/core';
+import {afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, untracked} from '@angular/core';
 import {topInsights} from '../../../shared/estimation/insights';
 import {InsightsComponent} from '../../../shared/estimation/insights.component';
 import {fanTurn, fitPiles, PILE, pileRoom, pileSize, Size} from '../fit';
 import {namesOf} from '../headline';
+import {TabletopAnimations} from '../../tabletops/services/tabletop-animations';
 import {CardStickersComponent} from '../stickers/card-stickers.component';
 import {StickerDrag} from '../stickers/drag';
 import {PlacedStickers} from '../stickers/placed-stickers';
@@ -114,6 +115,15 @@ export class PilesComponent {
       insights: i ? 0 : this.insights().length,
     }));
   }));
+
+  constructor() {
+    const animations = inject(TabletopAnimations);
+    const injector = inject(Injector);
+    inject(DestroyRef).onDestroy(() => animations.apart());
+    effect(() => {
+      if (this.celebrate() && this.table.sawReveal()) untracked(() => afterNextRender(() => animations.consensus(), {injector}));
+    });
+  }
 
   protected isMine(pile: Pile) {
     return pile.cards.some(card => card.player?.self);

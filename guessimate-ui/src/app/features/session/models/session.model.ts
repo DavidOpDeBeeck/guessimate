@@ -14,11 +14,18 @@ export type CardBack = {
   name: string;
 }
 
+export type Drawing = { light: string | null; dark: string };
+
 export type Tabletop = {
   id: string;
   name: string;
-  alwaysDark: boolean;
+  surface: Drawing;
+  placemat: (Drawing & { outline: string; text: 'light' | null }) | null;
+  overlay: Drawing | null;
+  animations: TabletopAnimationNames;
 }
+
+export type TabletopAnimationNames = { ambient: string[]; cardLanded: string | null; consensus: string | null };
 
 export type TimerDuration = 'DISABLED' | 'FIVE_SECONDS' | 'TEN_SECONDS' | 'THIRTY_SECONDS';
 

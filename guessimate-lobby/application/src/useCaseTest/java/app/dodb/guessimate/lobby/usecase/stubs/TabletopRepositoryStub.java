@@ -1,5 +1,7 @@
 package app.dodb.guessimate.lobby.usecase.stubs;
 
+import app.dodb.guessimate.lobby.api.tabletop.AnimationsTO;
+import app.dodb.guessimate.lobby.api.tabletop.DrawingTO;
 import app.dodb.guessimate.lobby.api.tabletop.TabletopTO;
 import app.dodb.guessimate.lobby.port.TabletopRepository;
 import app.dodb.smd.spring.test.scope.annotation.SMDTestScope;
@@ -15,9 +17,11 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.TABLETOP_VALUE
 @SMDTestScope
 public class TabletopRepositoryStub implements TabletopRepository {
 
+    private static final DrawingTO SURFACE = new DrawingTO("light", "dark");
+    private static final AnimationsTO NOTHING_MOVES = new AnimationsTO(List.of(), null, null);
     private static final List<TabletopTO> TABLETOPS = List.of(
-        new TabletopTO(TABLETOP_VALUE, "Plain", false),
-        new TabletopTO(ANOTHER_TABLETOP_VALUE, "Oak", false)
+        new TabletopTO(TABLETOP_VALUE, "Plain", SURFACE, null, null, NOTHING_MOVES),
+        new TabletopTO(ANOTHER_TABLETOP_VALUE, "Oak", SURFACE, null, null, NOTHING_MOVES)
     );
 
     @Override
@@ -33,7 +37,7 @@ public class TabletopRepositoryStub implements TabletopRepository {
     }
 
     @Override
-    public Optional<String> findDrawing(String id, boolean dark) {
+    public Optional<String> findDrawing(String id, String drawing) {
         return findById(id).map(TabletopTO::name);
     }
 }

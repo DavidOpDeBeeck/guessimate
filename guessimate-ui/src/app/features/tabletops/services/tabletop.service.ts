@@ -2,10 +2,14 @@ import {inject, Injectable, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {catchError, Observable, of, tap, timeout} from 'rxjs';
 import {ThemeService} from '../../../core/services/theme.service';
-import {Tabletop} from '../../session/models/session.model';
+import {Drawing, Tabletop, TabletopAnimationNames} from '../../session/models/session.model';
 
 export type TabletopLook = {
-  drawing: string;
+  id: string;
+  surface: string;
+  placemat: { drawing: string; outline: string; lightText: boolean } | null;
+  overlay: string | null;
+  animations: TabletopAnimationNames;
   dark: boolean;
   ink: 'day' | 'deep' | null;
 };
@@ -32,12 +36,17 @@ export class TabletopService {
     return this.tabletops().find(tabletop => tabletop.id === id) ?? this.tabletops()[0];
   }
 
-  lookOf({id, alwaysDark}: Tabletop): TabletopLook {
-    const dark = alwaysDark || this.theme.dark();
+  lookOf({id, surface, placemat, overlay, animations}: Tabletop): TabletopLook {
+    const dark = !surface.light || this.theme.dark();
+    const address = (drawing: Drawing) => `/api${(!dark && drawing.light) || drawing.dark}`;
     return {
-      drawing: `/api/tabletops/${encodeURIComponent(id)}/${dark ? 'dark' : 'light'}.svg`,
+      id,
+      surface: address(surface),
+      placemat: placemat && {drawing: address(placemat), outline: placemat.outline, lightText: placemat.text === 'light'},
+      overlay: overlay && address(overlay),
+      animations,
       dark,
-      ink: id === this.tabletops()[0]?.id ? null : alwaysDark ? 'deep' : dark ? null : 'day',
+      ink: id === this.tabletops()[0]?.id ? null : !surface.light ? 'deep' : dark ? null : 'day',
     };
   }
 }

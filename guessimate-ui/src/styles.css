@@ -109,13 +109,26 @@
 }
 
 html, body {
-  @apply w-full h-full bg-table font-inter text-stone-900 dark:bg-table-dark dark:text-stone-100
+  @apply w-full h-full font-inter
+}
+
+html {
+  @apply bg-table text-stone-900;
+}
+
+.dark {
+  @apply bg-table-dark text-stone-100;
 }
 
 @layer base {
   :focus-visible {
     @apply rounded-lg outline-3 outline-offset-3 outline-stone-900 dark:outline-white;
   }
+}
+
+[data-copy], [data-copy] * {
+  animation: none !important;
+  transition: none !important;
 }
 
 html {

@@ -1,4 +1,5 @@
-import {afterNextRender, Component, ElementRef, viewChild} from '@angular/core';
+import {afterRenderEffect, Component, computed, ElementRef, inject, viewChild} from '@angular/core';
+import {TabletopStore} from '../../tabletops/services/tabletop.store';
 
 @Component({
   selector: 'app-thinking',
@@ -10,16 +11,24 @@ import {afterNextRender, Component, ElementRef, viewChild} from '@angular/core';
     @media (prefers-reduced-motion: reduce) { .runner { animation: none; } }
   `,
   template: `
-    <svg fill="none" aria-hidden="true" class="absolute inset-0 size-full overflow-visible">
-      <rect stroke-width="2" class="stroke-on-table-track"/>
-      <rect #runner stroke-width="2.5" stroke-linecap="round" pathLength="1" class="runner stroke-on-table-runner"/>
-    </svg>
+    @if (placemat(); as placemat) {
+      <svg fill="none" aria-hidden="true" viewBox="0 0 100 140" class="absolute inset-0 size-full overflow-visible">
+        <path #runner [attr.d]="placemat.outline" stroke-width="1.8" stroke-linecap="round" pathLength="1" class="runner stroke-on-table-runner"/>
+      </svg>
+    } @else {
+      <svg fill="none" aria-hidden="true" class="absolute inset-0 size-full overflow-visible">
+        <rect stroke-width="2" class="stroke-on-table-track"/>
+        <rect #runner stroke-width="2.5" stroke-linecap="round" pathLength="1" class="runner stroke-on-table-runner"/>
+      </svg>
+    }
   `
 })
 export class ThinkingComponent {
-  private readonly runner = viewChild.required<ElementRef<SVGRectElement>>('runner');
+  private readonly tabletop = inject(TabletopStore);
+  protected readonly placemat = computed(() => this.tabletop.look()?.placemat);
+  private readonly runner = viewChild.required<ElementRef<SVGElement>>('runner');
 
   constructor() {
-    afterNextRender(() => this.runner().nativeElement.getAnimations().forEach(run => run.startTime = 0));
+    afterRenderEffect(() => this.runner().nativeElement.getAnimations().forEach(run => run.startTime = 0));
   }
 }

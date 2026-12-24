@@ -1,0 +1,8 @@
+{
+  "name": "Linen",
+  "animations": {
+    "ambient": ["ladybird"],
+    "cardLanded": "cloth-ripple",
+    "consensus": "ladybirds"
+  }
+}
