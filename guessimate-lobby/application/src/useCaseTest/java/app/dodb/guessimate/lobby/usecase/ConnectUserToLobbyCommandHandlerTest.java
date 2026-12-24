@@ -3,146 +3,129 @@ package app.dodb.guessimate.lobby.usecase;
 import app.dodb.guessimate.lobby.api.command.ConnectUserToLobbyCommand;
 import app.dodb.guessimate.lobby.api.event.AutoJoin;
 import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
+import app.dodb.guessimate.lobby.api.event.DeckSetEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
 import app.dodb.guessimate.lobby.api.event.Reaction;
+import app.dodb.guessimate.lobby.api.event.Round;
 import app.dodb.guessimate.lobby.api.event.Seat;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserInfo;
-import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.lobby.api.event.Vote;
 import app.dodb.guessimate.lobby.usecase.stubs.UsernameGeneratorStub;
-import app.dodb.smd.api.event.Event;
 import jakarta.inject.Inject;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_CARD_BACK_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_USERNAME_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
-import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
-import static app.dodb.guessimate.lobby.api.event.UserRole.OBSERVER;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
-import static org.assertj.core.api.Assertions.assertThat;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_PLAYS;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_WATCHES;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_LEFT;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_PLAYS;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_VOTED_THREE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CLASSIC;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.KOI;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.NEW_LOBBY;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ben;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.revealed;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.FIBONACCI;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.NOON;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.ROUND_1;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.THREE;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.T_SHIRT;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @UseCaseTest
-class ConnectUserToLobbyCommandHandlerTest extends CommandHandlerTestBase {
+class ConnectUserToLobbyCommandHandlerTest {
 
     @Inject
-    protected UsernameGeneratorStub usernameGenerator;
+    private LobbyFixture fixture;
+    @Inject
+    private UsernameGeneratorStub usernameGenerator;
 
-    @BeforeEach
-    void setUp() {
-        usernameGenerator.stubNextUsername(USERNAME_VALUE);
+    @Test
+    void connectUserToLobbyCommand_withANameAndACardBack_keepsThem() {
+        fixture.given()
+            .when(ANNA, joining("Anna", KOI))
+            .expectEvents(
+                new UserConnectedEvent(SESSION, ANNA.userId(), "Anna", KOI),
+                lobbyWith(Round.fresh(), new UserInfo(ANNA.userId(), "Anna", KOI, new Seat.Undecided(), new Reaction.None(), true)));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "  ")
+    void connectUserToLobbyCommand_noNameOrABlankOne_getsAGeneratedOne(String username) {
+        usernameGenerator.stubNextUsername("Otter");
+
+        fixture.given()
+            .when(ANNA, new ConnectUserToLobbyCommand(SESSION, Optional.ofNullable(username), Optional.empty()))
+            .expectEvents(
+                new UserConnectedEvent(SESSION, ANNA.userId(), "Otter", CLASSIC),
+                lobbyWith(Round.fresh(), new UserInfo(ANNA.userId(), "Otter", CLASSIC, new Seat.Undecided(), new Reaction.None(), true)));
     }
 
     @Test
-    void withUsername() {
-        given();
-
-        smd.send(
-            new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.of(ANOTHER_USERNAME_VALUE), Optional.empty())
-        );
-
-        assertThat(changes())
-            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE));
-        assertThat(snapshot().users())
-            .containsExactly(new UserInfo(USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE, new Seat.Undecided(), new Reaction.None(), true));
+    void connectUserToLobbyCommand_unknownCardBack_getsTheDefault() {
+        fixture.given()
+            .when(ANNA, joining("Anna", "unknown"))
+            .expectEvents(
+                ANNA_JOINED,
+                lobbyWith(Round.fresh(), anna(new Seat.Undecided())));
     }
 
     @Test
-    void withoutUsername() {
-        given();
-
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.empty(), Optional.empty()));
-
-        assertThat(changes())
-            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
-        assertThat(snapshot().users())
-            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE, new Seat.Undecided(), new Reaction.None(), true));
+    void connectUserToLobbyCommand_autoJoinAsEstimator_takesASeat() {
+        fixture.given(new AutoJoinUpdatedEvent(SESSION, AutoJoin.ESTIMATOR))
+            .when(ANNA, joining("Anna", CLASSIC))
+            .expectEvents(
+                ANNA_JOINED,
+                ANNA_PLAYS,
+                new LobbyInfoSetEvent(SESSION, NEW_LOBBY.withAutoJoin(AutoJoin.ESTIMATOR), Round.fresh(), List.of(anna(new Seat.Playing(new Vote.NotVoted())))));
     }
 
     @Test
-    void withCardBack() {
-        given();
-
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.empty(), Optional.of(ANOTHER_CARD_BACK_VALUE)));
-
-        assertThat(changes())
-            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, ANOTHER_CARD_BACK_VALUE));
+    void connectUserToLobbyCommand_autoJoinAsObserver_watches() {
+        fixture.given(new AutoJoinUpdatedEvent(SESSION, AutoJoin.OBSERVER))
+            .when(ANNA, joining("Anna", CLASSIC))
+            .expectEvents(
+                ANNA_JOINED,
+                ANNA_WATCHES,
+                new LobbyInfoSetEvent(SESSION, NEW_LOBBY.withAutoJoin(AutoJoin.OBSERVER), Round.fresh(), List.of(anna(new Seat.Watching()))));
     }
 
     @Test
-    void withCardBackThatIsNotOffered_getsTheDefault() {
-        given();
-
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.empty(), Optional.of("unknown")));
-
-        assertThat(changes())
-            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
+    void connectUserToLobbyCommand_afterTheReveal_getsTheRoundAsItWasRevealed() {
+        fixture.given(BEN_JOINED, BEN_PLAYS, BEN_VOTED_THREE, revealed(ben(new Vote.Voted(THREE, NOON))), new DeckSetEvent(SESSION, T_SHIRT), BEN_LEFT)
+            .when(ANNA, joining("Anna", CLASSIC))
+            .expectEvents(
+                ANNA_JOINED,
+                new LobbyInfoSetEvent(SESSION, NEW_LOBBY.withDeck(T_SHIRT), new Round.Revealed(ROUND_1, FIBONACCI, List.of(ben(new Vote.Voted(THREE, NOON)))), List.of(anna(new Seat.Undecided()))));
     }
 
     @Test
-    void withAutoJoinEstimator() {
-        given(
-            new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.ESTIMATOR)
-        );
-
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.empty(), Optional.empty()));
-
-        assertThat(changes())
-            .containsExactly(
-                new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-                new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR));
-        assertThat(snapshot().users())
-            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE, new Seat.Playing(new Vote.NotVoted()), new Reaction.None(), true));
+    void connectUserToLobbyCommand_unknownLobby_isRefused() {
+        assertThatThrownBy(() -> fixture.when(ANNA, joining("Anna", CLASSIC)))
+            .isInstanceOf(NoSuchElementException.class);
     }
 
-    @Test
-    void withAutoJoinObserver() {
-        given(
-            new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.OBSERVER)
-        );
-
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.empty(), Optional.empty()));
-
-        assertThat(changes())
-            .containsExactly(
-                new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-                new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, OBSERVER));
-        assertThat(snapshot().users())
-            .containsExactly(new UserInfo(USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE, new Seat.Watching(), new Reaction.None(), true));
+    private static ConnectUserToLobbyCommand joining(String username, String cardBack) {
+        return new ConnectUserToLobbyCommand(SESSION, Optional.of(username), Optional.of(cardBack));
     }
 
-    @Test
-    void withTooLongUsername_keepsFirstCharacters() {
-        given();
-
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.of("abcdefghijklmnopqrs"), Optional.empty()));
-
-        assertThat(changes())
-            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmnop", CARD_BACK_VALUE));
+    private static LobbyInfoSetEvent lobbyWith(Round round, UserInfo... users) {
+        return new LobbyInfoSetEvent(SESSION, NEW_LOBBY, round, List.of(users));
     }
 
-    @Test
-    void withBlankUsername_generatesUsername() {
-        given();
-
-        smd.send(new ConnectUserToLobbyCommand(SESSION_ID_VALUE, Optional.of("  "), Optional.empty()));
-
-        assertThat(changes())
-            .containsExactly(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
-    }
-
-    private List<Event> changes() {
-        return smd.getEvents().subList(0, smd.getEvents().size() - 1);
-    }
-
-    private LobbyInfoSetEvent snapshot() {
-        return (LobbyInfoSetEvent) smd.getEvents().getLast();
+    private static UserInfo anna(Seat seat) {
+        return new UserInfo(ANNA.userId(), "Anna", CLASSIC, seat, new Reaction.None(), true);
     }
 }

@@ -37,7 +37,6 @@ import app.dodb.guessimate.session.api.query.FindDeckByNameQuery;
 import app.dodb.smd.api.command.CommandGateway;
 import app.dodb.smd.api.command.CommandHandler;
 import app.dodb.smd.api.event.EventPublisher;
-import app.dodb.smd.api.metadata.time.TimeProvider;
 import app.dodb.smd.api.query.QueryGateway;
 import org.springframework.stereotype.Component;
 
@@ -58,7 +57,6 @@ public class LobbyCommandHandler {
     private final UsernameGenerator usernameGenerator;
     private final CardBackRepository cardBackRepository;
     private final TabletopRepository tabletopRepository;
-    private final TimeProvider timeProvider;
     private final UserConnectivityChecker userConnectivityChecker;
 
     public LobbyCommandHandler(QueryGateway queryGateway,
@@ -68,7 +66,6 @@ public class LobbyCommandHandler {
                                UsernameGenerator usernameGenerator,
                                CardBackRepository cardBackRepository,
                                TabletopRepository tabletopRepository,
-                               TimeProvider timeProvider,
                                UserConnectivityChecker userConnectivityChecker) {
         this.queryGateway = queryGateway;
         this.commandGateway = commandGateway;
@@ -77,16 +74,16 @@ public class LobbyCommandHandler {
         this.usernameGenerator = usernameGenerator;
         this.cardBackRepository = cardBackRepository;
         this.tabletopRepository = tabletopRepository;
-        this.timeProvider = timeProvider;
         this.userConnectivityChecker = userConnectivityChecker;
     }
 
     @CommandHandler
-    public void handle(ConnectUserToLobbyCommand command, Actor.Person person) {
+    public void handle(ConnectUserToLobbyCommand command, Actor.Person person, Instant now) {
         var userId = new UserId(person.userId());
         var sessionId = new SessionId(command.sessionId());
         LobbyInfoSetEvent snapshot = doWithLobby(
             sessionId,
+            now,
             lobby -> lobby.connect(userId, determineUsername(command), determineCardBack(command)),
             lobby -> lobby.snapshotFor(userId)
         );
@@ -94,18 +91,17 @@ public class LobbyCommandHandler {
     }
 
     @CommandHandler
-    public void handle(DisconnectUserFromLobbyCommand command, Actor.Person person) {
+    public void handle(DisconnectUserFromLobbyCommand command, Actor.Person person, Instant now) {
         var userId = new UserId(person.userId());
         var sessionId = new SessionId(command.sessionId());
-        doWithLobby(sessionId, lobby -> lobby.disconnect(userId));
+        doWithLobby(sessionId, now, lobby -> lobby.disconnect(userId));
     }
 
     @CommandHandler
-    public void handle(UserActionCommand<?> command, Actor.Person person) {
+    public void handle(UserActionCommand<?> command, Actor.Person person, Instant now) {
         var userId = new UserId(person.userId());
         var sessionId = new SessionId(command.sessionId());
-        doWithLobby(sessionId, lobby -> {
-            Instant now = timeProvider.now();
+        doWithLobby(sessionId, now, lobby -> {
             switch (command.command()) {
                 case SetUserRoleCommand(var role) -> lobby.setUserRole(userId, role);
                 case SetUsernameCommand(var username) -> Username.limitedFrom(username).ifPresent(name -> lobby.setUserName(userId, name));
@@ -127,16 +123,16 @@ public class LobbyCommandHandler {
     }
 
     @CommandHandler
-    public void handle(TryCompleteEstimationCommand command) {
+    public void handle(TryCompleteEstimationCommand command, Instant now) {
         var sessionId = new SessionId(command.sessionId());
-        doWithLobby(sessionId, _ -> {
+        doWithLobby(sessionId, now, _ -> {
         });
     }
 
     @CommandHandler
-    public void handle(CheckLobbyActivityCommand command) {
+    public void handle(CheckLobbyActivityCommand command, Instant now) {
         var sessionId = new SessionId(command.sessionId());
-        doWithLobby(sessionId, lobby -> {
+        doWithLobby(sessionId, now, lobby -> {
             var connectedUserIds = lobby.userIds().stream()
                 .filter(userConnectivityChecker::isConnected)
                 .collect(toSet());
@@ -144,14 +140,14 @@ public class LobbyCommandHandler {
         });
     }
 
-    private void doWithLobby(SessionId sessionId, Consumer<Lobby> consumer) {
-        doWithLobby(sessionId, consumer, identity());
+    private void doWithLobby(SessionId sessionId, Instant now, Consumer<Lobby> consumer) {
+        doWithLobby(sessionId, now, consumer, identity());
     }
 
-    private <T> T doWithLobby(SessionId sessionId, Consumer<Lobby> consumer, Function<Lobby, T> resultProvider) {
+    private <T> T doWithLobby(SessionId sessionId, Instant now, Consumer<Lobby> consumer, Function<Lobby, T> resultProvider) {
         var lobby = lobbyRepository.findBySessionId(sessionId).orElseThrow();
         consumer.accept(lobby);
-        if (lobby.checkReveal(timeProvider.now())) {
+        if (lobby.checkReveal(now)) {
             completeEstimation(lobby);
         }
         T result = resultProvider.apply(lobby);

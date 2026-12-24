@@ -107,11 +107,7 @@ public class Session {
     }
 
     private void record(SessionEvent event) {
-        switch (event) {
-            case SessionCreatedEvent e -> state.apply(e);
-            case EstimationAddedEvent e -> state.apply(e);
-            case EstimationRemovedEvent e -> state.apply(e);
-        }
+        state.apply(event);
         events.add(event);
     }
 

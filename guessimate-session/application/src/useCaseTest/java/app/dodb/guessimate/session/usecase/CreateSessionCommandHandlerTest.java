@@ -3,30 +3,25 @@ package app.dodb.guessimate.session.usecase;
 import app.dodb.guessimate.session.api.command.CreateSessionCommand;
 import app.dodb.guessimate.session.api.event.SessionCreatedEvent;
 import app.dodb.guessimate.session.usecase.stubs.SlugGeneratorStub;
-import app.dodb.smd.test.SMDTestExtension;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.NOON;
 
 @UseCaseTest
 class CreateSessionCommandHandlerTest {
 
-    private static final String SLUG = "slug-for-testing";
-
     @Inject
-    private SMDTestExtension smd;
+    private SessionFixture fixture;
     @Inject
     private SlugGeneratorStub slugGenerator;
 
     @Test
-    void createSession() {
-        slugGenerator.stubSlug(SLUG);
+    void createSessionCommand_createsASessionNamedAfterTheSlug() {
+        slugGenerator.stubSlug("happy-tiger-mountain");
 
-        String sessionId = smd.send(new CreateSessionCommand());
-
-        assertThat(sessionId).isEqualTo(SLUG);
-        assertThat(smd.getEvents())
-            .containsExactly(new SessionCreatedEvent(SLUG));
+        fixture.when(NOON, new CreateSessionCommand())
+            .expectResult("happy-tiger-mountain")
+            .expectEvents(new SessionCreatedEvent("happy-tiger-mountain"));
     }
 }

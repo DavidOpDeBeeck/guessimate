@@ -1,107 +1,83 @@
 package app.dodb.guessimate.lobby.usecase;
 
 import app.dodb.guessimate.lobby.api.command.SetReactionCommand;
-import app.dodb.guessimate.lobby.api.command.UserActionCommand;
-import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
-import app.dodb.guessimate.lobby.api.event.EstimationCompletedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
-import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
-import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
-import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
+import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.Vote;
+import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.aPlayer;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_LIKED_IT;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_PLAYS;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_REVEALED_FIVE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_VOTED_FIVE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_WATCHES;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_PLAYS;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_VOTED_THREE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ben;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.revealed;
+import static app.dodb.guessimate.lobby.api.event.Emoji.FIRE;
 import static app.dodb.guessimate.lobby.api.event.Emoji.THUMBS_UP;
-import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
-import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_VALUE;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATION_ID_VALUE;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
-import static org.assertj.core.api.Assertions.assertThat;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.NOON;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.THREE;
 
 @UseCaseTest
-class SetReactionCommandHandlerTest extends CommandHandlerTestBase {
+class SetReactionCommandHandlerTest {
+
+    @Inject
+    private LobbyFixture fixture;
 
     @Test
-    void setsReaction() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new ReactionsEnabledEvent(SESSION_ID_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
-            new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(aPlayer(new Vote.Voted(ESTIMATE_VALUE, TIMESTAMP))))
-        );
-
-        send(new SetReactionCommand(THUMBS_UP));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new ReactionSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, THUMBS_UP));
+    void setReactionCommand_afterTheReveal_sticksIt() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, ANNA_REVEALED_FIVE)
+            .when(ANNA, new SetReactionCommand(THUMBS_UP))
+            .expectEvents(ANNA_LIKED_IT);
     }
 
     @Test
-    void whenReactionsDisabled() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP),
-            new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(aPlayer(new Vote.Voted(ESTIMATE_VALUE, TIMESTAMP))))
-        );
-
-        send(new SetReactionCommand(THUMBS_UP));
-
-        assertThat(smd.getEvents()).isEmpty();
+    void setReactionCommand_whileWatching_sticksItToo() {
+        fixture.given(ANNA_JOINED, ANNA_WATCHES, BEN_JOINED, BEN_PLAYS, BEN_VOTED_THREE, revealed(ben(new Vote.Voted(THREE, NOON))))
+            .when(ANNA, new SetReactionCommand(THUMBS_UP))
+            .expectEvents(ANNA_LIKED_IT);
     }
 
     @Test
-    void whenStatusIsEstimating() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new ReactionsEnabledEvent(SESSION_ID_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR)
-        );
-
-        send(new SetReactionCommand(THUMBS_UP));
-
-        assertThat(smd.getEvents()).isEmpty();
+    void setReactionCommand_another_replacesIt() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, ANNA_REVEALED_FIVE, ANNA_LIKED_IT)
+            .when(ANNA, new SetReactionCommand(FIRE))
+            .expectEvents(new ReactionSetEvent(SESSION, ANNA.userId(), FIRE));
     }
 
     @Test
-    void whenUserHasNoRole() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new ReactionsEnabledEvent(SESSION_ID_VALUE),
-            new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(aPlayer(new Vote.Voted(ESTIMATE_VALUE, TIMESTAMP))))
-        );
-
-        send(new SetReactionCommand(THUMBS_UP));
-
-        assertThat(smd.getEvents()).isEmpty();
+    void setReactionCommand_same_takesItAway() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, ANNA_REVEALED_FIVE, ANNA_LIKED_IT)
+            .when(ANNA, new SetReactionCommand(THUMBS_UP))
+            .expectEvents(new ReactionClearedEvent(SESSION, ANNA.userId()));
     }
 
     @Test
-    void togglesOff_whenSameReaction() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new ReactionsEnabledEvent(SESSION_ID_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimationCompletedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, List.of(aPlayer(new Vote.Voted(ESTIMATE_VALUE, TIMESTAMP)))),
-            new ReactionSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, THUMBS_UP)
-        );
-
-        send(new SetReactionCommand(THUMBS_UP));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new ReactionClearedEvent(SESSION_ID_VALUE, USER_ID_VALUE));
+    void setReactionCommand_whileTheyAreOff_isIgnored() {
+        fixture.given(new ReactionsDisabledEvent(SESSION), ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, ANNA_REVEALED_FIVE)
+            .when(ANNA, new SetReactionCommand(THUMBS_UP))
+            .expectNoEvents();
     }
 
-    private void send(SetReactionCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
+    @Test
+    void setReactionCommand_beforeTheReveal_isIgnored() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS)
+            .when(ANNA, new SetReactionCommand(THUMBS_UP))
+            .expectNoEvents();
+    }
+
+    @Test
+    void setReactionCommand_withoutASeat_isIgnored() {
+        fixture.given(ANNA_JOINED, BEN_JOINED, BEN_PLAYS, BEN_VOTED_THREE, revealed(ben(new Vote.Voted(THREE, NOON))))
+            .when(ANNA, new SetReactionCommand(THUMBS_UP))
+            .expectNoEvents();
     }
 }

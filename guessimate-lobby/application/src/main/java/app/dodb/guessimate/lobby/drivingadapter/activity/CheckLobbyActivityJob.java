@@ -22,7 +22,7 @@ public class CheckLobbyActivityJob {
         this.commandGateway = commandGateway;
     }
 
-    @Scheduled(cron = "*/15 * * * * *")
+    @Scheduled(cron = "${guessimate.sign-of-life:*/15 * * * * *}")
     public void schedule() {
         queryGateway.send(new FindActiveLobbiesQuery()).forEach(this::check);
     }

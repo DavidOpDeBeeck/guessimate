@@ -8,16 +8,16 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Optional;
 
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_CARD_BACK_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CLASSIC;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.KOI;
 
 @Component
 @SMDTestScope
 public class CardBackRepositoryStub implements CardBackRepository {
 
     private static final List<CardBackTO> CARD_BACKS = List.of(
-        new CardBackTO(CARD_BACK_VALUE, "Classic"),
-        new CardBackTO(ANOTHER_CARD_BACK_VALUE, "Koi")
+        new CardBackTO(CLASSIC, "Classic"),
+        new CardBackTO(KOI, "Koi")
     );
 
     @Override

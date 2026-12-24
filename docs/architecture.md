@@ -106,11 +106,12 @@ saving still fails after an event was sent, browsers show it until they reconnec
 command before it records anything.
 
 Every 15 seconds the server removes who is no longer connected, and tells the rest that it's still there.
+`guessimate.sign-of-life` changes how often. A lobby that can't be checked is logged, and doesn't stop the others.
 
 ## Adding something to the lobby
 
 1. Add the command and the event in `guessimate-lobby/api`, to the `permits` of `WebSocketCommand`, `LobbyEvent` and
-   `WebSocketEvent`, and to the lists in `GuessimateLobbyDrivingAdapterConfiguration`.
+   `WebSocketEvent`, and to the lists in `WebSocketJsonConfiguration`.
    Both API projects know nothing about JSON: the names of the cases of a sealed type, such as `RoundTimer`, are in
    `LobbyJacksonModule` and `SessionJacksonModule`, for everything that writes JSON.
 2. Name the event in `EventStoreConfiguration`.
@@ -136,6 +137,8 @@ A table is a folder in `guessimate-lobby/application/src/main/resources/tabletop
 - An overlay stays within 136 pixels of the left and right edge, and 108 of the top. It only shows when the cards leave
   that much free. Place things at a fixed distance from the top or the bottom, not at a share of the height.
 - The animations are in `tabletops/animations` in the web app, one file per kind, named in `library.ts`. Tables can share them.
+- The server doesn't start when a table has other light drawings than dark ones, and `TabletopTest` loads them all. Nothing
+  checks the animations, and a name the web app doesn't know plays nothing, so look at a new table in the browser.
 
 ## Database
 

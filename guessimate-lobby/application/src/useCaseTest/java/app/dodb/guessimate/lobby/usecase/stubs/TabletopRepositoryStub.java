@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Optional;
 
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_TABLETOP_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.TABLETOP_VALUE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.OAK;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.PLAIN;
 
 @Component
 @SMDTestScope
@@ -23,8 +23,8 @@ public class TabletopRepositoryStub implements TabletopRepository {
     private static final DrawingTO SURFACE = new DrawingTO.DayAndNight("light", "dark");
     private static final AnimationsTO NOTHING_MOVES = new AnimationsTO(List.of(), new AnimationTO.None(), new AnimationTO.None());
     private static final List<TabletopTO> TABLETOPS = List.of(
-        new TabletopTO(TABLETOP_VALUE, "Plain", SURFACE, new PlacematTO.None(), new OverlayTO.None(), NOTHING_MOVES),
-        new TabletopTO(ANOTHER_TABLETOP_VALUE, "Oak", SURFACE, new PlacematTO.None(), new OverlayTO.None(), NOTHING_MOVES)
+        new TabletopTO(PLAIN, "Plain", SURFACE, new PlacematTO.None(), new OverlayTO.None(), NOTHING_MOVES),
+        new TabletopTO(OAK, "Oak", SURFACE, new PlacematTO.None(), new OverlayTO.None(), NOTHING_MOVES)
     );
 
     @Override

@@ -1,93 +1,77 @@
 package app.dodb.guessimate.lobby.usecase;
 
 import app.dodb.guessimate.lobby.api.command.SetDeckCommand;
-import app.dodb.guessimate.lobby.api.command.UserActionCommand;
 import app.dodb.guessimate.lobby.api.event.DeckSetEvent;
-import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
-import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
-import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
-import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.session.api.query.FindDeckByNameQuery;
-import org.junit.jupiter.api.BeforeEach;
+import app.dodb.smd.test.SMDTestExtension;
+import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
 
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
-import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
-import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.ANOTHER_DECK_NAME;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.DECK_NAME;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_VALUE;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.NON_EXISTENT_DECK_NAME_VALUE;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.aDeckTO;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.anotherDeckTO;
-import static org.assertj.core.api.Assertions.assertThat;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_PLAYS;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_REVEALED_FIVE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_TOOK_THE_CARD_BACK;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_VOTED_FIVE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_PLAYS;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.FIBONACCI;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.T_SHIRT;
 
 @UseCaseTest
-class SetDeckCommandHandlerTest extends CommandHandlerTestBase {
+class SetDeckCommandHandlerTest {
 
-    @BeforeEach
-    void setUp() {
-        smd.stubQuery(new FindDeckByNameQuery(DECK_NAME), Optional.of(aDeckTO()));
-        smd.stubQuery(new FindDeckByNameQuery(ANOTHER_DECK_NAME), Optional.of(anotherDeckTO()));
-        smd.stubQuery(new FindDeckByNameQuery(NON_EXISTENT_DECK_NAME_VALUE), Optional.empty());
+    @Inject
+    private LobbyFixture fixture;
+    @Inject
+    private SMDTestExtension smd;
+
+    @Test
+    void setDeckCommand_changesIt() {
+        smd.stubQuery(new FindDeckByNameQuery(T_SHIRT.name()), Optional.of(T_SHIRT));
+
+        fixture.given(ANNA_JOINED)
+            .when(ANNA, new SetDeckCommand(T_SHIRT.name()))
+            .expectEvents(new DeckSetEvent(SESSION, T_SHIRT));
     }
 
     @Test
-    void setsDeck() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
-        );
+    void setDeckCommand_cardsOnTheTable_givesThemBackFirst() {
+        smd.stubQuery(new FindDeckByNameQuery(T_SHIRT.name()), Optional.of(T_SHIRT));
 
-        send(new SetDeckCommand(ANOTHER_DECK_NAME));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new DeckSetEvent(SESSION_ID_VALUE, anotherDeckTO()));
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, BEN_JOINED, BEN_PLAYS, ANNA_VOTED_FIVE)
+            .when(BEN, new SetDeckCommand(T_SHIRT.name()))
+            .expectEvents(ANNA_TOOK_THE_CARD_BACK, new DeckSetEvent(SESSION, T_SHIRT));
     }
 
     @Test
-    void whenSameDeck() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
-        );
+    void setDeckCommand_afterTheReveal_leavesTheRevealedCards() {
+        smd.stubQuery(new FindDeckByNameQuery(T_SHIRT.name()), Optional.of(T_SHIRT));
 
-        send(new SetDeckCommand(DECK_NAME));
-
-        assertThat(smd.getEvents()).isEmpty();
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, ANNA_REVEALED_FIVE)
+            .when(ANNA, new SetDeckCommand(T_SHIRT.name()))
+            .expectEvents(new DeckSetEvent(SESSION, T_SHIRT));
     }
 
     @Test
-    void clearsEstimates() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP)
-        );
+    void setDeckCommand_same_isIgnored() {
+        smd.stubQuery(new FindDeckByNameQuery(FIBONACCI.name()), Optional.of(FIBONACCI));
 
-        send(new SetDeckCommand(ANOTHER_DECK_NAME));
-
-        assertThat(smd.getEvents())
-            .containsExactly(
-                new EstimateClearedEvent(SESSION_ID_VALUE, USER_ID_VALUE),
-                new DeckSetEvent(SESSION_ID_VALUE, anotherDeckTO()));
+        fixture.given(ANNA_JOINED)
+            .when(ANNA, new SetDeckCommand(FIBONACCI.name()))
+            .expectNoEvents();
     }
 
     @Test
-    void whenDeckNotFound() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
-        );
+    void setDeckCommand_unknown_isIgnored() {
+        smd.stubQuery(new FindDeckByNameQuery("unknown"), Optional.empty());
 
-        send(new SetDeckCommand(NON_EXISTENT_DECK_NAME_VALUE));
-
-        assertThat(smd.getEvents()).isEmpty();
-    }
-
-    private void send(SetDeckCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
+        fixture.given(ANNA_JOINED)
+            .when(ANNA, new SetDeckCommand("unknown"))
+            .expectNoEvents();
     }
 }

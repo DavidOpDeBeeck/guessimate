@@ -1,82 +1,64 @@
 package app.dodb.guessimate.lobby.usecase;
 
 import app.dodb.guessimate.lobby.api.command.SetAutoRevealCommand;
-import app.dodb.guessimate.lobby.api.command.UserActionCommand;
 import app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
-import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
+import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
-import static org.assertj.core.api.Assertions.assertThat;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_PLAYS;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_VOTED_FIVE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.REVEAL_CANCELLED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.REVEAL_SCHEDULED;
+import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION;
 
 @UseCaseTest
-class SetAutoRevealCommandHandlerTest extends CommandHandlerTestBase {
+class SetAutoRevealCommandHandlerTest {
+
+    @Inject
+    private LobbyFixture fixture;
 
     @Test
-    void enabled() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
-        );
-
-        send(new SetAutoRevealCommand(true));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new AutoRevealEnabledEvent(SESSION_ID_VALUE));
+    void setAutoRevealCommand_off_turnsItOff() {
+        fixture.given(ANNA_JOINED)
+            .when(ANNA, new SetAutoRevealCommand(false))
+            .expectEvents(new AutoRevealDisabledEvent(SESSION));
     }
 
     @Test
-    void enabledTwice() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoRevealEnabledEvent(SESSION_ID_VALUE)
-        );
-
-        send(new SetAutoRevealCommand(true));
-
-        assertThat(smd.getEvents()).isEmpty();
+    void setAutoRevealCommand_on_turnsItOnAgain() {
+        fixture.given(ANNA_JOINED, new AutoRevealDisabledEvent(SESSION))
+            .when(ANNA, new SetAutoRevealCommand(true))
+            .expectEvents(new AutoRevealEnabledEvent(SESSION));
     }
 
     @Test
-    void disabled() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
-        );
-
-        send(new SetAutoRevealCommand(false));
-
-        assertThat(smd.getEvents()).isEmpty();
+    void setAutoRevealCommand_alreadyOn_isIgnored() {
+        fixture.given(ANNA_JOINED)
+            .when(ANNA, new SetAutoRevealCommand(true))
+            .expectNoEvents();
     }
 
     @Test
-    void disabled_whenPreviouslyEnabled() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoRevealEnabledEvent(SESSION_ID_VALUE)
-        );
-
-        send(new SetAutoRevealCommand(false));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new AutoRevealDisabledEvent(SESSION_ID_VALUE));
+    void setAutoRevealCommand_alreadyOff_isIgnored() {
+        fixture.given(ANNA_JOINED, new AutoRevealDisabledEvent(SESSION))
+            .when(ANNA, new SetAutoRevealCommand(false))
+            .expectNoEvents();
     }
 
     @Test
-    void disabledTwice() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoRevealDisabledEvent(SESSION_ID_VALUE)
-        );
-
-        send(new SetAutoRevealCommand(false));
-
-        assertThat(smd.getEvents()).isEmpty();
+    void setAutoRevealCommand_offDuringTheCountdown_cancelsTheReveal() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, REVEAL_SCHEDULED)
+            .when(ANNA, new SetAutoRevealCommand(false))
+            .expectEvents(new AutoRevealDisabledEvent(SESSION), REVEAL_CANCELLED);
     }
 
-    private void send(SetAutoRevealCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
+    @Test
+    void setAutoRevealCommand_onAfterEveryoneVoted_schedulesTheReveal() {
+        fixture.given(new AutoRevealDisabledEvent(SESSION), ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE)
+            .when(ANNA, new SetAutoRevealCommand(true))
+            .expectEvents(new AutoRevealEnabledEvent(SESSION), REVEAL_SCHEDULED);
     }
 }

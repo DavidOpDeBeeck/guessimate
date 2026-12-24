@@ -42,8 +42,11 @@ public class LobbyWebSocketHandler extends TextWebSocketHandler {
     public void afterConnectionClosed(WebSocketSession session, CloseStatus closeStatus) {
         var context = contextManager.getContextBy(session);
         contextManager.unsubscribe(context.sessionId(), context.userId());
-        contextManager.removeSession(session);
-        commandGateway.send(new DisconnectUserFromLobbyCommand(context.sessionId()), by(context));
+        try {
+            commandGateway.send(new DisconnectUserFromLobbyCommand(context.sessionId()), by(context));
+        } finally {
+            contextManager.removeSession(session);
+        }
     }
 
     private static UnaryOperator<Metadata> by(WebSocketContext context) {

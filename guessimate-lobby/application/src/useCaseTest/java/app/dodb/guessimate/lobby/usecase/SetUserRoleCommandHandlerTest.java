@@ -1,104 +1,83 @@
 package app.dodb.guessimate.lobby.usecase;
 
 import app.dodb.guessimate.lobby.api.command.SetUserRoleCommand;
-import app.dodb.guessimate.lobby.api.command.UserActionCommand;
-import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
-import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
-import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
-import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
+import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CARD_BACK_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USERNAME_VALUE;
-import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.USER_ID_VALUE;
-import static app.dodb.guessimate.lobby.api.event.Trick.GLIDE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_PLAYS;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_REVEALED_FIVE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_TOOK_THE_CARD_BACK;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_VOTED_FIVE;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_WATCHES;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_JOINED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_PLAYS;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.REVEAL_CANCELLED;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.REVEAL_SCHEDULED;
 import static app.dodb.guessimate.lobby.api.event.UserRole.ESTIMATOR;
 import static app.dodb.guessimate.lobby.api.event.UserRole.OBSERVER;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.ESTIMATE_VALUE;
-import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
-import static org.assertj.core.api.Assertions.assertThat;
 
 @UseCaseTest
-class SetUserRoleCommandHandlerTest extends CommandHandlerTestBase {
+class SetUserRoleCommandHandlerTest {
+
+    @Inject
+    private LobbyFixture fixture;
 
     @Test
-    void toEstimator() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
-        );
-
-        send(new SetUserRoleCommand(ESTIMATOR));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR));
+    void setUserRoleCommand_estimator_takesASeat() {
+        fixture.given(ANNA_JOINED)
+            .when(ANNA, new SetUserRoleCommand(ESTIMATOR))
+            .expectEvents(ANNA_PLAYS);
     }
 
     @Test
-    void toObserver() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
-        );
-
-        send(new SetUserRoleCommand(OBSERVER));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, OBSERVER));
+    void setUserRoleCommand_observer_watches() {
+        fixture.given(ANNA_JOINED)
+            .when(ANNA, new SetUserRoleCommand(OBSERVER))
+            .expectEvents(ANNA_WATCHES);
     }
 
     @Test
-    void toEstimator_whenAlreadyEstimator() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR)
-        );
-
-        send(new SetUserRoleCommand(ESTIMATOR));
-
-        assertThat(smd.getEvents()).isEmpty();
+    void setUserRoleCommand_estimatorWhileWatching_takesASeat() {
+        fixture.given(ANNA_JOINED, ANNA_WATCHES)
+            .when(ANNA, new SetUserRoleCommand(ESTIMATOR))
+            .expectEvents(ANNA_PLAYS);
     }
 
     @Test
-    void toObserver_whenAlreadyObserver() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, OBSERVER)
-        );
-
-        send(new SetUserRoleCommand(OBSERVER));
-
-        assertThat(smd.getEvents()).isEmpty();
+    void setUserRoleCommand_observerWithACardOnTheTable_takesItBackFirst() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, BEN_JOINED, BEN_PLAYS, ANNA_VOTED_FIVE)
+            .when(ANNA, new SetUserRoleCommand(OBSERVER))
+            .expectEvents(ANNA_TOOK_THE_CARD_BACK, ANNA_WATCHES);
     }
 
     @Test
-    void toObserver_withExistingEstimate() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP)
-        );
-
-        send(new SetUserRoleCommand(OBSERVER));
-
-        assertThat(smd.getEvents())
-            .containsExactly(
-                new EstimateClearedEvent(SESSION_ID_VALUE, USER_ID_VALUE),
-                new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, OBSERVER));
+    void setUserRoleCommand_observerAfterTheReveal_leavesTheRevealedCard() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, ANNA_REVEALED_FIVE)
+            .when(ANNA, new SetUserRoleCommand(OBSERVER))
+            .expectEvents(ANNA_WATCHES);
     }
 
     @Test
-    void toEstimator_whenObserver() {
-        given(
-            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, OBSERVER)
-        );
-
-        send(new SetUserRoleCommand(ESTIMATOR));
-
-        assertThat(smd.getEvents())
-            .containsExactly(new UserRoleSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATOR));
+    void setUserRoleCommand_estimatorDuringTheCountdown_cancelsTheReveal() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS, ANNA_VOTED_FIVE, BEN_JOINED, REVEAL_SCHEDULED)
+            .when(BEN, new SetUserRoleCommand(ESTIMATOR))
+            .expectEvents(BEN_PLAYS, REVEAL_CANCELLED);
     }
 
-    private void send(SetUserRoleCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
+    @Test
+    void setUserRoleCommand_alreadyEstimator_isIgnored() {
+        fixture.given(ANNA_JOINED, ANNA_PLAYS)
+            .when(ANNA, new SetUserRoleCommand(ESTIMATOR))
+            .expectNoEvents();
+    }
+
+    @Test
+    void setUserRoleCommand_alreadyObserver_isIgnored() {
+        fixture.given(ANNA_JOINED, ANNA_WATCHES)
+            .when(ANNA, new SetUserRoleCommand(OBSERVER))
+            .expectNoEvents();
     }
 }

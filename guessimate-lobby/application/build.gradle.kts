@@ -11,9 +11,6 @@ dependencies {
     implementation(libs.tomcat.embed.websocket)
     implementation(libs.micrometer.registry.prometheus)
 
-    testFixturesImplementation(testFixtures(project(":guessimate-session:api")))
-    testFixturesImplementation(testFixtures(project(":guessimate-lobby:api")))
-
     testImplementation(testFixtures(project(":guessimate-session:api")))
     testImplementation(testFixtures(project(":guessimate-lobby:api")))
 
@@ -25,5 +22,4 @@ dependencies {
 
     useCaseTestImplementation(testFixtures(project(":guessimate-session:api")))
     useCaseTestImplementation(testFixtures(project(":guessimate-lobby:api")))
-    useCaseTestImplementation(testFixtures(project(":guessimate-lobby:application")))
 }
