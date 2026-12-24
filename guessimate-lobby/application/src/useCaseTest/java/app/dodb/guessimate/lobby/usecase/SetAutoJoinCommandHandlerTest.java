@@ -2,6 +2,7 @@ package app.dodb.guessimate.lobby.usecase;
 
 import app.dodb.guessimate.lobby.api.command.SetAutoJoinCommand;
 import app.dodb.guessimate.lobby.api.command.UserActionCommand;
+import app.dodb.guessimate.lobby.api.event.AutoJoin;
 import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import org.junit.jupiter.api.Test;
@@ -22,20 +23,20 @@ class SetAutoJoinCommandHandlerTest extends CommandHandlerTestBase {
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
-        send(new SetAutoJoinCommand(ESTIMATOR));
+        send(new SetAutoJoinCommand(AutoJoin.ESTIMATOR));
 
         assertThat(smd.getEvents())
-            .containsExactly(new AutoJoinUpdatedEvent(SESSION_ID_VALUE, ESTIMATOR));
+            .containsExactly(new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.ESTIMATOR));
     }
 
     @Test
     void whenSameAutoJoin() {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoJoinUpdatedEvent(SESSION_ID_VALUE, ESTIMATOR)
+            new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.ESTIMATOR)
         );
 
-        send(new SetAutoJoinCommand(ESTIMATOR));
+        send(new SetAutoJoinCommand(AutoJoin.ESTIMATOR));
 
         assertThat(smd.getEvents()).isEmpty();
     }
@@ -44,16 +45,16 @@ class SetAutoJoinCommandHandlerTest extends CommandHandlerTestBase {
     void toNull() {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new AutoJoinUpdatedEvent(SESSION_ID_VALUE, ESTIMATOR)
+            new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.ESTIMATOR)
         );
 
-        send(new SetAutoJoinCommand(null));
+        send(new SetAutoJoinCommand(AutoJoin.DISABLED));
 
         assertThat(smd.getEvents())
-            .containsExactly(new AutoJoinUpdatedEvent(SESSION_ID_VALUE, null));
+            .containsExactly(new AutoJoinUpdatedEvent(SESSION_ID_VALUE, AutoJoin.DISABLED));
     }
 
     private void send(SetAutoJoinCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
     }
 }

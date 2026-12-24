@@ -51,7 +51,7 @@ export class StickerDrag {
   constructor() {
     effect(() => {
       const held = this.held();
-      if (held && (!this.stickers.canReact() || (held.fromCard && this.stickers.mine() !== held.type))) untracked(() => this.letGo());
+      if (held && (!this.stickers.canReact() || (held.fromCard && !this.stickers.isMine(held.type)))) untracked(() => this.letGo());
     });
     inject(DestroyRef).onDestroy(() => this.letGo());
   }

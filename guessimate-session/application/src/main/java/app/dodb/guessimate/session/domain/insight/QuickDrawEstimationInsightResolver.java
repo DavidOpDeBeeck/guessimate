@@ -1,6 +1,7 @@
 package app.dodb.guessimate.session.domain.insight;
 
 import app.dodb.guessimate.session.api.EstimationInsight;
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.domain.Estimation;
 
 import java.time.Duration;
@@ -25,10 +26,9 @@ public class QuickDrawEstimationInsightResolver implements EstimationInsightReso
         if (current.getEstimates().size() < minimumParticipants) {
             return emptyList();
         }
-
-        return current.getVotingTime()
-            .filter(votingTime -> votingTime.compareTo(maximumVotingTime) <= 0)
-            .map(votingTime -> List.of(QUICK_DRAW))
-            .orElse(emptyList());
+        return switch (current.getTurnout()) {
+            case Turnout.Everyone(var votingTime) when votingTime.compareTo(maximumVotingTime) <= 0 -> List.of(QUICK_DRAW);
+            case Turnout.Everyone _, Turnout.NotEveryone _ -> emptyList();
+        };
     }
 }

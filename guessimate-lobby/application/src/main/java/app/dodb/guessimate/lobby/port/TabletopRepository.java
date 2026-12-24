@@ -11,5 +11,7 @@ public interface TabletopRepository {
 
     Optional<TabletopTO> findById(String id);
 
+    TabletopTO getDefault();
+
     Optional<String> findDrawing(String id, String drawing);
 }

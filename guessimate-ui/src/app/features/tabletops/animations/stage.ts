@@ -21,7 +21,7 @@ export class Stage {
   private readonly texts: Box[];
 
   constructor(private readonly host: HTMLElement, look: TabletopLook, readonly seat?: HTMLElement) {
-    this.outline = look.placemat?.outline;
+    this.outline = look.placemat.type === 'LAID' ? look.placemat.outline : undefined;
     this.width = host.clientWidth;
     this.height = host.clientHeight;
     this.phone = this.width <= PHONE;

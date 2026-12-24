@@ -6,7 +6,6 @@ import app.dodb.guessimate.lobby.api.event.CardBackSetEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_CARD_BACK_VALUE;
@@ -32,7 +31,6 @@ class SetCardBackCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     @ParameterizedTest
-    @NullSource
     @ValueSource(strings = {CARD_BACK_VALUE, "unknown", ""})
     void whenTheSameOrNotOffered(String cardBack) {
         given(
@@ -45,6 +43,6 @@ class SetCardBackCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     private void send(SetCardBackCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
     }
 }

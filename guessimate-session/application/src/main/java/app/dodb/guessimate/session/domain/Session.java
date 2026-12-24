@@ -1,6 +1,7 @@
 package app.dodb.guessimate.session.domain;
 
 import app.dodb.guessimate.session.api.EstimationInsight;
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.api.event.EstimationAddedEvent;
 import app.dodb.guessimate.session.api.event.EstimationRemovedEvent;
 import app.dodb.guessimate.session.api.event.SessionCreatedEvent;
@@ -67,7 +68,7 @@ public class Session {
         record(new SessionCreatedEvent(sessionId.value()));
     }
 
-    public EstimationId addEstimation(Deck deck, List<Estimate> estimates, Duration votingTime, Instant timestamp) {
+    public EstimationId addEstimation(Deck deck, List<Estimate> estimates, Turnout turnout, Instant timestamp) {
         var validEstimates = estimates.stream()
             .filter(deck::exists)
             .sorted(deck.comparator())
@@ -83,7 +84,7 @@ public class Session {
         }
 
         var estimationId = EstimationId.generate();
-        var estimation = new Estimation(estimationId, timestamp, validEstimates, deck, votingTime);
+        var estimation = new Estimation(estimationId, timestamp, validEstimates, deck, turnout);
         var insights = determineInsights(estimation);
 
         record(new EstimationAddedEvent(
@@ -92,6 +93,7 @@ public class Session {
             timestamp,
             deck.asDeckTO(),
             validEstimates.stream().map(Estimate::value).toList(),
+            turnout,
             insights
         ));
 

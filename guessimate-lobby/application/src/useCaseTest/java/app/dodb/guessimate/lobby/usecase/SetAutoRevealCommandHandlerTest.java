@@ -77,6 +77,6 @@ class SetAutoRevealCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     private void send(SetAutoRevealCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
     }
 }

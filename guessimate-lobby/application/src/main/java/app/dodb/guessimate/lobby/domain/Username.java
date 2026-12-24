@@ -18,7 +18,7 @@ public record Username(String value) {
     }
 
     public static Optional<Username> limitedFrom(String text) {
-        return Optional.ofNullable(text)
+        return Optional.of(text)
             .map(Username::firstCharacters)
             .filter(not(String::isBlank))
             .map(Username::new);

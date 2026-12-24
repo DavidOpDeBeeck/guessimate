@@ -19,7 +19,7 @@ public record SessionViewData(Set<EstimationTO> estimations) {
 
         var updated = new HashSet<>(estimations);
         updated.add(new EstimationTO(event.estimationId(), event.timestamp(), event.deck(),
-            event.estimates(), insights, event.amountOfParticipants(), votesByEstimate));
+            event.estimates(), event.turnout(), insights, event.amountOfParticipants(), votesByEstimate));
         return new SessionViewData(updated);
     }
 

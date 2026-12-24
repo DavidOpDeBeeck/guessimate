@@ -65,6 +65,6 @@ class SetTrickThrowsCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     private void send(SetTrickThrowsCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
     }
 }

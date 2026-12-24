@@ -10,7 +10,7 @@
 | `guessimate-ui` | The Angular web app. |
 
 The lobby listens to `SessionCreatedEvent` to make a lobby for each session. At a reveal it sends `AddEstimationCommand`
-to the session, which picks the badges and keeps the round.
+to the session, which picks the badges and keeps the round. Its `Turnout` says whether everyone voted, and if so how quickly.
 
 ## Layers
 
@@ -31,14 +31,14 @@ handlers, and it names their processing groups.
 ## Commands and events
 
 A handler loads the `Lobby` or `Session`, calls it, and publishes the events it recorded. The aggregate checks its rules,
-records an event, and changes its state only by applying that event. Event handlers then update the views in the same
-transaction:
+records an event, and changes its state only by applying that event. Event handlers then update the views, in the same
+transaction unless it says otherwise:
 
 | Processing group | What it does |
 |---|---|
 | `lobby_creation` | Makes the lobby of a new session. |
 | `lobby_view`, `session_view` | Save the current state. Commands load from it and queries read it. |
-| `lobby_metrics_view` | Counts for the metrics page. |
+| `lobby_metrics_view` | Counts for the metrics page, through SMD's durable delivery: in a transaction of its own, at most a few seconds later, and again until it works. |
 | `estimation_timer_process_manager` | Completes a round when its timer or countdown ends. |
 | `web_socket_sender` | Sends to the browsers, in order, on a thread of its own. |
 
@@ -54,10 +54,33 @@ The [SMD skill](../.claude/skills/smd/SKILL.md) says how to work with it. It des
 | `Get<Thing>Query` | `Find<Thing>Query` |
 | Flyway | [Liquibase](#database) |
 | `@Aggregate`, loaded from its events | `Lobby` and `Session` load from their view. Existing ones have no stored events, and a lobby has too many. |
-| Who acted is the `Principal` | It's the user ID in the command, which the server makes up per connection. |
 | Sending to others goes through durable delivery | `web_socket_sender` sends right away, in order, without waiting for the commit. Whoever misses something gets the whole lobby on reconnecting. |
 
-`EventStoreConfiguration` gives every event the name it's stored under. The event store is off for now.
+The event store is off, because nothing reads from it. `smd.event-store.enabled` turns it on. It then stores every event
+but `KeepAliveEvent` and `LobbyInfoSetEvent`.
+
+An event that waits for the metrics is in the database too, until it's handled, and the next release may be the one that
+reads it. So every event has a name in `EventStoreConfiguration` and keeps its fields: one with other fields gets a
+[new version](../.claude/skills/smd/references/stored-events.md) there. The metrics wait behind an event that can't be read.
+Their handler flushes each change. A failure then holds up only the lobbies in the same lane, and not all of them.
+
+### The state of a lobby
+
+The same types are in the events, the domain, the database and the web app, so each says the same everywhere:
+
+| Type | Cases |
+|---|---|
+| `Round` | `Voting`, with its `RoundTimer` and `Countdown`, or `Revealed`, with the estimation it became, its deck, and its players with their votes |
+| `RoundTimer`, `Countdown` | `Off` or `NotStarted`, or `Running` until a moment |
+| `Seat` | `Undecided`, `Watching`, or `Playing` with a `Vote` |
+| `Vote`, `Reaction` | `NotVoted` or `None`, or `Voted` and `Given` with what was chosen |
+
+At a reveal the votes move from the seats to the round. So the cards stay on the table until the next round, whoever leaves,
+starts watching or picks another deck, and someone who joins sees the same as everyone else.
+
+Nothing in these can be missing: what may not be there has a case for that, and a record refuses null.
+
+In JSON `type` says which case it is, such as `{"type": "PLAYING", "vote": {"type": "NOT_VOTED"}}`.
 
 ### One lobby at a time
 
@@ -69,7 +92,13 @@ own thread can't get one to continue.
 
 A browser connects to `/ws/lobby/{sessionId}` once someone has chosen a seat or to watch. It first gets the whole lobby
 as `LobbyInfoSetEvent`, then every `WebSocketEvent` of that lobby. It sends a `WebSocketCommand`. Both carry their record's
-name in `type`. The server makes up the user's ID per connection, so nobody can act as someone else.
+name in `type`.
+
+Every event goes out as a `SentEvent`, which says who did it, such as
+`{"by": {"type": "PERSON", "userId": "…"}, "event": {"type": "DeckSetEvent", …}}`. `by` is the `Actor`, the principal of
+SMD: a person, or the server when a timer ends. A command doesn't say who sent it. The WebSocket handler does, with the
+ID the server made up for the connection, so nobody can act as someone else. SMD stores the principal under its class name,
+so don't move or rename `Actor` and its cases.
 
 Sending doesn't wait for the commit, so an event can reach a browser just before it's saved. When a browser loads something
 because of an event, it tries again until it's there, as `fetchHistoryWith` in `session.store.ts` does for a new round. If
@@ -82,10 +111,11 @@ Every 15 seconds the server removes who is no longer connected, and tells the re
 
 1. Add the command and the event in `guessimate-lobby/api`, to the `permits` of `WebSocketCommand`, `LobbyEvent` and
    `WebSocketEvent`, and to the lists in `GuessimateLobbyDrivingAdapterConfiguration`.
-   The API knows nothing about JSON: the names of the cases of a sealed type, such as `RoundTimer`, are in
-   `LobbyJacksonModule`, for everything that writes JSON.
-2. Add the rule to `Lobby`, the change to `LobbyState`, and the case to `LobbyCommandHandler`.
-3. Save it: `LobbyData`, `LobbyView`, `LobbyViewEventHandler` and `LobbyViewJpaRepository`. Older rows don't have it yet.
+   Both API projects know nothing about JSON: the names of the cases of a sealed type, such as `RoundTimer`, are in
+   `LobbyJacksonModule` and `SessionJacksonModule`, for everything that writes JSON.
+2. Name the event in `EventStoreConfiguration`.
+3. Add the rule to `Lobby`, and the case to `LobbyCommandHandler`, `LobbyState` and `LobbyData`, which is what's saved.
+   For a new field, give older rows theirs in a [new changeset](#database).
 4. Add it to `session.model.ts`, `lobby-events.ts` and `session.store.ts` in the web app, and to `server.ts` in the
    prototype skill.
 
@@ -96,7 +126,7 @@ A table is a folder in `guessimate-lobby/application/src/main/resources/tabletop
 
 | File | What it is |
 |---|---|
-| `tabletop.json` | Its name, `placematText` (`light` or null) and the names of its `animations` |
+| `tabletop.json` | Its name and the names of its `animations`. `"placematText": "LIGHT"` when the text on a placemat is always light. Leave out what it doesn't have. |
 | `surface-light.svg`, `surface-dark.svg` | The table itself. Only a dark one means everyone sees that. |
 | `placemat-light.svg`, `placemat-dark.svg` | What a card goes on. The path with the ID `outline` is its edge. |
 | `overlay-light.svg`, `overlay-dark.svg` | Optional scenery at the left and right edge, over anything that moves |

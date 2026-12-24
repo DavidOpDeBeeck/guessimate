@@ -4,305 +4,98 @@ import app.dodb.guessimate.lobby.api.event.AutoJoinUpdatedEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.AutoRevealEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.CardBackSetEvent;
+import app.dodb.guessimate.lobby.api.event.Countdown;
 import app.dodb.guessimate.lobby.api.event.DeckSetEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateClearedEvent;
 import app.dodb.guessimate.lobby.api.event.EstimateSetEvent;
 import app.dodb.guessimate.lobby.api.event.EstimationCompletedEvent;
 import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
-import app.dodb.guessimate.lobby.api.event.LobbyStatus;
+import app.dodb.guessimate.lobby.api.event.KeepAliveEvent;
+import app.dodb.guessimate.lobby.api.event.LobbyConfiguration;
+import app.dodb.guessimate.lobby.api.event.LobbyCreatedEvent;
+import app.dodb.guessimate.lobby.api.event.LobbyEvent;
+import app.dodb.guessimate.lobby.api.event.Reaction;
 import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
-import app.dodb.guessimate.lobby.api.event.RoundTimer;
+import app.dodb.guessimate.lobby.api.event.Round;
+import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
+import app.dodb.guessimate.lobby.api.event.Seat;
 import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
-import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.TrickThrowsEnabledEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
-import app.dodb.guessimate.lobby.api.event.UserRole;
 import app.dodb.guessimate.lobby.api.event.UserRoleSetEvent;
 import app.dodb.guessimate.lobby.api.event.UsernameSetEvent;
-import app.dodb.guessimate.session.api.deck.DeckTO;
+import app.dodb.guessimate.lobby.api.event.Vote;
 
-import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
+import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
-import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATING;
-import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATION_COMPLETED;
+import static java.util.Objects.requireNonNull;
 
-public record LobbyData(
-    DeckTO deck,
-    String tabletop,
-    boolean autoReveal,
-    UserRole autoJoinRole,
-    TimerDuration timerDuration,
-    boolean reactionsEnabled,
-    Boolean trickThrows,
-    String previousEstimationId,
-    Instant timerExpiresAt,
-    Instant revealAt,
-    LobbyStatus status,
-    List<UserData> users
-) {
+public record LobbyData(LobbyConfiguration configuration, Round round, List<UserData> users) {
 
     public LobbyData {
-        trickThrows = trickThrows == null || trickThrows;
+        requireNonNull(configuration);
+        requireNonNull(round);
+        users = List.copyOf(users);
     }
 
-    LobbyData apply(DeckSetEvent event) {
-        return new LobbyData(event.deck(), tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
-    }
+    LobbyData apply(LobbyEvent event) {
+        return switch (event) {
+            case LobbyCreatedEvent e -> with(e.configuration());
+            case KeepAliveEvent _ -> this;
 
-    LobbyData apply(TabletopSetEvent event) {
-        return new LobbyData(deck, event.tabletop(), autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
-    }
+            case DeckSetEvent e -> with(configuration.withDeck(e.deck()));
+            case TabletopSetEvent e -> with(configuration.withTabletop(e.tabletop()));
+            case AutoJoinUpdatedEvent e -> with(configuration.withAutoJoin(e.autoJoin()));
+            case AutoRevealEnabledEvent _ -> with(configuration.withAutoReveal(true));
+            case AutoRevealDisabledEvent _ -> with(configuration.withAutoReveal(false));
+            case TimerDurationSetEvent e -> with(configuration.withTimerDuration(e.timerDuration()));
+            case ReactionsEnabledEvent _ -> with(configuration.withReactionsEnabled(true));
+            case ReactionsDisabledEvent _ -> with(configuration.withReactionsEnabled(false));
+            case TrickThrowsEnabledEvent _ -> with(configuration.withTrickThrows(true));
+            case TrickThrowsDisabledEvent _ -> with(configuration.withTrickThrows(false));
 
-    LobbyData apply(AutoRevealEnabledEvent event) {
-        return new LobbyData(deck, tabletop, true, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
-    }
+            case EstimationStartedEvent e -> with(Round.start(e.timer()));
+            case RoundTimerSetEvent e -> with(round.withTimer(e.timer()));
+            case RevealScheduledEvent e -> with(round.withCountdown(new Countdown.Running(e.revealAt())));
+            case RevealCancelledEvent _ -> with(round.withCountdown(new Countdown.NotStarted()));
+            case EstimationCompletedEvent e -> with(new Round.Revealed(e.estimationId(), configuration.deck(), e.players()))
+                .with(users.stream().map(user -> user.withSeat(user.seat().withoutVote())));
 
-    LobbyData apply(AutoRevealDisabledEvent event) {
-        return new LobbyData(deck, tabletop, false, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
-    }
-
-    LobbyData apply(AutoJoinUpdatedEvent event) {
-        return new LobbyData(deck, tabletop, autoReveal, event.role(), timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
-    }
-
-    LobbyData apply(TimerDurationSetEvent event) {
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, event.timerDuration(),
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
-    }
-
-    LobbyData apply(ReactionsEnabledEvent event) {
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            true, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
-    }
-
-    LobbyData apply(ReactionsDisabledEvent event) {
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            false, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
-    }
-
-    LobbyData apply(TrickThrowsEnabledEvent event) {
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, true, previousEstimationId, timerExpiresAt, revealAt, status, users);
-    }
-
-    LobbyData apply(TrickThrowsDisabledEvent event) {
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, false, previousEstimationId, timerExpiresAt, revealAt, status, users);
-    }
-
-    LobbyData apply(RevealScheduledEvent event) {
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, event.revealAt(), status, users);
-    }
-
-    LobbyData apply(RevealCancelledEvent event) {
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, null, status, users);
-    }
-
-    LobbyData apply(EstimationStartedEvent event) {
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, expiresAt(event.timer()), revealAt, ESTIMATING, users);
-    }
-
-    LobbyData apply(EstimationCompletedEvent event) {
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, event.estimationId(), timerExpiresAt, null, ESTIMATION_COMPLETED, users);
-    }
-
-    LobbyData apply(UserConnectedEvent event) {
-        var updated = new ArrayList<>(users);
-        updated.add(new UserData(event.userId(), event.username(), event.cardBack()));
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
-    }
-
-    LobbyData apply(UserDisconnectedEvent event) {
-        var updated = new ArrayList<>(users);
-        updated.removeIf(u -> u.userId().equals(event.userId()));
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
-    }
-
-    LobbyData apply(UserRoleSetEvent event) {
-        var updated = users.stream()
-            .map(u -> u.userId().equals(event.userId()) ? u.withRole(event.role()) : u)
-            .toList();
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
-    }
-
-    LobbyData apply(UsernameSetEvent event) {
-        var updated = users.stream()
-            .map(u -> u.userId().equals(event.userId()) ? u.withUsername(event.username()) : u)
-            .toList();
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
-    }
-
-    LobbyData apply(CardBackSetEvent event) {
-        var updated = users.stream()
-            .map(u -> u.userId().equals(event.userId()) ? u.withCardBack(event.cardBack()) : u)
-            .toList();
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
-    }
-
-    LobbyData apply(EstimateSetEvent event) {
-        var updated = users.stream()
-            .map(u -> u.userId().equals(event.userId()) ? u.withEstimate(event.estimate(), event.votedAt()) : u)
-            .toList();
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
-    }
-
-    LobbyData apply(EstimateClearedEvent event) {
-        var updated = users.stream()
-            .map(u -> u.userId().equals(event.userId()) ? u.withEstimate(null, null) : u)
-            .toList();
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
-    }
-
-    LobbyData apply(ReactionSetEvent event) {
-        var updated = users.stream()
-            .map(u -> u.userId().equals(event.userId()) ? u.withReaction(event.emoji()) : u)
-            .toList();
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
-    }
-
-    LobbyData apply(ReactionClearedEvent event) {
-        var updated = users.stream()
-            .map(u -> u.userId().equals(event.userId()) ? u.withReaction(null) : u)
-            .toList();
-        return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
-    }
-
-    public Optional<String> getTabletop() {
-        return Optional.ofNullable(tabletop);
-    }
-
-    public Optional<UserRole> getAutoJoinRole() {
-        return Optional.ofNullable(autoJoinRole);
-    }
-
-    public Optional<String> getPreviousEstimationId() {
-        return Optional.ofNullable(previousEstimationId);
-    }
-
-    public Optional<Instant> getRevealAt() {
-        return Optional.ofNullable(revealAt);
-    }
-
-    public Optional<Instant> getTimerExpiresAt() {
-        return Optional.ofNullable(timerExpiresAt);
-    }
-
-    private static Instant expiresAt(RoundTimer timer) {
-        return switch (timer) {
-            case RoundTimer.Off() -> null;
-            case RoundTimer.Running(var expiresAt) -> expiresAt;
+            case UserConnectedEvent e -> with(Stream.concat(users.stream(), Stream.of(new UserData(e.userId(), e.username(), e.cardBack()))));
+            case UserDisconnectedEvent e -> with(users.stream().filter(user -> !user.userId().equals(e.userId())));
+            case UsernameSetEvent e -> with(e.userId(), user -> user.withUsername(e.username()));
+            case CardBackSetEvent e -> with(e.userId(), user -> user.withCardBack(e.cardBack()));
+            case UserRoleSetEvent e -> with(e.userId(), user -> user.withSeat(Seat.of(e.role())));
+            case EstimateSetEvent e -> with(e.userId(), user -> user.withSeat(user.seat().withVote(new Vote.Voted(e.estimate(), e.votedAt()))));
+            case EstimateClearedEvent e -> with(e.userId(), user -> user.withSeat(user.seat().withoutVote()));
+            case ReactionSetEvent e -> with(e.userId(), user -> user.withReaction(new Reaction.Given(e.emoji())));
+            case ReactionClearedEvent e -> with(e.userId(), user -> user.withReaction(new Reaction.None()));
         };
     }
 
-    // --- Builder for construction ---
+    private LobbyData with(LobbyConfiguration configuration) {
+        return new LobbyData(configuration, round, users);
+    }
 
-    public static final class Builder {
+    private LobbyData with(Round round) {
+        return new LobbyData(configuration, round, users);
+    }
 
-        private DeckTO deck;
-        private String tabletop;
-        private Boolean autoReveal;
-        private UserRole autoJoinRole;
-        private TimerDuration timerDuration;
-        private Boolean reactionsEnabled;
-        private Boolean trickThrows;
-        private String previousEstimationId;
-        private Instant timerExpiresAt;
-        private Instant revealAt;
-        private LobbyStatus status;
-        private List<UserData> users;
+    private LobbyData with(Stream<UserData> users) {
+        return new LobbyData(configuration, round, users.toList());
+    }
 
-        public Builder deck(DeckTO deck) {
-            this.deck = deck;
-            return this;
-        }
-
-        public Builder tabletop(String tabletop) {
-            this.tabletop = tabletop;
-            return this;
-        }
-
-        public Builder autoReveal(Boolean autoReveal) {
-            this.autoReveal = autoReveal;
-            return this;
-        }
-
-        public Builder autoJoinRole(UserRole autoJoinRole) {
-            this.autoJoinRole = autoJoinRole;
-            return this;
-        }
-
-        public Builder timerDuration(TimerDuration timerDuration) {
-            this.timerDuration = timerDuration;
-            return this;
-        }
-
-        public Builder reactionsEnabled(Boolean reactionsEnabled) {
-            this.reactionsEnabled = reactionsEnabled;
-            return this;
-        }
-
-        public Builder trickThrows(Boolean trickThrows) {
-            this.trickThrows = trickThrows;
-            return this;
-        }
-
-        public Builder previousEstimationId(String previousEstimationId) {
-            this.previousEstimationId = previousEstimationId;
-            return this;
-        }
-
-        public Builder timerExpiresAt(Instant timerExpiresAt) {
-            this.timerExpiresAt = timerExpiresAt;
-            return this;
-        }
-
-        public Builder revealAt(Instant revealAt) {
-            this.revealAt = revealAt;
-            return this;
-        }
-
-        public Builder status(LobbyStatus status) {
-            this.status = status;
-            return this;
-        }
-
-        public Builder users(List<UserData> users) {
-            this.users = users;
-            return this;
-        }
-
-        public LobbyData build() {
-            return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
-            reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, users);
-        }
+    private LobbyData with(String userId, UnaryOperator<UserData> change) {
+        return with(users.stream().map(user -> user.userId().equals(userId) ? change.apply(user) : user));
     }
 }

@@ -1,6 +1,12 @@
 package app.dodb.guessimate.lobby.api.command;
 
-import app.dodb.guessimate.lobby.api.event.UserRole;
+import app.dodb.guessimate.lobby.api.event.AutoJoin;
 
-public record SetAutoJoinCommand(UserRole role) implements WebSocketCommand {
+import static java.util.Objects.requireNonNull;
+
+public record SetAutoJoinCommand(AutoJoin autoJoin) implements WebSocketCommand {
+
+    public SetAutoJoinCommand {
+        requireNonNull(autoJoin);
+    }
 }

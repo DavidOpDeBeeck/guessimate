@@ -2,6 +2,7 @@ package app.dodb.guessimate.session.application;
 
 import app.dodb.guessimate.session.api.EstimationTO;
 import app.dodb.guessimate.session.api.SessionTO;
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.api.command.AddEstimationCommand;
 import app.dodb.smd.api.command.bus.CommandBus;
 import jakarta.inject.Inject;
@@ -13,6 +14,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -91,7 +93,7 @@ public class SessionAcceptanceTest {
 
         assertThat(createSessionResponse).isNotNull();
 
-        var estimationId = commandBus.send(new AddEstimationCommand(createSessionResponse.sessionId(), aDeckTO(), List.of(ESTIMATE_VALUE), null));
+        var estimationId = commandBus.send(new AddEstimationCommand(createSessionResponse.sessionId(), aDeckTO(), List.of(ESTIMATE_VALUE), new Turnout.Everyone(Duration.ofSeconds(2))));
 
         var findEstimationsResponse = client.get()
             .uri("/sessions/{sessionId}/estimations", createSessionResponse.sessionId())
@@ -103,7 +105,7 @@ public class SessionAcceptanceTest {
             .usingRecursiveFieldByFieldElementComparator(RecursiveComparisonConfiguration.builder()
                 .withIgnoredFieldsOfTypes(Instant.class)
                 .build())
-            .containsExactly(new EstimationTO(estimationId, Instant.now(), aDeckTO(), List.of(ESTIMATE_VALUE), Set.of(SOLO_VOTE.name(), CONSENSUS.name()), 1, Map.of(ESTIMATE_VALUE, 1L)));
+            .containsExactly(new EstimationTO(estimationId, Instant.now(), aDeckTO(), List.of(ESTIMATE_VALUE), new Turnout.Everyone(Duration.ofSeconds(2)), Set.of(SOLO_VOTE.name(), CONSENSUS.name()), 1, Map.of(ESTIMATE_VALUE, 1L)));
     }
 
     @Test
@@ -125,7 +127,7 @@ public class SessionAcceptanceTest {
 
         assertThat(createSessionResponse).isNotNull();
 
-        var estimationId = commandBus.send(new AddEstimationCommand(createSessionResponse.sessionId(), aDeckTO(), List.of(ESTIMATE_VALUE), null));
+        var estimationId = commandBus.send(new AddEstimationCommand(createSessionResponse.sessionId(), aDeckTO(), List.of(ESTIMATE_VALUE), new Turnout.Everyone(Duration.ofSeconds(2))));
 
         var findEstimationResponse = client.get()
             .uri("/sessions/{sessionId}/estimations/{estimationId}", createSessionResponse.sessionId(), estimationId)
@@ -136,7 +138,7 @@ public class SessionAcceptanceTest {
             .usingRecursiveComparison(RecursiveComparisonConfiguration.builder()
                 .withIgnoredFieldsOfTypes(Instant.class)
                 .build())
-            .isEqualTo(new EstimationTO(estimationId, Instant.now(), aDeckTO(), List.of(ESTIMATE_VALUE), Set.of(SOLO_VOTE.name(), CONSENSUS.name()), 1, Map.of(ESTIMATE_VALUE, 1L)));
+            .isEqualTo(new EstimationTO(estimationId, Instant.now(), aDeckTO(), List.of(ESTIMATE_VALUE), new Turnout.Everyone(Duration.ofSeconds(2)), Set.of(SOLO_VOTE.name(), CONSENSUS.name()), 1, Map.of(ESTIMATE_VALUE, 1L)));
     }
 
     @Test

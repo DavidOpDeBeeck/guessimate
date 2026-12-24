@@ -2,7 +2,7 @@ package app.dodb.guessimate.lobby.usecase;
 
 import app.dodb.guessimate.lobby.IntegrationTest;
 import app.dodb.guessimate.lobby.api.LobbyMetricsTO;
-import app.dodb.guessimate.lobby.api.event.LobbyStatus;
+import app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview.LobbyStatus;
 import app.dodb.guessimate.lobby.api.query.FindLobbyMetricsQuery;
 import app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview.LobbyMetricsView;
 import app.dodb.smd.api.query.bus.QueryBus;
@@ -14,8 +14,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
-import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATING;
-import static app.dodb.guessimate.lobby.api.event.LobbyStatus.ESTIMATION_COMPLETED;
+import static app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview.LobbyStatus.ESTIMATING;
+import static app.dodb.guessimate.lobby.drivenadapter.lobbymetricsview.LobbyStatus.ESTIMATION_COMPLETED;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ANOTHER_SESSION_ID_VALUE;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION_ID_VALUE;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -75,15 +75,14 @@ class FindLobbyMetricsQueryIntegrationTest {
 
     @Test
     void choosingLobbies_areActiveWithoutRevealedCards() {
-        persistLobby("no-round-ended-yet", 2, null);
         persistLobby("choosing", 2, ESTIMATING);
         persistLobby("revealed", 2, ESTIMATION_COMPLETED);
         persistLobby("abandoned", 0, ESTIMATING);
 
         var actual = queryBus.send(new FindLobbyMetricsQuery());
 
-        assertThat(actual.activeLobbies()).isEqualTo(3);
-        assertThat(actual.choosingLobbies()).isEqualTo(2);
+        assertThat(actual.activeLobbies()).isEqualTo(2);
+        assertThat(actual.choosingLobbies()).isEqualTo(1);
     }
 
     @Test
@@ -125,3 +124,4 @@ class FindLobbyMetricsQueryIntegrationTest {
             .build());
     }
 }
+ 

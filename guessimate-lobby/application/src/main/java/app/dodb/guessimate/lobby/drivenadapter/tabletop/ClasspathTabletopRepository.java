@@ -1,8 +1,11 @@
 package app.dodb.guessimate.lobby.drivenadapter.tabletop;
 
+import app.dodb.guessimate.lobby.api.tabletop.AnimationTO;
 import app.dodb.guessimate.lobby.api.tabletop.AnimationsTO;
 import app.dodb.guessimate.lobby.api.tabletop.DrawingTO;
+import app.dodb.guessimate.lobby.api.tabletop.OverlayTO;
 import app.dodb.guessimate.lobby.api.tabletop.PlacematTO;
+import app.dodb.guessimate.lobby.api.tabletop.PlacematText;
 import app.dodb.guessimate.lobby.api.tabletop.TabletopTO;
 import app.dodb.guessimate.lobby.port.TabletopRepository;
 import org.springframework.core.io.ClassPathResource;
@@ -16,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
+import static app.dodb.guessimate.lobby.api.tabletop.PlacematText.LIKE_THE_TABLE;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.Optional.ofNullable;
 
@@ -45,6 +49,11 @@ public class ClasspathTabletopRepository implements TabletopRepository {
     }
 
     @Override
+    public TabletopTO getDefault() {
+        return tabletops.getFirst();
+    }
+
+    @Override
     public Optional<String> findDrawing(String id, String drawing) {
         return ofNullable(drawings.get(id))
             .map(drawingsOfTabletop -> drawingsOfTabletop.get(drawing));
@@ -54,15 +63,20 @@ public class ClasspathTabletopRepository implements TabletopRepository {
         var description = JsonMapper.shared().readValue(read(id, "tabletop.json").orElseThrow(), Description.class);
         var surface = loadDrawing(id, "surface").orElseThrow(() -> new IllegalStateException("No surface for " + id));
         var placemat = loadDrawing(id, "placemat")
-            .map(drawing -> new PlacematTO(drawing.light(), drawing.dark(), outlineOf(id), description.placematText()));
-        var overlay = loadDrawing(id, "overlay");
-        return new TabletopTO(id, description.name(), surface, placemat.orElse(null), overlay.orElse(null), description.animations());
+            .<PlacematTO>map(drawing -> new PlacematTO.Laid(drawing, outlineOf(id), description.placematText().orElse(LIKE_THE_TABLE)))
+            .orElseGet(PlacematTO.None::new);
+        var overlay = loadDrawing(id, "overlay")
+            .<OverlayTO>map(OverlayTO.Shown::new)
+            .orElseGet(OverlayTO.None::new);
+        return new TabletopTO(id, description.name(), surface, placemat, overlay, description.animations().asTO());
     }
 
     private Optional<DrawingTO> loadDrawing(String id, String name) {
         var light = loadAddress(id, name + "-light");
         return loadAddress(id, name + "-dark")
-            .map(dark -> new DrawingTO(light.orElse(null), dark));
+            .map(dark -> light
+                .<DrawingTO>map(address -> new DrawingTO.DayAndNight(address, dark))
+                .orElseGet(() -> new DrawingTO.AlwaysDark(dark)));
     }
 
     private Optional<String> loadAddress(String id, String drawing) {
@@ -92,6 +106,17 @@ public class ClasspathTabletopRepository implements TabletopRepository {
         }
     }
 
-    private record Description(String name, String placematText, AnimationsTO animations) {
+    private record Description(String name, Optional<PlacematText> placematText, Animations animations) {
+    }
+
+    private record Animations(List<String> ambient, Optional<String> cardLanded, Optional<String> consensus) {
+
+        AnimationsTO asTO() {
+            return new AnimationsTO(ambient, animation(cardLanded), animation(consensus));
+        }
+
+        private static AnimationTO animation(Optional<String> name) {
+            return name.<AnimationTO>map(AnimationTO.Playing::new).orElseGet(AnimationTO.None::new);
+        }
     }
 }

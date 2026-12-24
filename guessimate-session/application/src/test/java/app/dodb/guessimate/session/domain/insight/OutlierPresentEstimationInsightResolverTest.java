@@ -1,5 +1,6 @@
 package app.dodb.guessimate.session.domain.insight;
 
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.domain.Estimate;
 import app.dodb.guessimate.session.domain.Estimation;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,7 @@ class OutlierPresentEstimationInsightResolverTest {
         var secondEstimate = new Estimate("5");
         var thirdEstimate = new Estimate("5");
         var fourthEstimate = new Estimate("5");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new OutlierPresentEstimationInsightResolver(4, 3);
         var insights = resolver.resolve(estimation, emptySet());
@@ -34,7 +35,7 @@ class OutlierPresentEstimationInsightResolverTest {
         var firstEstimate = new Estimate("1");
         var secondEstimate = new Estimate("5");
         var thirdEstimate = new Estimate("5");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new OutlierPresentEstimationInsightResolver(4, 3);
         var insights = resolver.resolve(estimation, emptySet());
@@ -48,7 +49,7 @@ class OutlierPresentEstimationInsightResolverTest {
         var secondEstimate = new Estimate("5");
         var thirdEstimate = new Estimate("5");
         var fourthEstimate = new Estimate("5");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new OutlierPresentEstimationInsightResolver(4, 5);
         var insights = resolver.resolve(estimation, emptySet());
@@ -62,7 +63,7 @@ class OutlierPresentEstimationInsightResolverTest {
         var secondEstimate = new Estimate("1");
         var thirdEstimate = new Estimate("5");
         var fourthEstimate = new Estimate("5");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new OutlierPresentEstimationInsightResolver(4, 3);
         var insights = resolver.resolve(estimation, emptySet());
@@ -76,7 +77,7 @@ class OutlierPresentEstimationInsightResolverTest {
         var secondEstimate = new Estimate("5");
         var thirdEstimate = new Estimate("5");
         var fourthEstimate = new Estimate("5");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new OutlierPresentEstimationInsightResolver(4, 3);
         var insights = resolver.resolve(estimation, emptySet());
@@ -90,7 +91,7 @@ class OutlierPresentEstimationInsightResolverTest {
         var secondEstimate = new Estimate("8");
         var thirdEstimate = new Estimate("8");
         var fourthEstimate = new Estimate("8");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new OutlierPresentEstimationInsightResolver(4, 4);
         var insights = resolver.resolve(estimation, emptySet());
@@ -100,7 +101,7 @@ class OutlierPresentEstimationInsightResolverTest {
 
     @Test
     void resolve_whenNoEstimates_thenReturnsEmpty() {
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new OutlierPresentEstimationInsightResolver(4, 3);
         var insights = resolver.resolve(estimation, emptySet());
@@ -114,7 +115,7 @@ class OutlierPresentEstimationInsightResolverTest {
         var secondEstimate = new Estimate("1");
         var thirdEstimate = new Estimate("1");
         var fourthEstimate = new Estimate("13");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new OutlierPresentEstimationInsightResolver(4, 5);
         var insights = resolver.resolve(estimation, emptySet());
@@ -128,7 +129,7 @@ class OutlierPresentEstimationInsightResolverTest {
         var secondEstimate = new Estimate("1");
         var thirdEstimate = new Estimate("5");
         var fourthEstimate = new Estimate("13");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new OutlierPresentEstimationInsightResolver(4, 5);
         var insights = resolver.resolve(estimation, emptySet());

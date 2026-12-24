@@ -12,7 +12,17 @@ spring:
 
 smd:
   event-store:
+    enabled: false
+  durable-delivery:
     enabled: true
+    scheduling:
+      idle-backoff:
+        strategy: fixed
+        fixed-delay: 100ms
+    processing:
+      retry-backoff:
+        strategy: fixed
+        fixed-delay: 100ms
 
 otel:
   trace:

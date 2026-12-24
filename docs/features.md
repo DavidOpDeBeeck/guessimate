@@ -29,6 +29,7 @@ What people can do in Guessimate. Keep it to one line per promise, and update it
 ## After the reveal
 
 - The cards gather into piles, the most votes first.
+- Who didn't vote stays visible: their empty places slide together into a last pile, "No vote", with the names below.
 - A round gets at most two badges: one about the votes, such as Consensus or Outlier, and one about the session, such as
   On fire. Tapping a badge says what it means.
 - You react with a sticker on your own card. Everyone sees it.

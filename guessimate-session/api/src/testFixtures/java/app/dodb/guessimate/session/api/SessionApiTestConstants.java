@@ -23,7 +23,7 @@ public class SessionApiTestConstants {
     public static final String NON_EXISTENT_DECK_NAME_VALUE = "non-existent-deck";
 
     public static EstimationTO anEstimationTO() {
-        return new EstimationTO(ESTIMATION_ID_VALUE, Instant.now(), aDeckTO(), List.of(ESTIMATE_VALUE, ANOTHER_ESTIMATE_VALUE), emptySet(), 0, emptyMap());
+        return new EstimationTO(ESTIMATION_ID_VALUE, Instant.now(), aDeckTO(), List.of(ESTIMATE_VALUE, ANOTHER_ESTIMATE_VALUE), new Turnout.NotEveryone(), emptySet(), 0, emptyMap());
     }
 
     public static DeckTO aDeckTO() {

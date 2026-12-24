@@ -1,6 +1,7 @@
 package app.dodb.guessimate.session.api.event;
 
 import app.dodb.guessimate.session.api.EstimationInsight;
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.api.deck.DeckTO;
 import app.dodb.smd.api.event.SubjectId;
 
@@ -19,6 +20,7 @@ public record EstimationAddedEvent(@SubjectId("session") String sessionId,
                                    Instant timestamp,
                                    DeckTO deck,
                                    List<String> estimates,
+                                   Turnout turnout,
                                    Set<EstimationInsight> insights) implements SessionEvent {
 
     public EstimationAddedEvent {
@@ -27,6 +29,7 @@ public record EstimationAddedEvent(@SubjectId("session") String sessionId,
         requireNonNull(timestamp);
         requireNonNull(deck);
         estimates = List.copyOf(estimates);
+        requireNonNull(turnout);
         insights = Set.copyOf(insights);
     }
 

@@ -12,7 +12,8 @@ import {TabletopStore} from '../services/tabletop.store';
   `,
   template: `
     @for (layer of tabletop.layers(); track layer.id) {
-      @if (layer.look.placemat; as placemat) {
+      @let placemat = layer.look.placemat;
+      @if (placemat.type === 'LAID') {
         <div [class.gone]="gone() || !$last" [style.background-image]="'url(' + placemat.drawing + ')'"></div>
       }
     }

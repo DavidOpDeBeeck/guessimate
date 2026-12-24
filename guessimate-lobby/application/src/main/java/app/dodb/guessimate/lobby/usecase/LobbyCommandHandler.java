@@ -1,5 +1,6 @@
 package app.dodb.guessimate.lobby.usecase;
 
+import app.dodb.guessimate.lobby.api.Actor;
 import app.dodb.guessimate.lobby.api.command.SetTrickThrowsCommand;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
 import app.dodb.guessimate.lobby.api.command.CheckLobbyActivityCommand;
@@ -44,6 +45,7 @@ import java.time.Instant;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toSet;
 
 @Component
@@ -80,8 +82,8 @@ public class LobbyCommandHandler {
     }
 
     @CommandHandler
-    public void handle(ConnectUserToLobbyCommand command) {
-        var userId = new UserId(command.userId());
+    public void handle(ConnectUserToLobbyCommand command, Actor.Person person) {
+        var userId = new UserId(person.userId());
         var sessionId = new SessionId(command.sessionId());
         LobbyInfoSetEvent snapshot = doWithLobby(
             sessionId,
@@ -92,15 +94,15 @@ public class LobbyCommandHandler {
     }
 
     @CommandHandler
-    public void handle(DisconnectUserFromLobbyCommand command) {
-        var userId = new UserId(command.userId());
+    public void handle(DisconnectUserFromLobbyCommand command, Actor.Person person) {
+        var userId = new UserId(person.userId());
         var sessionId = new SessionId(command.sessionId());
         doWithLobby(sessionId, lobby -> lobby.disconnect(userId));
     }
 
     @CommandHandler
-    public void handle(UserActionCommand<?> command) {
-        var userId = new UserId(command.userId());
+    public void handle(UserActionCommand<?> command, Actor.Person person) {
+        var userId = new UserId(person.userId());
         var sessionId = new SessionId(command.sessionId());
         doWithLobby(sessionId, lobby -> {
             Instant now = timeProvider.now();
@@ -113,7 +115,7 @@ public class LobbyCommandHandler {
                 case SetDeckCommand(var name) -> queryGateway.send(new FindDeckByNameQuery(name)).ifPresent(lobby::setDeck);
                 case SetTabletopCommand(var tabletop) -> tabletopRepository.findById(tabletop).ifPresent(found -> lobby.setTabletop(found.id()));
                 case SetAutoRevealCommand(var enabled) -> lobby.setAutoReveal(enabled);
-                case SetAutoJoinCommand(var role) -> lobby.setAutoJoin(role);
+                case SetAutoJoinCommand(var autoJoin) -> lobby.setAutoJoin(autoJoin);
                 case SetTimerDurationCommand(var timerDuration) -> lobby.setTimerDuration(timerDuration, now);
                 case SetReactionsEnabledCommand(var enabled) -> lobby.setReactionsEnabled(enabled);
                 case SetTrickThrowsCommand(var enabled) -> lobby.setTrickThrows(enabled);
@@ -143,7 +145,7 @@ public class LobbyCommandHandler {
     }
 
     private void doWithLobby(SessionId sessionId, Consumer<Lobby> consumer) {
-        doWithLobby(sessionId, consumer, lobby -> null);
+        doWithLobby(sessionId, consumer, identity());
     }
 
     private <T> T doWithLobby(SessionId sessionId, Consumer<Lobby> consumer, Function<Lobby, T> resultProvider) {
@@ -159,8 +161,8 @@ public class LobbyCommandHandler {
 
     private void completeEstimation(Lobby lobby) {
         lobby.votes().ifPresent(votes -> {
-            var estimationId = commandGateway.send(new AddEstimationCommand(lobby.sessionId(), votes.deck(), votes.estimates(), votes.votingTime().orElse(null)));
-            lobby.completeEstimation(new EstimationId(estimationId), votes);
+            var estimationId = commandGateway.send(new AddEstimationCommand(lobby.sessionId(), votes.deck(), votes.estimates(), votes.turnout()));
+            lobby.completeEstimation(new EstimationId(estimationId));
         });
     }
 

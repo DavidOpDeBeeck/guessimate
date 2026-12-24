@@ -120,7 +120,7 @@ export class DeckComponent {
   protected readonly FRESH = [-4, 2, -1];
   protected readonly allIn = computed(() => this.table.canReveal() && !this.table.votesRemaining());
 
-  protected readonly revealing = computed(() => this.table.revealsAt() !== null);
+  protected readonly revealing = computed(() => this.table.reveal().type === 'RUNNING');
 
   private readonly size = computed(() => Math.min(MOST, this.table.votes()));
   private readonly step = computed(() => Math.min(3, 12 / Math.max(1, this.size() - 1)));
@@ -132,15 +132,15 @@ export class DeckComponent {
   })));
 
   protected readonly clock = computed(() => {
-    const at = this.table.expiresAt();
-    const revealsAt = this.table.revealsAt();
-    if (at === null && revealsAt === null) return '';
+    const timeUp = this.table.timeUp();
+    const reveal = this.table.reveal();
+    if (timeUp.type === 'STOPPED' && reveal.type === 'STOPPED') return '';
     const seconds = this.table.timerSeconds();
     const total = seconds * 1000;
-    const left = at === null ? total : Math.min(total, Math.max(0, at - Date.now()));
+    const left = timeUp.type === 'STOPPED' ? total : Math.min(total, Math.max(0, timeUp.until - Date.now()));
     const time = total ? 1 - left / total : 0;
     const from = total ? gone(time, seconds) : 0;
-    if (revealsAt !== null) return `--from:${from};--ms:${Math.max(0, revealsAt - Date.now())}ms;--pace:linear`;
+    if (reveal.type === 'RUNNING') return `--from:${from};--ms:${Math.max(0, reveal.until - Date.now())}ms;--pace:linear`;
     if (!left) return '--from:1;--ms:0ms;--pace:linear';
     return `--from:${from};--ms:${left}ms;--pace:${paceFrom(time, seconds)}`;
   });
@@ -158,6 +158,6 @@ export class DeckComponent {
     if (performance.now() - this.changed < DOUBLE_TAP) return;
     this.changed = performance.now();
     if (this.table.revealed()) this.table.startRound();
-    else this.table.reveal();
+    else this.table.revealCards();
   }
 }

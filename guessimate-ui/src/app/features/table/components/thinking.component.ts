@@ -1,4 +1,4 @@
-import {afterRenderEffect, Component, computed, ElementRef, inject, viewChild} from '@angular/core';
+import {afterRenderEffect, Component, ElementRef, inject, viewChild} from '@angular/core';
 import {TabletopStore} from '../../tabletops/services/tabletop.store';
 
 @Component({
@@ -11,9 +11,10 @@ import {TabletopStore} from '../../tabletops/services/tabletop.store';
     @media (prefers-reduced-motion: reduce) { .runner { animation: none; } }
   `,
   template: `
-    @if (placemat(); as placemat) {
+    @let mat = placemat();
+    @if (mat.type === 'LAID') {
       <svg fill="none" aria-hidden="true" viewBox="0 0 100 140" class="absolute inset-0 size-full overflow-visible">
-        <path #runner [attr.d]="placemat.outline" stroke-width="1.8" stroke-linecap="round" pathLength="1" class="runner stroke-on-table-runner"/>
+        <path #runner [attr.d]="mat.outline" stroke-width="1.8" stroke-linecap="round" pathLength="1" class="runner stroke-on-table-runner"/>
       </svg>
     } @else {
       <svg fill="none" aria-hidden="true" class="absolute inset-0 size-full overflow-visible">
@@ -25,7 +26,7 @@ import {TabletopStore} from '../../tabletops/services/tabletop.store';
 })
 export class ThinkingComponent {
   private readonly tabletop = inject(TabletopStore);
-  protected readonly placemat = computed(() => this.tabletop.look()?.placemat);
+  protected readonly placemat = this.tabletop.placemat;
   private readonly runner = viewChild.required<ElementRef<SVGElement>>('runner');
 
   constructor() {

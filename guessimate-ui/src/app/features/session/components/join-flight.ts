@@ -1,15 +1,15 @@
 import {prefersReducedMotion} from '../../../shared/ui/looks';
-import {UserRole} from '../models/session.model';
+import {Seat} from '../models/session.model';
 
 const SEAT = '[data-my-slot]';
 const NAME = '[data-my-name]';
 
 const FRAMES = 30;
 
-export async function flyToTable(card: HTMLElement, page: HTMLElement, role: UserRole): Promise<void> {
+export async function flyToTable(card: HTMLElement, page: HTMLElement, seat: Seat): Promise<void> {
   if (prefersReducedMotion()) return;
   const flying = lift(card, page);
-  const place = await settled(() => (role === 'ESTIMATOR' && page.querySelector(SEAT)) || page.querySelector(NAME));
+  const place = await settled(() => (seat.type === 'PLAYING' && page.querySelector(SEAT)) || page.querySelector(NAME));
   await (place ? fly(flying, place) : fade(flying)).finally(() => flying.remove());
 }
 

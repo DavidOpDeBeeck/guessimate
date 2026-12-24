@@ -2,6 +2,7 @@ package app.dodb.guessimate.session.drivenadapter.sessionview;
 
 import app.dodb.guessimate.session.IntegrationTest;
 import app.dodb.guessimate.session.api.EstimationTO;
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.api.event.EstimationAddedEvent;
 import app.dodb.guessimate.session.api.event.EstimationRemovedEvent;
 import app.dodb.guessimate.session.api.event.SessionCreatedEvent;
@@ -46,7 +47,7 @@ class SessionViewEventHandlerIntegrationTest {
     @Test
     void handleEstimationAddedEvent() {
         eventBus.publish(new SessionCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new EstimationAddedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, Instant.now(), aDeckTO(), List.of(ESTIMATE_VALUE), Set.of(SOLO_VOTE)));
+        eventBus.publish(new EstimationAddedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, Instant.now(), aDeckTO(), List.of(ESTIMATE_VALUE), new Turnout.NotEveryone(), Set.of(SOLO_VOTE)));
 
         var actual = repository.findById(SESSION_ID_VALUE)
             .orElse(null);
@@ -56,13 +57,13 @@ class SessionViewEventHandlerIntegrationTest {
                 .withIgnoredFieldsOfTypes(Instant.class)
                 .build())
             .isEqualTo(new SessionView(SESSION_ID_VALUE, new SessionViewData(Set.of(new EstimationTO(ESTIMATION_ID_VALUE, Instant.now(), aDeckTO(), List.of(ESTIMATE_VALUE),
-                Set.of(SOLO_VOTE.name()), 1, Map.of(ESTIMATE_VALUE, 1L))))));
+                new Turnout.NotEveryone(), Set.of(SOLO_VOTE.name()), 1, Map.of(ESTIMATE_VALUE, 1L))))));
     }
 
     @Test
     void handleEstimationRemovedEvent() {
         eventBus.publish(new SessionCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new EstimationAddedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, Instant.now(), aDeckTO(), List.of(ESTIMATE_VALUE), Set.of(SOLO_VOTE)));
+        eventBus.publish(new EstimationAddedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE, Instant.now(), aDeckTO(), List.of(ESTIMATE_VALUE), new Turnout.NotEveryone(), Set.of(SOLO_VOTE)));
         eventBus.publish(new EstimationRemovedEvent(SESSION_ID_VALUE, ESTIMATION_ID_VALUE));
 
         var actual = repository.findById(SESSION_ID_VALUE)

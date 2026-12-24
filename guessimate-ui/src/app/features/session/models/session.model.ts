@@ -14,18 +14,22 @@ export type CardBack = {
   name: string;
 }
 
-export type Drawing = { light: string | null; dark: string };
+export type Drawing = { type: 'DAY_AND_NIGHT'; light: string; dark: string } | { type: 'ALWAYS_DARK'; dark: string };
+
+export type Placemat = { type: 'NONE' } | { type: 'LAID'; drawing: Drawing; outline: string; text: 'LIGHT' | 'LIKE_THE_TABLE' };
+
+export type Overlay = { type: 'NONE' } | { type: 'SHOWN'; drawing: Drawing };
+
+export type TabletopAnimation = { type: 'NONE' } | { type: 'PLAYING'; name: string };
 
 export type Tabletop = {
   id: string;
   name: string;
   surface: Drawing;
-  placemat: (Drawing & { outline: string; text: 'light' | null }) | null;
-  overlay: Drawing | null;
-  animations: TabletopAnimationNames;
+  placemat: Placemat;
+  overlay: Overlay;
+  animations: { ambient: string[]; cardLanded: TabletopAnimation; consensus: TabletopAnimation };
 }
-
-export type TabletopAnimationNames = { ambient: string[]; cardLanded: string | null; consensus: string | null };
 
 export type TimerDuration = 'DISABLED' | 'FIVE_SECONDS' | 'TEN_SECONDS' | 'THIRTY_SECONDS';
 
@@ -47,9 +51,9 @@ export type EstimationInsights = "CONSENSUS" | "CONSENSUS_HOT_STREAK" | "SOLO_VO
 
 export type LobbyConfiguration = {
   deck: Deck;
-  tabletop: string | null;
+  tabletop: string;
   autoReveal: boolean;
-  autoJoinRole: UserRole | null;
+  autoJoin: AutoJoin;
   timerDuration: TimerDuration;
   reactionsEnabled: boolean;
   trickThrows: boolean;
@@ -58,29 +62,36 @@ export type LobbyConfiguration = {
 export type LobbyInfo = {
   sessionId: string;
   configuration: LobbyConfiguration;
-  previousEstimationId: string;
-  status: SessionStatus;
+  round: Round;
   users: UserInfo[];
-  timer: RoundTimer;
-  revealAt: string | null;
 }
 
-export type SessionStatus = "ESTIMATING" | "ESTIMATION_COMPLETED"
+export type Round = { type: 'VOTING'; timer: RoundTimer; countdown: Countdown } | { type: 'REVEALED'; estimationId: string; deck: Deck; players: RoundPlayer[] };
+
+export type RoundPlayer = { userId: string; username: string; cardBack: string; vote: Vote };
 
 export type RoundTimer = { type: 'OFF' } | { type: 'RUNNING'; expiresAt: string };
 
+export type Countdown = { type: 'NOT_STARTED' } | { type: 'RUNNING'; revealAt: string };
+
 export type UserRole = "ESTIMATOR" | "OBSERVER"
+
+export type AutoJoin = 'DISABLED' | UserRole;
 
 export type UserInfo = {
   userId: string;
   username: string;
-  role: UserRole | null;
-  cardBack: string | null;
+  cardBack: string;
+  seat: Seat;
+  reaction: Reaction;
   self: boolean;
-  estimate: string | null;
-  trick?: Trick;
-  reaction: Emoji | null;
 }
+
+export type Seat = { type: 'UNDECIDED' } | { type: 'WATCHING' } | { type: 'PLAYING'; vote: Vote };
+
+export type Vote = { type: 'NOT_VOTED' } | { type: 'VOTED'; estimate: string; trick?: Trick };
+
+export type Reaction = { type: 'NONE' } | { type: 'GIVEN'; emoji: Emoji };
 
 export type SetUserRoleCommand = WebsocketMessage<'SetUserRoleCommand', { role: UserRole; }>;
 export type SetEstimateCommand = WebsocketMessage<'SetEstimateCommand', { estimate: string; trick: Trick; }>;
@@ -92,7 +103,7 @@ export type SetCardBackCommand = WebsocketMessage<'SetCardBackCommand', { cardBa
 export type SetDeckCommand = WebsocketMessage<'SetDeckCommand', { name: string; }>;
 export type SetTabletopCommand = WebsocketMessage<'SetTabletopCommand', { tabletop: string; }>;
 export type SetAutoRevealCommand = WebsocketMessage<'SetAutoRevealCommand', { enabled: boolean; }>;
-export type SetAutoJoinCommand = WebsocketMessage<'SetAutoJoinCommand', { role: UserRole | null; }>;
+export type SetAutoJoinCommand = WebsocketMessage<'SetAutoJoinCommand', { autoJoin: AutoJoin; }>;
 export type SetTimerDurationCommand = WebsocketMessage<'SetTimerDurationCommand', { timerDuration: TimerDuration; }>;
 export type SetReactionsEnabledCommand = WebsocketMessage<'SetReactionsEnabledCommand', { enabled: boolean; }>;
 export type SetTrickThrowsCommand = WebsocketMessage<'SetTrickThrowsCommand', { enabled: boolean; }>;
@@ -123,12 +134,13 @@ export type CardBackSetEvent = WebsocketMessage<'CardBackSetEvent', { userId: st
 export type EstimateSetEvent = WebsocketMessage<'EstimateSetEvent', { userId: string; estimate: string; trick: Trick; }>;
 export type EstimateClearedEvent = WebsocketMessage<'EstimateClearedEvent', { userId: string; }>;
 export type EstimationStartedEvent = WebsocketMessage<'EstimationStartedEvent', { timer: RoundTimer }>;
-export type EstimationCompletedEvent = WebsocketMessage<'EstimationCompletedEvent', { estimationId: string }>;
+export type RoundTimerSetEvent = WebsocketMessage<'RoundTimerSetEvent', { timer: RoundTimer }>;
+export type EstimationCompletedEvent = WebsocketMessage<'EstimationCompletedEvent', { estimationId: string; players: RoundPlayer[] }>;
 export type DeckSetEvent = WebsocketMessage<'DeckSetEvent', { deck: Deck }>;
 export type TabletopSetEvent = WebsocketMessage<'TabletopSetEvent', { tabletop: string }>;
 export type AutoRevealEnabledEvent = WebsocketMessage<'AutoRevealEnabledEvent', { autoReveal: boolean }>;
 export type AutoRevealDisabledEvent = WebsocketMessage<'AutoRevealDisabledEvent', { autoReveal: boolean }>;
-export type AutoJoinUpdatedEvent = WebsocketMessage<'AutoJoinUpdatedEvent', { role: UserRole | null }>;
+export type AutoJoinUpdatedEvent = WebsocketMessage<'AutoJoinUpdatedEvent', { autoJoin: AutoJoin }>;
 export type TimerDurationSetEvent = WebsocketMessage<'TimerDurationSetEvent', { timerDuration: TimerDuration }>;
 export type ReactionsEnabledEvent = WebsocketMessage<'ReactionsEnabledEvent', {}>;
 export type ReactionsDisabledEvent = WebsocketMessage<'ReactionsDisabledEvent', {}>;
@@ -140,6 +152,10 @@ export type ReactionSetEvent = WebsocketMessage<'ReactionSetEvent', { userId: st
 export type ReactionClearedEvent = WebsocketMessage<'ReactionClearedEvent', { userId: string }>;
 export type LobbyInfoSetEvent = WebsocketMessage<'LobbyInfoSetEvent', LobbyInfo>;
 
+export type Actor = { type: 'PERSON'; userId: string } | { type: 'SERVER' };
+
+export type SentEvent = { by: Actor; event: SessionWebSocketEvents };
+
 export type SessionWebSocketEvents = KeepAliveEvent
   | UserConnectedEvent
   | UserDisconnectedEvent
@@ -149,6 +165,7 @@ export type SessionWebSocketEvents = KeepAliveEvent
   | EstimateSetEvent
   | EstimateClearedEvent
   | EstimationStartedEvent
+  | RoundTimerSetEvent
   | EstimationCompletedEvent
   | DeckSetEvent
   | TabletopSetEvent

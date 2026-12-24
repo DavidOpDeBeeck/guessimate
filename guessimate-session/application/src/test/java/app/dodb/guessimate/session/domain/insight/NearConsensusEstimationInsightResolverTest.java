@@ -1,5 +1,6 @@
 package app.dodb.guessimate.session.domain.insight;
 
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.domain.Estimate;
 import app.dodb.guessimate.session.domain.Estimation;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,7 @@ class NearConsensusEstimationInsightResolverTest {
         var secondEstimate = new Estimate("5");
         var thirdEstimate = new Estimate("5");
         var fourthEstimate = new Estimate("8");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new NearConsensusEstimationInsightResolver(0.75);
         var insights = resolver.resolve(estimation, emptySet());
@@ -37,7 +38,7 @@ class NearConsensusEstimationInsightResolverTest {
         var fourthEstimate = new Estimate("8");
         var fifthEstimate = new Estimate("8");
         var sixthEstimate = new Estimate("8");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate, fifthEstimate, sixthEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate, fifthEstimate, sixthEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new NearConsensusEstimationInsightResolver(0.5);
         var insights = resolver.resolve(estimation, emptySet());
@@ -51,7 +52,7 @@ class NearConsensusEstimationInsightResolverTest {
         var secondEstimate = new Estimate("5");
         var thirdEstimate = new Estimate("8");
         var fourthEstimate = new Estimate("13");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new NearConsensusEstimationInsightResolver(0.75);
         var insights = resolver.resolve(estimation, emptySet());
@@ -64,7 +65,7 @@ class NearConsensusEstimationInsightResolverTest {
         var firstEstimate = new Estimate("5");
         var secondEstimate = new Estimate("5");
         var thirdEstimate = new Estimate("5");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new NearConsensusEstimationInsightResolver(0.75);
         var insights = resolver.resolve(estimation, emptySet());
@@ -74,7 +75,7 @@ class NearConsensusEstimationInsightResolverTest {
 
     @Test
     void resolve_whenNoEstimates_thenReturnsEmpty() {
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new NearConsensusEstimationInsightResolver(0.75);
         var insights = resolver.resolve(estimation, emptySet());
@@ -85,7 +86,7 @@ class NearConsensusEstimationInsightResolverTest {
     @Test
     void resolve_whenSingleEstimate_thenReturnsEmpty() {
         var firstEstimate = new Estimate("5");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new NearConsensusEstimationInsightResolver(0.75);
         var insights = resolver.resolve(estimation, emptySet());
@@ -99,7 +100,7 @@ class NearConsensusEstimationInsightResolverTest {
         var secondEstimate = new Estimate("2");
         var thirdEstimate = new Estimate("3");
         var fourthEstimate = new Estimate("5");
-        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci());
+        var estimation = new Estimation(randomEstimationId(), Instant.now(), List.of(firstEstimate, secondEstimate, thirdEstimate, fourthEstimate), modifiedFibonacci(), new Turnout.NotEveryone());
 
         var resolver = new NearConsensusEstimationInsightResolver(0.75);
         var insights = resolver.resolve(estimation, emptySet());

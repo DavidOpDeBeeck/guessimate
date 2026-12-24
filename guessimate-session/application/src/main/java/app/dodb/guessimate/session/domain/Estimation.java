@@ -1,16 +1,14 @@
 package app.dodb.guessimate.session.domain;
 
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.domain.deck.Deck;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static java.util.Objects.requireNonNull;
-import static java.util.Optional.ofNullable;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.counting;
 import static java.util.stream.Collectors.groupingBy;
@@ -21,18 +19,14 @@ public class Estimation {
     private final Instant timestamp;
     private final List<Estimate> estimates;
     private final Deck deck;
-    private final Duration votingTime;
+    private final Turnout turnout;
 
-    public Estimation(EstimationId estimationId, Instant timestamp, List<Estimate> estimates, Deck deck) {
-        this(estimationId, timestamp, estimates, deck, null);
-    }
-
-    public Estimation(EstimationId estimationId, Instant timestamp, List<Estimate> estimates, Deck deck, Duration votingTime) {
+    public Estimation(EstimationId estimationId, Instant timestamp, List<Estimate> estimates, Deck deck, Turnout turnout) {
         this.estimationId = requireNonNull(estimationId);
         this.timestamp = requireNonNull(timestamp);
         this.estimates = requireNonNull(estimates);
         this.deck = requireNonNull(deck);
-        this.votingTime = votingTime;
+        this.turnout = requireNonNull(turnout);
     }
 
     public boolean isConsensus() {
@@ -69,8 +63,8 @@ public class Estimation {
         return deck;
     }
 
-    public Optional<Duration> getVotingTime() {
-        return ofNullable(votingTime);
+    public Turnout getTurnout() {
+        return turnout;
     }
 
     public Map<Estimate, Integer> deckIndexByEstimate() {

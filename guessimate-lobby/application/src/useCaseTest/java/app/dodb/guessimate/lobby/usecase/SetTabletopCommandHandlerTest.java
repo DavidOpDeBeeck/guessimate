@@ -6,7 +6,6 @@ import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANOTHER_TABLETOP_VALUE;
@@ -46,7 +45,6 @@ class SetTabletopCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     @ParameterizedTest
-    @NullSource
     @ValueSource(strings = {ANOTHER_TABLETOP_VALUE, "unknown", ""})
     void whenTheSameOrNotOffered(String tabletop) {
         given(
@@ -60,6 +58,6 @@ class SetTabletopCommandHandlerTest extends CommandHandlerTestBase {
     }
 
     private void send(SetTabletopCommand command) {
-        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
+        smd.send(new UserActionCommand<>(SESSION_ID_VALUE, command));
     }
 }

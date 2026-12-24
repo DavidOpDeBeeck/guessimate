@@ -1,5 +1,6 @@
 package app.dodb.guessimate.session.domain;
 
+import app.dodb.guessimate.session.api.Turnout;
 import app.dodb.guessimate.session.domain.deck.Deck;
 
 import java.time.Instant;
@@ -23,11 +24,11 @@ public class SessionTestConstants {
     }
 
     public static Estimation anEstimation() {
-        return new Estimation(ESTIMATION_ID, Instant.now(), List.of(anEstimate(), anotherEstimate()), aDeck());
+        return new Estimation(ESTIMATION_ID, Instant.now(), List.of(anEstimate(), anotherEstimate()), aDeck(), new Turnout.NotEveryone());
     }
 
     public static Estimation aRound(Instant timestamp, String... votes) {
-        return new Estimation(randomEstimationId(), timestamp, Stream.of(votes).map(Estimate::new).toList(), modifiedFibonacci());
+        return new Estimation(randomEstimationId(), timestamp, Stream.of(votes).map(Estimate::new).toList(), modifiedFibonacci(), new Turnout.NotEveryone());
     }
 
     public static Deck aDeck() {

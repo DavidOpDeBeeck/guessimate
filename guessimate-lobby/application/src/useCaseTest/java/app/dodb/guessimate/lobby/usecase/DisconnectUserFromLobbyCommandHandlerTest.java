@@ -25,7 +25,7 @@ class DisconnectUserFromLobbyCommandHandlerTest extends CommandHandlerTestBase {
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE)
         );
 
-        smd.send(new DisconnectUserFromLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE));
+        smd.send(new DisconnectUserFromLobbyCommand(SESSION_ID_VALUE));
 
         assertThat(smd.getEvents())
             .containsExactly(new UserDisconnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE));
@@ -39,7 +39,7 @@ class DisconnectUserFromLobbyCommandHandlerTest extends CommandHandlerTestBase {
             new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP)
         );
 
-        smd.send(new DisconnectUserFromLobbyCommand(SESSION_ID_VALUE, USER_ID_VALUE));
+        smd.send(new DisconnectUserFromLobbyCommand(SESSION_ID_VALUE));
 
         assertThat(smd.getEvents())
             .containsExactly(new UserDisconnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE));

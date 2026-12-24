@@ -9,19 +9,21 @@ import {CardBackService} from '../../card-backs/services/card-back.service';
 import {DebugService} from '../../debug/services/debug.service';
 import {TabletopService} from '../../tabletops/services/tabletop.service';
 import {
+  AutoJoin,
   Emoji,
   Estimation,
   LobbyInfo,
+  SentEvent,
   Session,
   SessionWebSocketCommands,
-  SessionWebSocketEvents,
   TimerDuration,
   Trick,
   UserRole
 } from '../models/session.model';
+import {seatOf} from '../models/votes';
 import {applyEvent, withUser} from './lobby-events';
 
-type Phase = 'loading' | 'choosing' | 'joining' | 'in' | 'out';
+type Phase = 'loading' | 'unreachable' | 'choosing' | 'joining' | 'join-failed' | 'in' | 'out';
 
 @Injectable()
 export class SessionStore {
@@ -39,16 +41,16 @@ export class SessionStore {
   readonly cardBack = computed(() => this.lobby()?.users.find(user => user.self)?.cardBack ?? this.cardBackService.find(this.chosenCardBack())?.id ?? null);
 
   private readonly phase = signal<Phase>('loading');
-  readonly ready = computed(() => this.phase() !== 'loading');
+  readonly unreachable = computed(() => this.phase() === 'unreachable');
+  readonly ready = computed(() => this.phase() !== 'loading' && !this.unreachable());
   readonly joined = computed(() => this.phase() === 'in' || this.phase() === 'out');
   readonly disconnected = computed(() => this.phase() === 'out');
   readonly joining = computed(() => this.phase() === 'joining');
-  readonly joinFailed = signal(false);
-  readonly unreachable = signal(false);
+  readonly joinFailed = computed(() => this.phase() === 'join-failed');
 
   readonly retry = new Retry(() => this.ready() ? this.connect() : this.load());
 
-  private readonly connection = new WebSocketConnection<SessionWebSocketCommands, SessionWebSocketEvents>({
+  private readonly connection = new WebSocketConnection<SessionWebSocketCommands, SentEvent>({
     event: event => this.receive(event),
     lost: silent => this.lost(silent)
   });
@@ -83,16 +85,13 @@ export class SessionStore {
     this.phase.set('loading');
     this.lobby.set(null);
     this.estimations.set([]);
-    this.joinFailed.set(false);
-    this.unreachable.set(false);
     this.load();
   }
 
   join(username: string, role: UserRole): void {
-    if (this.phase() !== 'choosing') return;
+    if (this.phase() !== 'choosing' && !this.joinFailed()) return;
     this.chosen = {username: username.trim(), role};
     if (this.chosen.username) localStorage.setItem('username', this.chosen.username);
-    this.joinFailed.set(false);
     this.phase.set('joining');
     this.connect();
   }
@@ -149,8 +148,8 @@ export class SessionStore {
     this.send({type: 'SetAutoRevealCommand', enabled});
   }
 
-  setAutoJoin(role: UserRole | null): void {
-    this.send({type: 'SetAutoJoinCommand', role});
+  setAutoJoin(autoJoin: AutoJoin): void {
+    this.send({type: 'SetAutoJoinCommand', autoJoin});
   }
 
   setTimerDuration(timerDuration: TimerDuration): void {
@@ -179,7 +178,6 @@ export class SessionStore {
     ]).pipe(timeout(10_000)).subscribe({
       next: ([, estimations]) => {
         this.retry.stop();
-        this.unreachable.set(false);
         this.estimations.set(estimations);
         this.phase.set('choosing');
       },
@@ -188,7 +186,7 @@ export class SessionStore {
           this.router.navigateByUrl('/', {replaceUrl: true});
           return;
         }
-        this.unreachable.set(true);
+        this.phase.set('unreachable');
         this.retry.failed();
       }
     });
@@ -212,7 +210,7 @@ export class SessionStore {
     this.connection.open(`${environment.webSocketBaseUrl}/ws/lobby/${encodeURIComponent(this.sessionId)}?${query}`);
   }
 
-  private receive(event: SessionWebSocketEvents): void {
+  private receive({event}: SentEvent): void {
     this.debugService.logReceived(this.sessionId, event);
     if (event.type === 'LobbyInfoSetEvent') {
       this.enter(event);
@@ -226,7 +224,7 @@ export class SessionStore {
   private enter(lobby: LobbyInfo): void {
     const self = lobby.users.find(user => user.self);
     if (self) {
-      lobby = withUser(lobby, self.userId, {role: this.chosen.role});
+      lobby = withUser(lobby, self.userId, {seat: seatOf(this.chosen.role)});
       this.setUserRole(this.chosen.role);
     }
     this.retry.stop();
@@ -237,8 +235,7 @@ export class SessionStore {
   private lost(silent: boolean): void {
     const phase = this.phase();
     if (phase === 'joining') {
-      this.joinFailed.set(true);
-      this.phase.set('choosing');
+      this.phase.set('join-failed');
       return;
     }
     this.phase.set('out');

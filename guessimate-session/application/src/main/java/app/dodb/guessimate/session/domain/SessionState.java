@@ -32,7 +32,8 @@ public class SessionState {
             event.estimates().stream()
                 .map(Estimate::new)
                 .toList(),
-            Deck.from(event.deck())
+            Deck.from(event.deck()),
+            event.turnout()
         );
         estimations.add(estimation);
     }

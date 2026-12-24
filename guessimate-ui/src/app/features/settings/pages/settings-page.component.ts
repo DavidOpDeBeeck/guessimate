@@ -1,5 +1,5 @@
 import {Component, computed, inject} from '@angular/core';
-import {TimerDuration, UserRole} from '../../session/models/session.model';
+import {AutoJoin, TimerDuration} from '../../session/models/session.model';
 import {SessionStore} from '../../session/services/session.store';
 import {TabletopPickerComponent} from '../../tabletops/components/tabletop-picker.component';
 import {ChoiceComponent, Option} from '../components/choice.component';
@@ -22,7 +22,7 @@ import {DeckService} from '../services/deck.service';
       <app-switch label="Auto reveal" [on]="configuration.autoReveal" (changed)="store.setAutoReveal($event)"/>
       <app-switch label="Reactions" [on]="configuration.reactionsEnabled" (changed)="store.setReactionsEnabled($event)"/>
       <app-switch label="Trick throws" [on]="configuration.trickThrows" (changed)="store.setTrickThrows($event)"/>
-      <app-choice label="Auto join" [options]="autoJoinRoles" [value]="configuration.autoJoinRole" (changed)="store.setAutoJoin($event)"/>
+      <app-choice label="Auto join" [options]="autoJoins" [value]="configuration.autoJoin" (changed)="store.setAutoJoin($event)"/>
     }
   `
 })
@@ -37,8 +37,8 @@ export class SettingsPageComponent {
     {value: 'TEN_SECONDS', label: '10s'},
     {value: 'THIRTY_SECONDS', label: '30s'},
   ];
-  protected readonly autoJoinRoles: Option<UserRole | null>[] = [
-    {value: null, label: 'Off'},
+  protected readonly autoJoins: Option<AutoJoin>[] = [
+    {value: 'DISABLED', label: 'Off'},
     {value: 'ESTIMATOR', label: 'Estimator'},
     {value: 'OBSERVER', label: 'Observer'},
   ];

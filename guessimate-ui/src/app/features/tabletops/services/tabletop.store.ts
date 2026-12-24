@@ -1,6 +1,6 @@
 import {computed, effect, inject, Injectable, signal, untracked} from '@angular/core';
 import {SessionStore} from '../../session/services/session.store';
-import {TabletopLook, TabletopService} from './tabletop.service';
+import {PlacematLook, TabletopLook, TabletopService} from './tabletop.service';
 
 export type Layer = { id: number; look: TabletopLook };
 
@@ -11,10 +11,12 @@ export class TabletopStore {
 
   readonly layers = signal<Layer[]>([]);
   readonly look = computed(() => this.layers().at(-1)?.look);
+  readonly placemat = computed<PlacematLook>(() => this.look()?.placemat ?? {type: 'NONE'});
 
   private readonly wanted = computed(() => {
-    const tabletop = this.tabletops.find(this.session.lobby()?.configuration.tabletop ?? null);
-    return tabletop && this.tabletops.lookOf(tabletop);
+    const lobby = this.session.lobby();
+    const tabletop = lobby && this.tabletops.find(lobby.configuration.tabletop);
+    return tabletop ? this.tabletops.lookOf(tabletop) : undefined;
   }, {equal: (a, b) => a?.surface === b?.surface});
   private count = 0;
 
@@ -27,7 +29,9 @@ export class TabletopStore {
       const lay = () => {
         if (!replaced) this.layers.update(layers => [...layers, {id: this.count++, look}]);
       };
-      Promise.allSettled([look.surface, look.placemat?.drawing, look.overlay].map(drawn)).then(lay);
+      const {placemat, overlay} = look;
+      const drawings = [look.surface, ...(placemat.type === 'LAID' ? [placemat.drawing] : []), ...(overlay.type === 'SHOWN' ? [overlay.drawing] : [])];
+      Promise.allSettled(drawings.map(drawn)).then(lay);
     });
   }
 
@@ -36,8 +40,7 @@ export class TabletopStore {
   }
 }
 
-async function drawn(drawing: string | null | undefined) {
-  if (!drawing) return;
+async function drawn(drawing: string) {
   const image = new Image();
   image.src = drawing;
   await image.decode();

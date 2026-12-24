@@ -8,5 +8,6 @@ public record SetEstimateCommand(String estimate, Trick trick) implements WebSoc
 
     public SetEstimateCommand {
         requireNonNull(estimate);
+        requireNonNull(trick);
     }
 }

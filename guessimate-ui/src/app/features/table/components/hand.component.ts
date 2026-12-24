@@ -2,6 +2,7 @@ import {ApplicationRef, Component, DestroyRef, effect, ElementRef, inject, input
 import {cardBackLook} from '../../../shared/ui/card-back.directive';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {Trick} from '../../session/models/session.model';
+import {isVoteFor} from '../../session/models/votes';
 import {SessionStore} from '../../session/services/session.store';
 import {TabletopAnimations} from '../../tabletops/services/tabletop-animations';
 import {Air, airShadow, airTransform, bend, clamp, flightOf, isTurnedOver, Point, Pose, RUSH, touchdown} from '../motion/flight';
@@ -114,7 +115,7 @@ export class HandComponent {
       const refused = this.table.refused();
       if (!refused) return;
       untracked(() => {
-        if (refused.card && !this.out().has(refused.card)) this.flyHome(refused.card);
+        if (refused.type === 'VOTED' && !this.out().has(refused.estimate)) this.flyHome(refused.estimate);
         this.table.settle();
       });
     });
@@ -126,14 +127,16 @@ export class HandComponent {
   }
 
   takeBack() {
-    const card = this.table.myCard();
-    if (!card || !this.table.canPlay() || (this.out().has(card) && this.gone() !== card)) return;
+    const vote = this.table.myVote();
+    if (vote.type === 'NOT_VOTED' || !this.table.canPlay()) return;
+    const card = vote.estimate;
+    if (this.out().has(card) && this.gone() !== card) return;
     if (this.gone() !== card) this.flyHome(card);
     this.table.takeBack();
   }
 
   protected isDown(card: string) {
-    return this.table.canPlay() && this.table.myCard() === card && this.gone() !== card;
+    return this.table.canPlay() && isVoteFor(this.table.myVote(), card) && this.gone() !== card;
   }
 
   protected pointAt({pointerType, target}: PointerEvent) {
@@ -328,8 +331,8 @@ export class HandComponent {
       this.table.vote(card, trick);
       return;
     }
-    const mine = this.table.myCard();
-    const onSeat = mine === card || mine === this.gone() ? null : mine;
+    const mine = this.table.myVote();
+    const onSeat = mine.type === 'NOT_VOTED' || mine.estimate === card || mine.estimate === this.gone() ? undefined : mine.estimate;
     this.inAir++;
     this.table.takeOff();
     this.table.vote(card, trick);

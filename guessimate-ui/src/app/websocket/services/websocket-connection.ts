@@ -6,7 +6,7 @@ const SILENCE_IN_DOUBT = 20_000;
 const LAST_CHANCE = 3_000;
 const OPENING = 10_000;
 
-export class WebSocketConnection<Command extends WebsocketMessage<string, unknown>, Event extends WebsocketMessage<string, unknown>> {
+export class WebSocketConnection<Command extends WebsocketMessage<string, unknown>, Event> {
 
   private socket: WebSocket | undefined;
   private watch: number | undefined;

@@ -7,6 +7,7 @@ public sealed interface WebSocketEvent extends Event
     EstimateClearedEvent,
     EstimationCompletedEvent,
     EstimationStartedEvent,
+    RoundTimerSetEvent,
     KeepAliveEvent,
     LobbyInfoSetEvent,
     UserConnectedEvent,

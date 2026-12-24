@@ -61,7 +61,7 @@ export class PlacedStickers implements Board {
     });
 
     const travelling = untracked(() => this.table.sawReveal()) && !prefersReducedMotion();
-    const wait = travelling ? GATHER + GATHER_EVERY * untracked(() => this.table.votes()) : 0;
+    const wait = travelling ? GATHER + GATHER_EVERY * untracked(() => this.table.inRound().length) : 0;
     const gathering = window.setTimeout(() => this.gathered.set(true), wait);
     if (!wait) this.gathered.set(true);
 

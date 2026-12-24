@@ -1,11 +1,13 @@
 // The server, invented and in the browser: it answers the app as the real one does, and a scene can make the others do things.
 import {HttpInterceptorFn, HttpResponse} from '@angular/common/http';
 import {delay, of} from 'rxjs';
-import {CardBack, Deck, Estimation, LobbyInfo, RoundTimer, SessionWebSocketCommands, SessionWebSocketEvents, Tabletop, Trick, UserInfo} from '../app/features/session/models/session.model';
+import {Actor, CardBack, Deck, Estimation, LobbyInfo, SentEvent, SessionWebSocketCommands, SessionWebSocketEvents, RoundTimer, Tabletop, Trick, UserInfo} from '../app/features/session/models/session.model';
+import {NO_REACTION, NOT_VOTED, voteOf} from '../app/features/session/models/votes';
 import {applyEvent} from '../app/features/session/services/lobby-events';
 import {Person, Scene} from './types';
 
 const YOU = 'you';
+const SERVER: Actor = {type: 'SERVER'};
 /** From everyone being in until the cards turn over. */
 const PAUSE = 3000;
 const SECONDS = {DISABLED: 0, FIVE_SECONDS: 5, TEN_SECONDS: 10, THIRTY_SECONDS: 30};
@@ -69,6 +71,7 @@ export class InventedServer {
   private stopped = false;
   private away = false;
   private timer = 0;
+  private actor: Actor = SERVER;
 
   constructor(readonly scene: Scene) {
     this.history = (scene.history ?? []).map(votes => this.estimation(votes));
@@ -78,12 +81,9 @@ export class InventedServer {
     ];
     this.lobby = {
       sessionId: 'table',
-      configuration: {deck: DECKS[0]!, tabletop: null, autoReveal: true, autoJoinRole: null, timerDuration: 'DISABLED', reactionsEnabled: true, trickThrows: true, ...scene.configuration},
-      previousEstimationId: this.history[0]?.estimationId ?? '',
-      status: 'ESTIMATING',
+      configuration: {deck: DECKS[0]!, tabletop: offered.tabletops[0]?.id ?? 'plain', autoReveal: true, autoJoin: 'DISABLED', timerDuration: 'DISABLED', reactionsEnabled: true, trickThrows: true, ...scene.configuration},
+      round: {type: 'VOTING', timer: {type: 'OFF'}, countdown: {type: 'NOT_STARTED'}},
       users,
-      timer: {type: 'OFF'},
-      revealAt: null,
     };
     if (scene.revealed) this.complete();
   }
@@ -96,25 +96,33 @@ export class InventedServer {
   }
 
   throws(name: string, card: string, trick: Trick = 'GLIDE') {
-    this.say({type: 'EstimateSetEvent', userId: idOf(name), estimate: card, trick});
-    this.count(true);
+    this.as(idOf(name), () => {
+      this.say({type: 'EstimateSetEvent', userId: idOf(name), estimate: card, trick});
+      this.count(true);
+    });
   }
 
   takesBack(name: string) {
-    this.clear(idOf(name));
-    this.count();
+    this.as(idOf(name), () => {
+      this.clear(idOf(name));
+      this.count();
+    });
   }
 
   comes(person: Person) {
     const {userId, username, cardBack} = user(person);
-    this.say({type: 'UserConnectedEvent', userId, username, cardBack: cardBack ?? 'classic'});
-    this.say({type: 'UserRoleSetEvent', userId, role: person.watches ? 'OBSERVER' : 'ESTIMATOR'});
-    this.count();
+    this.as(userId, () => {
+      this.say({type: 'UserConnectedEvent', userId, username, cardBack});
+      this.say({type: 'UserRoleSetEvent', userId, role: person.watches ? 'OBSERVER' : 'ESTIMATOR'});
+      this.count();
+    });
   }
 
   leaves(name: string) {
-    this.say({type: 'UserDisconnectedEvent', userId: idOf(name)});
-    this.count();
+    this.as(idOf(name), () => {
+      this.say({type: 'UserDisconnectedEvent', userId: idOf(name)});
+      this.count();
+    });
   }
 
   reveal() {
@@ -123,8 +131,8 @@ export class InventedServer {
 
   newRound() {
     this.lobby.users.forEach(({userId}) => this.clear(userId));
-    this.lobby.users.filter(user => user.reaction).forEach(({userId}) => this.say({type: 'ReactionClearedEvent', userId}));
-    this.startClock();
+    this.lobby.users.filter(user => user.reaction.type === 'GIVEN').forEach(({userId}) => this.say({type: 'ReactionClearedEvent', userId}));
+    this.startClock('EstimationStartedEvent');
   }
 
   /** The connection drops, and for this long it can't be made again. */
@@ -148,7 +156,14 @@ export class InventedServer {
   say(event: SessionWebSocketEvents) {
     if (this.stopped) return;
     this.lobby = applyEvent(this.lobby, event);
-    this.socket?.onmessage?.({data: JSON.stringify(event)});
+    const message: SentEvent = {by: this.actor, event};
+    this.socket?.onmessage?.({data: JSON.stringify(message)});
+  }
+
+  private as(userId: string, act: () => void) {
+    this.actor = {type: 'PERSON', userId};
+    act();
+    this.actor = SERVER;
   }
 
   // What the app asks
@@ -162,16 +177,20 @@ export class InventedServer {
       }
       this.socket = socket;
       socket.readyState = 1;
-      if (!this.lobby.users.some(user => user.self)) this.lobby.users.push({...user({name: username}, true), role: null});
-      this.say({type: 'LobbyInfoSetEvent', ...this.lobby});
+      if (!this.lobby.users.some(user => user.self)) this.lobby.users.push({...user({name: username}, true), seat: {type: 'UNDECIDED'}});
+      this.as(YOU, () => this.say({type: 'LobbyInfoSetEvent', ...this.lobby}));
     });
   }
 
   receive(command: SessionWebSocketCommands) {
+    this.as(YOU, () => this.handle(command));
+  }
+
+  private handle(command: SessionWebSocketCommands) {
     const {configuration, users} = this.lobby;
     switch (command.type) {
       case 'SetEstimateCommand':
-        if (this.lobby.status !== 'ESTIMATING') return;
+        if (this.lobby.round.type === 'REVEALED') return;
         this.say({type: 'EstimateSetEvent', userId: YOU, estimate: command.estimate, trick: command.trick});
         return this.count(true);
       case 'ClearEstimateCommand':
@@ -190,7 +209,7 @@ export class InventedServer {
       case 'SetCardBackCommand':
         return this.say({type: 'CardBackSetEvent', userId: YOU, cardBack: command.cardBack});
       case 'SetReactionCommand':
-        return this.say(users.find(user => user.self)?.reaction === command.emoji
+        return this.say(users.some(({self, reaction}) => self && reaction.type === 'GIVEN' && reaction.emoji === command.emoji)
           ? {type: 'ReactionClearedEvent', userId: YOU}
           : {type: 'ReactionSetEvent', userId: YOU, emoji: command.emoji});
       case 'SetDeckCommand':
@@ -203,10 +222,10 @@ export class InventedServer {
         this.say({type: command.enabled ? 'AutoRevealEnabledEvent' : 'AutoRevealDisabledEvent', autoReveal: command.enabled});
         return this.count();
       case 'SetAutoJoinCommand':
-        return this.say({type: 'AutoJoinUpdatedEvent', role: command.role});
+        return this.say({type: 'AutoJoinUpdatedEvent', autoJoin: command.autoJoin});
       case 'SetTimerDurationCommand':
         this.say({type: 'TimerDurationSetEvent', timerDuration: command.timerDuration});
-        return this.lobby.status === 'ESTIMATING' ? this.startClock() : undefined;
+        return this.lobby.round.type === 'VOTING' ? this.startClock('RoundTimerSetEvent') : undefined;
       case 'SetReactionsEnabledCommand':
         return this.say({type: command.enabled ? 'ReactionsEnabledEvent' : 'ReactionsDisabledEvent'});
       case 'SetTrickThrowsCommand':
@@ -223,48 +242,55 @@ export class InventedServer {
   // A round
 
   private clear(userId: string) {
-    if (this.lobby.users.find(user => user.userId === userId)?.estimate) this.say({type: 'EstimateClearedEvent', userId});
+    if (this.lobby.users.some(user => user.userId === userId && voteOf(user).type === 'VOTED')) this.say({type: 'EstimateClearedEvent', userId});
   }
 
   /** Whether everyone's in. A card thrown again starts the countdown afresh. */
   private count(again = false) {
-    const {status, configuration, revealAt} = this.lobby;
-    const players = this.lobby.users.filter(user => user.role === 'ESTIMATOR');
-    const allIn = status === 'ESTIMATING' && configuration.autoReveal && players.length > 0 && players.every(user => user.estimate);
-    if (revealAt && !allIn) {
+    const {round, configuration, users} = this.lobby;
+    if (round.type === 'REVEALED') return;
+    const players = users.filter(user => user.seat.type === 'PLAYING');
+    const allIn = configuration.autoReveal && players.length > 0 && players.every(user => voteOf(user).type === 'VOTED');
+    const counting = round.countdown.type === 'RUNNING';
+    if (counting && !allIn) {
       this.say({type: 'RevealCancelledEvent'});
-      this.endAt(endOf(this.lobby.timer));
-    } else if (allIn && (!revealAt || again)) {
+      this.follow(round.timer);
+    } else if (allIn && (!counting || again)) {
       const at = new Date(Date.now() + PAUSE).toISOString();
       this.say({type: 'RevealScheduledEvent', revealAt: at});
       this.endAt(at);
     }
   }
 
-  private startClock() {
+  private startClock(type: 'EstimationStartedEvent' | 'RoundTimerSetEvent') {
     const seconds = SECONDS[this.lobby.configuration.timerDuration];
-    const at = seconds ? new Date(Date.now() + seconds * 1000).toISOString() : null;
-    this.say({type: 'EstimationStartedEvent', timer: at ? {type: 'RUNNING', expiresAt: at} : {type: 'OFF'}});
-    this.endAt(at);
+    const timer: RoundTimer = seconds ? {type: 'RUNNING', expiresAt: new Date(Date.now() + seconds * 1000).toISOString()} : {type: 'OFF'};
+    this.say({type, timer});
+    this.follow(timer);
   }
 
-  private endAt(at: string | null) {
+  private follow(timer: RoundTimer) {
     clearTimeout(this.timer);
-    if (!at) return;
+    if (timer.type === 'RUNNING') this.endAt(timer.expiresAt);
+  }
+
+  private endAt(at: string) {
+    clearTimeout(this.timer);
     this.timer = window.setTimeout(() => {
       this.complete();
       // Nobody voted in time: the round stays open without a clock
-      if (this.lobby.status === 'ESTIMATING') this.say({type: 'EstimationStartedEvent', timer: {type: 'OFF'}});
+      if (this.lobby.round.type === 'VOTING') this.say({type: 'RoundTimerSetEvent', timer: {type: 'OFF'}});
     }, Math.max(0, Date.parse(at) - Date.now()));
   }
 
   private complete() {
-    const votes = this.lobby.users.filter(user => user.role === 'ESTIMATOR').flatMap(user => user.estimate ?? []);
-    if (this.lobby.status !== 'ESTIMATING' || !votes.length) return;
+    const players = this.lobby.users.flatMap(({userId, username, cardBack, seat}) => seat.type === 'PLAYING' ? [{userId, username, cardBack, vote: seat.vote}] : []);
+    const votes = players.flatMap(({vote}) => vote.type === 'VOTED' ? vote.estimate : []);
+    if (this.lobby.round.type === 'REVEALED' || !votes.length) return;
     clearTimeout(this.timer);
     const estimation = this.estimation(votes);
     this.history = [estimation, ...this.history];
-    this.say({type: 'EstimationCompletedEvent', estimationId: estimation.estimationId});
+    this.say({type: 'EstimationCompletedEvent', estimationId: estimation.estimationId, players});
   }
 
   private rounds = 0;
@@ -286,15 +312,11 @@ export class InventedServer {
 
 const idOf = (name: string) => name === 'You' ? YOU : name;
 
-const endOf = (timer: RoundTimer) => timer.type === 'RUNNING' ? timer.expiresAt : null;
-
 const user = ({name, watches, card, trick, cardBack}: Person, self = false): UserInfo => ({
   userId: self ? YOU : name,
   username: name,
-  role: watches ? 'OBSERVER' : 'ESTIMATOR',
-  cardBack: cardBack ?? null,
+  cardBack: cardBack ?? offered.cardBacks[0]?.id ?? 'classic',
+  seat: watches ? {type: 'WATCHING'} : {type: 'PLAYING', vote: card ? {type: 'VOTED', estimate: card, trick} : NOT_VOTED},
+  reaction: NO_REACTION,
   self,
-  estimate: card ?? null,
-  trick,
-  reaction: null,
 });

@@ -1,15 +1,16 @@
 import {afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, output, signal, untracked} from '@angular/core';
 import {CardBackDirective, cardBackLook} from '../../../shared/ui/card-back.directive';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
-import {Trick} from '../../session/models/session.model';
+import {Trick, Vote} from '../../session/models/session.model';
+import {isVoteFor} from '../../session/models/votes';
 import {PlacematComponent} from '../../tabletops/components/placemat.component';
 import {TabletopStore} from '../../tabletops/services/tabletop.store';
-import {BARE, fitSeats, pilesWidth, SEAT, Size, WITH_PLACEMATS} from '../fit';
+import {BARE, fitSeats, pileShapes, pilesWidth, SEAT, Size, WITH_PLACEMATS} from '../fit';
 import {airFrames, flightOf, Pose, RUSH, touchdown} from '../motion/flight';
 import {land} from '../motion/landing';
 import {Leave, leaveOf} from '../motion/leave';
 import {trail} from '../motion/trail';
-import {Player, TableStore} from '../table.store';
+import {hasVoted, Player, TableStore} from '../table.store';
 import {PilesComponent} from './piles.component';
 import {ThinkingComponent} from './thinking.component';
 
@@ -44,30 +45,33 @@ const LOOK = 900;
     } @else {
       <ul class="absolute inset-0 m-auto flex flex-wrap content-center justify-center pt-(--around)" [style]="fit()">
         @for (player of table.players(); track player.userId) {
-          @let faceUp = !!player.card && (player.self || phase() === 'flipping');
+          @let vote = player.vote;
+          @let mat = placemat();
+          @let canTakeBack = player.self && vote.type === 'VOTED' && table.canPlay();
+          @let faceUp = vote.type === 'VOTED' && (player.self || phase() === 'flipping');
           <li [attr.data-seat]="player.userId" class="relative flex w-[calc(var(--card)+var(--pad))] flex-col items-center gap-[calc(var(--around)+4px)]">
             <app-placemat [gone]="phase() === 'flipping'" [style.transform]="'rotate(' + tilt(player) + 'deg)'"/>
-            <div [class]="'seat relative h-[calc(var(--card)*1.4)] w-(--card) ' + (player.self && player.card && table.canPlay() ? 'cursor-pointer' : '')"
+            <div [class]="'seat relative h-[calc(var(--card)*1.4)] w-(--card) ' + (canTakeBack ? 'cursor-pointer' : '')"
                  [class.face-up]="faceUp"
-                 [class.light-text]="placemat()?.lightText && !table.revealed()"
+                 [class.light-text]="mat.type === 'LAID' && mat.lightText && !table.revealed()"
                  [attr.data-my-slot]="player.self ? '' : null"
-                 [attr.title]="player.self && player.card && table.canPlay() ? 'Take it back' : null"
+                 [attr.title]="canTakeBack ? 'Take it back' : null"
                  (click)="player.self && takenBack.emit()"
                  [style.transform]="'rotate(' + tilt(player) + 'deg)'">
-              @if (player.card) {
+              @if (vote.type === 'VOTED') {
                 <div [class]="player.self ? 'card' : 'card deal'" data-card [style.transition-delay]="flipDelay(player) + 'ms'">
                   <div class="face" [appCardBack]="player.cardBack"></div>
                   @if (faceUp) {
                     <div class="face front grid place-items-center border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.42)] font-semibold dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900">
-                      <span class="absolute top-[6%] left-[9%] text-[max(9px,calc(var(--card)*.15))] leading-none text-stone-400">{{ player.card }}</span>
-                      {{ player.card }}
+                      <span class="absolute top-[6%] left-[9%] text-[max(9px,calc(var(--card)*.15))] leading-none text-stone-400">{{ vote.estimate }}</span>
+                      {{ vote.estimate }}
                     </div>
                   }
                 </div>
               } @else if (!table.revealed() && !player.self) {
                 <app-thinking/>
               } @else {
-                <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (placemat() && !table.revealed() ? 'border-transparent' : player.self ? 'border-on-table-turn/60 bg-coral/5' : 'border-on-table-line')">
+                <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (onPlacemat() && !table.revealed() ? 'border-transparent' : player.self ? 'border-on-table-turn/60 bg-coral/5' : 'border-on-table-line')">
                   @if (table.revealed()) {
                     <span class="text-lg text-on-table-faint">–</span>
                   } @else {
@@ -98,10 +102,11 @@ export class FieldComponent {
   private readonly rushes = new Set<() => void>();
   private readonly waiting = new Map<string, { element: HTMLElement; leaves: number }>();
 
-  protected readonly placemat = computed(() => this.tabletop.look()?.placemat);
+  protected readonly placemat = this.tabletop.placemat;
+  protected readonly onPlacemat = computed(() => this.placemat().type === 'LAID');
   protected readonly size = signal<Size>({width: 0, height: 0});
   private readonly seats = computed(() => {
-    const spacing = this.placemat() ? WITH_PLACEMATS : BARE;
+    const spacing = this.onPlacemat() ? WITH_PLACEMATS : BARE;
     const {card, columns} = fitSeats(Math.max(1, this.table.players().length), this.size(), spacing);
     const above = card * spacing.above;
     const gap = spacing.gapX + card * spacing.beside;
@@ -112,7 +117,7 @@ export class FieldComponent {
     const {card, above, gap, width} = this.seats();
     return `--card:${card}px;--pad:${SEAT.pad}px;--around:${above}px;max-width:${width + 1}px;column-gap:${gap}px;row-gap:${SEAT.gapY + above}px`;
   });
-  readonly taken = computed(() => this.phase() === 'piles' ? pilesWidth(this.table.piles().map(pile => pile.cards.length), this.size()) : this.seats().withPlacemats);
+  readonly taken = computed(() => this.phase() === 'piles' ? pilesWidth(pileShapes(this.table.piles()), this.size()) : this.seats().withPlacemats);
 
   constructor() {
     const measure = () => this.size.set({width: this.host.clientWidth, height: this.host.clientHeight});
@@ -126,14 +131,16 @@ export class FieldComponent {
       clearTimeout(this.gathering);
     });
 
-    let before = new Map<string, string | null>();
+    let before = new Map<string, Vote>();
     effect(() => {
-      const users = this.table.lobby().users;
+      const players = this.table.inRound();
       untracked(() => {
-        for (const {userId, self, role, estimate, trick} of users) {
-          if (!self && role === 'ESTIMATOR' && estimate && before.has(userId) && before.get(userId) !== estimate) this.flyIn(userId, trick ?? 'GLIDE', !!before.get(userId));
+        for (const {userId, self, vote} of players) {
+          const last = before.get(userId);
+          if (self || !last || vote.type === 'NOT_VOTED' || isVoteFor(last, vote.estimate)) continue;
+          this.flyIn(userId, vote.trick ?? 'GLIDE', last.type === 'VOTED');
         }
-        before = new Map(users.map(user => [user.userId, user.estimate]));
+        before = new Map(players.map(({userId, vote}) => [userId, vote]));
       });
     });
 
@@ -173,7 +180,7 @@ export class FieldComponent {
   }
 
   private gather() {
-    const before = this.places('[data-card]');
+    const before = this.places('.seat');
     this.show('piles');
     afterNextRender(() => {
       this.host.querySelectorAll<HTMLElement>('[data-pile-card]').forEach((card, i) => {
@@ -342,7 +349,7 @@ export class FieldComponent {
   }
 
   protected flipDelay(player: Player) {
-    return this.phase() === 'flipping' ? this.table.players().filter(each => each.card).indexOf(player) * FLIP_EVERY : 0;
+    return this.phase() === 'flipping' ? this.table.players().filter(hasVoted).indexOf(player) * FLIP_EVERY : 0;
   }
 
   protected tilt(player: Player) {
