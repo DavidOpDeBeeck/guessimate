@@ -1,0 +1,86 @@
+import {CARD_RATIO, fanTurn, PILE} from '../fit';
+
+export type Spot = { on: string; x: number; y: number };
+export type Fan = { card: string; cards: string[]; mine: boolean; width: number; insights: number };
+
+type Point = { x: number; y: number };
+type Box = { left: number; right: number; top: number; bottom: number };
+
+const OPEN: Point[] = [
+  {x: 0.84, y: 1.22}, {x: 0.88, y: 0.36}, {x: 0.5, y: 1.22}, {x: 0.58, y: 0.14}, {x: 0.14, y: 1.2}, {x: 0.88, y: 0.77}, {x: 0.12, y: 0.55},
+  {x: 0.97, y: 0.6}, {x: 0.97, y: 0.94}, {x: 0.03, y: 0.85}, {x: 0.03, y: 0.5}, {x: 0.92, y: 0.12},
+];
+const EDGE: Point[] = [{x: 0.04, y: 1.22}, {x: 0.04, y: 0.86}, {x: 0.04, y: 0.5}, {x: 0.04, y: 1.04}, {x: 0.04, y: 0.68}];
+const TOUCH = 0.05;
+
+export const stickerSize = (card: number) => Math.max(20, card * 0.38);
+
+export function findSpot(fan: Fan, on: string[], taken: Spot[], turn: number): Spot {
+  const spots = on.flatMap(card => {
+    const index = fan.cards.indexOf(card);
+    const places = index === fan.cards.length - 1 ? startAt(OPEN, turn % 4, 4) : startAt(EDGE, index % 3, 3);
+    return places.map(place => ({on: card, x: place.x, y: place.y / CARD_RATIO}));
+  });
+  const covers = coverage(fan, taken);
+  let best = {spot: spots[0]!, covered: Infinity};
+  for (const spot of spots) {
+    const covered = covers(spot);
+    if (covered <= TOUCH) return spot;
+    if (covered < best.covered) best = {spot, covered};
+  }
+  return best.spot;
+}
+
+const startAt = (places: Point[], first: number, count: number) => [...places.slice(first, count), ...places.slice(0, first), ...places.slice(count)];
+
+function coverage(fan: Fan, taken: Spot[]) {
+  const {cards, card, width} = fan;
+  const last = cards.length - 1;
+  const radius = stickerSize(width) / width * 0.46;
+  const px = 1 / width;
+  const small = Math.max(9 * px, 0.12);
+  const corner: Box = {left: 0.08, right: 0.08 + small * 0.62 * card.length, top: 0.08, bottom: 0.08 + small};
+  const number: Box = {left: 0.5 - card.length * 0.145, right: 0.5 + card.length * 0.145, top: 0.52, bottom: 0.88};
+  const letter = Math.max(9 * px, 0.095);
+  const tab: Box = {left: 0.08, right: 0.08 + letter * 3.2, top: -letter * 1.55, bottom: 0};
+  const right = 1 + last * PILE.step;
+  const insights: Box = {
+    left: fan.mine ? Math.max(right - 72 * px, right - 0.9 + 42 * px) : right - 72 * px,
+    right: Infinity, top: -12 * px, bottom: (24 * fan.insights - 16) * px,
+  };
+  const caption: Box = {left: -Infinity, right: Infinity, top: CARD_RATIO + 8 * px, bottom: Infinity};
+  const others = taken.filter(spot => cards.includes(spot.on)).map(spot => onPile(spot, cards));
+
+  return (spot: Spot) => {
+    const here = onPile(spot, cards);
+    const over = (box: Box, card?: number) => Math.max(0, radius - distance(card === undefined ? here : turned(here, card, cards.length, -1), box));
+    return (over(number, last) * 3)
+      + cards.reduce((sum, _, i) => sum + over(corner, i), 0)
+      + (fan.mine ? over(tab, last) : 0)
+      + (fan.insights ? over(insights) : 0)
+      + over(caption)
+      + others.reduce((sum, other) => sum + Math.max(0, 2 * radius - Math.hypot(other.x - here.x, other.y - here.y)), 0);
+  };
+}
+
+function onPile({on, x, y}: Spot, cards: string[]): Point {
+  return turned({x, y: y * CARD_RATIO}, cards.indexOf(on), cards.length, 1);
+}
+
+function turned(point: Point, card: number, count: number, way: 1 | -1): Point {
+  const middle = {x: 0.5, y: CARD_RATIO / 2};
+  const shift = card * PILE.step;
+  const angle = way * fanTurn(card, count) * Math.PI / 180;
+  const x = point.x - middle.x - (way < 0 ? shift : 0);
+  const y = point.y - middle.y;
+  return {
+    x: middle.x + (way > 0 ? shift : 0) + x * Math.cos(angle) - y * Math.sin(angle),
+    y: middle.y + x * Math.sin(angle) + y * Math.cos(angle),
+  };
+}
+
+function distance({x, y}: Point, {left, right, top, bottom}: Box) {
+  const across = Math.max(left - x, x - right);
+  const down = Math.max(top - y, y - bottom);
+  return Math.max(across, down) < 0 ? Math.max(across, down) : Math.hypot(Math.max(0, across), Math.max(0, down));
+}

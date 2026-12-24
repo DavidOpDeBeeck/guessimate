@@ -1,4 +1,4 @@
-import {WebSocketEventHandler, WebsocketMessage, WebSocketSchema} from '../../../websocket/services/websocket.service';
+import {WebsocketMessage} from '../../../websocket/services/websocket-connection';
 
 export type Session = {
   sessionId: string;
@@ -38,10 +38,12 @@ export type LobbyInfo = {
   previousEstimationId: string;
   status: SessionStatus;
   users: UserInfo[];
-  timerExpiresAt: string | null;
+  timer: RoundTimer;
 }
 
 export type SessionStatus = "ESTIMATING" | "ESTIMATION_COMPLETED"
+
+export type RoundTimer = { type: 'OFF' } | { type: 'RUNNING'; expiresAt: string };
 
 export type UserRole = "ESTIMATOR" | "OBSERVER"
 
@@ -69,6 +71,7 @@ export type SetReactionCommand = WebsocketMessage<'SetReactionCommand', { emoji:
 
 export type SessionWebSocketCommands = SetUserRoleCommand
   | SetEstimateCommand
+  | ClearEstimateCommand
   | StartEstimationCommand
   | CompleteEstimationCommand
   | SetUsernameCommand
@@ -86,7 +89,7 @@ export type UserRoleSetEvent = WebsocketMessage<'UserRoleSetEvent', { userId: st
 export type UsernameSetEvent = WebsocketMessage<'UsernameSetEvent', { userId: string; username: string; }>;
 export type EstimateSetEvent = WebsocketMessage<'EstimateSetEvent', { userId: string; estimate: string; }>;
 export type EstimateClearedEvent = WebsocketMessage<'EstimateClearedEvent', { userId: string; }>;
-export type EstimationStartedEvent = WebsocketMessage<'EstimationStartedEvent', { timerExpiresAt: string | null }>;
+export type EstimationStartedEvent = WebsocketMessage<'EstimationStartedEvent', { timer: RoundTimer }>;
 export type EstimationCompletedEvent = WebsocketMessage<'EstimationCompletedEvent', { estimationId: string }>;
 export type DeckSetEvent = WebsocketMessage<'DeckSetEvent', { deck: Deck }>;
 export type AutoRevealEnabledEvent = WebsocketMessage<'AutoRevealEnabledEvent', { autoReveal: boolean }>;
@@ -118,6 +121,3 @@ export type SessionWebSocketEvents = KeepAliveEvent
   | ReactionSetEvent
   | ReactionClearedEvent
   | LobbyInfoSetEvent;
-
-export type SessionWebSocketSchema = WebSocketSchema<SessionWebSocketCommands, SessionWebSocketEvents>;
-export type SessionWebSocketEventHandler = WebSocketEventHandler<SessionWebSocketSchema>;

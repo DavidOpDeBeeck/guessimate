@@ -1,74 +1,56 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
-import {ActivatedRoute, Router, RouterOutlet} from '@angular/router';
-import {filter, map} from 'rxjs';
-import {EstimationLifecycleComponent} from '../../estimation/components/estimation-lifecycle.component';
-import {WebSocketOverlayComponent} from '../../../websocket';
-import {EstimationCardsComponent} from '../../estimation/components/estimation-cards.component';
-import {NavigationComponent} from '../../../layout/navigation/navigation.component';
+import {AnimationCallbackEvent, Component, ElementRef, inject, signal} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {ActivatedRoute, RouterOutlet} from '@angular/router';
+import {distinctUntilChanged, map} from 'rxjs';
+import {TableComponent} from '../../table/table.component';
+import {flyToTable} from '../components/join-flight';
+import {JoinComponent} from '../components/join.component';
+import {OfflineComponent} from '../components/offline.component';
 import {SessionStore} from '../services/session.store';
 
 @Component({
   selector: 'app-session-page',
-  imports: [
-    NavigationComponent,
-    RouterOutlet,
-    EstimationLifecycleComponent,
-    WebSocketOverlayComponent,
-    EstimationCardsComponent
-  ],
+  imports: [RouterOutlet, TableComponent, JoinComponent, OfflineComponent],
   providers: [SessionStore],
+  host: {class: '@container relative flex h-dvh flex-col overflow-clip'},
   template: `
-    <div class="w-full flex flex-col items-center">
-      <div class="w-full max-w-6xl flex flex-col pt-4 pb-2">
-        <app-navigation/>
-
-        @if (store.connection()) {
-          <app-web-socket-overlay [connection]="store.connection()">
-            <div class="flex flex-col-reverse md:flex-row items-start justify-center gap-4 px-4">
-              @if (store.lobby()) {
-                <div class="w-full flex-1">
-                  <router-outlet/>
-                </div>
-                <div class="w-full md:w-88 flex flex-col gap-4">
-                  <app-estimation-lifecycle
-                    [lobby]="store.lobby()!"
-                    (startEstimation)="store.startEstimation()"
-                    (revealEstimation)="store.revealEstimation()"
-                    (sendReaction)="store.sendReaction($event)"
-                  />
-                  <app-estimation-cards
-                    [lobby]="store.lobby()!"
-                    (setEstimate)="store.setEstimate($event)"
-                    (clearEstimate)="store.clearEstimate()"
-                  />
-                </div>
-              }
-            </div>
-          </app-web-socket-overlay>
-        }
+    @if (store.lobby()) {
+      <app-table [inert]="screenOpen() || !store.joined() || store.disconnected()"/>
+      <div class="contents" [inert]="!store.joined() || store.disconnected()">
+        <router-outlet (activate)="screenOpen.set(true)" (deactivate)="screenOpen.set(false)"/>
       </div>
-    </div>
+    }
+    @if (store.ready() && !store.joined()) {
+      <app-join (animate.leave)="uncover($event)"/>
+    }
+    @if (store.disconnected() || store.unreachable()) {
+      <app-offline (animate.leave)="uncover($event)"/>
+    }
   `
 })
-export class SessionPageComponent implements OnInit, OnDestroy {
+export class SessionPageComponent {
 
   readonly store = inject(SessionStore);
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  private readonly page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  ngOnInit(): void {
+  protected readonly screenOpen = signal(false);
+
+  constructor() {
     this.route.paramMap.pipe(
-      map(params => params.get('id')),
-      filter(sessionId => sessionId !== null)
-    ).subscribe({
-      next: (sessionId) => {
-        this.store.initialize(sessionId);
-      },
-      error: () => this.router.navigate(["/"])
-    });
+      map(params => params.get('id')!),
+      distinctUntilChanged(),
+      takeUntilDestroyed()
+    ).subscribe(sessionId => this.store.initialize(sessionId));
   }
 
-  ngOnDestroy(): void {
-    this.store.destroy();
+  protected uncover({target, animationComplete}: AnimationCallbackEvent): void {
+    const cover = target as HTMLElement;
+    cover.inert = true;
+    cover.animate({opacity: 0}, {duration: 350, easing: 'ease-in', fill: 'forwards'}).finished.finally(() => animationComplete());
+
+    const card = cover.querySelector<HTMLElement>('[data-card]');
+    const role = this.store.lobby()?.users.find(user => user.self)?.role;
+    if (card && role && !this.route.snapshot.firstChild) flyToTable(card, this.page, role);
   }
 }

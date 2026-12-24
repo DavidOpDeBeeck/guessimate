@@ -11,11 +11,11 @@ import app.dodb.guessimate.lobby.domain.LobbyState;
 import app.dodb.guessimate.lobby.domain.SessionId;
 import app.dodb.guessimate.lobby.domain.User;
 import app.dodb.guessimate.lobby.domain.UserId;
+import app.dodb.guessimate.lobby.domain.Username;
 import app.dodb.guessimate.lobby.port.LobbyQueryRepository;
 import app.dodb.guessimate.lobby.port.LobbyRepository;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -59,7 +59,7 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
                         user.getUserId().equals(query.userId())
                     ))
                     .toList(),
-                view.getTimerExpiresAt().map(Instant::toString).orElse(null)
+                view.getTimer()
             ));
     }
 
@@ -80,13 +80,12 @@ public class LobbyViewJpaRepository implements LobbyRepository, LobbyQueryReposi
             view.getPreviousEstimationId()
                 .map(EstimationId::new)
                 .orElse(null),
-            view.getTimerExpiresAt()
-                .orElse(null),
+            view.getTimer(),
             view.getStatus(),
             view.getUsers().stream()
                 .map(user -> new User(
                     new UserId(user.getUserId()),
-                    user.getUsername(),
+                    new Username(user.getUsername()),
                     user.getEstimate().orElse(null),
                     user.getReaction().orElse(null),
                     user.getRole().orElse(null)

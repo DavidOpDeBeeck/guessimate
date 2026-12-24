@@ -38,6 +38,29 @@ class SetUsernameCommandHandlerTest extends CommandHandlerTestBase {
         assertThat(smd.getEvents()).isEmpty();
     }
 
+    @Test
+    void whenTooLong_keepsFirstCharacters() {
+        given(
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+        );
+
+        send(new SetUsernameCommand("abcdefghijklmnopqrs"));
+
+        assertThat(smd.getEvents())
+            .containsExactly(new UsernameSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, "abcdefghijklmnop"));
+    }
+
+    @Test
+    void whenBlank() {
+        given(
+            new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE)
+        );
+
+        send(new SetUsernameCommand("  "));
+
+        assertThat(smd.getEvents()).isEmpty();
+    }
+
     private void send(SetUsernameCommand command) {
         smd.send(new UserActionCommand<>(SESSION_ID_VALUE, USER_ID_VALUE, command));
     }

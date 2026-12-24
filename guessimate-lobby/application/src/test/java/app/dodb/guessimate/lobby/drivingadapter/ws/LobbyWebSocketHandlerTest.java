@@ -2,8 +2,6 @@ package app.dodb.guessimate.lobby.drivingadapter.ws;
 
 import app.dodb.guessimate.lobby.api.command.ConnectUserToLobbyCommand;
 import app.dodb.guessimate.lobby.api.command.DisconnectUserFromLobbyCommand;
-import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
-import app.dodb.guessimate.lobby.api.event.LobbyStatus;
 import app.dodb.smd.api.command.CommandGateway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,10 +11,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
 
-import java.util.List;
 import java.util.Optional;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -32,25 +28,21 @@ class LobbyWebSocketHandlerTest {
     private WebSocketSession webSocketSession;
 
     @Test
-    void bootstrapsLobbyInfoBeforeSubscribingSocketToBroadcasts() {
+    void addsSocketBeforeDispatchingConnectCommand() {
         WebSocketContext context = mock(WebSocketContext.class);
-        LobbyInfoSetEvent snapshot = new LobbyInfoSetEvent("session", null, null, LobbyStatus.ESTIMATING, List.of(), null);
 
         when(contextManager.addSession(webSocketSession)).thenReturn(context);
         when(context.sessionId()).thenReturn("session");
         when(context.userId()).thenReturn("user");
         when(context.userName()).thenReturn(Optional.of("Alice"));
-        when(commandGateway.send(any(ConnectUserToLobbyCommand.class))).thenReturn(snapshot);
 
         LobbyWebSocketHandler handler = new LobbyWebSocketHandler(commandGateway, contextManager);
 
         handler.afterConnectionEstablished(webSocketSession);
 
-        InOrder inOrder = inOrder(contextManager, commandGateway, context);
+        InOrder inOrder = inOrder(contextManager, commandGateway);
         inOrder.verify(contextManager).addSession(webSocketSession);
         inOrder.verify(commandGateway).send(new ConnectUserToLobbyCommand("session", "user", Optional.of("Alice")));
-        inOrder.verify(context).send(snapshot);
-        inOrder.verify(contextManager).subscribe("session", "user");
     }
 
     @Test

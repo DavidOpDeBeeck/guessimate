@@ -1,14 +1,23 @@
 package app.dodb.guessimate.lobby.drivenadapter.ws;
 
+import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
+import app.dodb.guessimate.lobby.api.event.UserInfo;
 import app.dodb.guessimate.lobby.api.event.WebSocketEvent;
+import app.dodb.guessimate.lobby.drivingadapter.ws.WebSocketContext;
 import app.dodb.guessimate.lobby.drivingadapter.ws.WebSocketContextManager;
 import app.dodb.smd.api.event.EventHandler;
 import app.dodb.smd.api.event.ProcessingGroup;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+
+import java.util.Optional;
 
 @Component
 @ProcessingGroup("web_socket_sender")
 public class WebSocketEventSender {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(WebSocketEventSender.class);
 
     private final WebSocketContextManager contextManager;
 
@@ -18,10 +27,30 @@ public class WebSocketEventSender {
 
     @EventHandler
     public void on(WebSocketEvent event) {
-        var contexts = contextManager.getContextsBySessionId(event.sessionId());
+        if (event instanceof LobbyInfoSetEvent snapshot) {
+            sendAndSubscribe(snapshot);
+            return;
+        }
+        contextManager.getContextsBySessionId(event.sessionId()).forEach(context -> send(context, event));
+    }
 
-        for (var context : contexts) {
+    private void sendAndSubscribe(LobbyInfoSetEvent snapshot) {
+        snapshot.users().stream()
+            .filter(UserInfo::self)
+            .map(UserInfo::userId)
+            .map(contextManager::getContextByUserId)
+            .flatMap(Optional::stream)
+            .forEach(context -> {
+                send(context, snapshot);
+                contextManager.subscribe(snapshot.sessionId(), context.userId());
+            });
+    }
+
+    private void send(WebSocketContext context, WebSocketEvent event) {
+        try {
             context.send(event);
+        } catch (RuntimeException e) {
+            LOGGER.warn("Could not send {} to user {}", event.getClass().getSimpleName(), context.userId(), e);
         }
     }
 }

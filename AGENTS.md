@@ -51,7 +51,7 @@ guessimate/
 - `QueryBusMetricsInterceptor.java` - query performance metrics
 
 ### guessimate-lobby
-**Purpose**: Real-time, transient, in-memory collaborative estimation workspace.
+**Purpose**: Real-time collaborative estimation workspace. Its current state is saved in `lobby_view`; only the connections and running timers are in memory.
 
 **Key Responsibilities**:
 - Manage connected users per session (WebSocket connections)
@@ -60,7 +60,7 @@ guessimate/
 - Broadcast real-time updates to all participants
 
 **Domain Model**:
-- `Lobby` - aggregate root (event-sourced, ephemeral)
+- `Lobby` - aggregate root (emits events, loaded from `lobby_view`)
 - `LobbyState` - mutable state container
 - `User` - participant with role (ESTIMATOR/OBSERVER)
 
@@ -101,16 +101,21 @@ guessimate/
 
 **Key Features**:
 - `home` - session creation
-- `session` - main estimation workspace
-- `estimation` - voting controls and display
-- `settings` - user preferences
+- `session` - the page of a session: joining, the connection, and the frame around the table
+- `table` - the card table: seats, voting, the reveal and its result
+- `settings` - session settings and your profile
 - `history` - past estimations
+- `debug` - log of what was sent and received, when switched on in the profile
+- `metrics` - a few numbers about the whole app
+
+History, settings, profile and the debug log open as screens over the table.
 
 **State Management**: Signals + Services (SessionStore), WebSocket for real-time
 
 **Key Files**:
-- `session.store.ts` - main state management
-- `app.ts` - root component with routing
+- `session.store.ts` - the lobby and the connection to the server
+- `table.store.ts` - the lobby as the table shows it
+- `app.routes.ts` - pages, and the screens over the table
 
 ---
 
@@ -535,16 +540,16 @@ class SetTopicCommandHandlerTest extends CommandHandlerTestBase {
 
 ```bash
 cd guessimate-ui
-npm install
-npm start          # Dev server with API proxy
-npm run build      # Production build
-npm test           # Run tests
+pnpm install
+pnpm start          # Dev server with API proxy (API_URL for another backend)
+pnpm run build      # Production build
+pnpm test           # Run tests
 ```
 
 ### Full Stack Development
 
 - Backend: `http://localhost:8080`
-- Frontend: `http://localhost:4200` (proxies `/api/*` to backend)
+- Frontend: `http://localhost:4200` (proxies `/api/*` and `/ws/*` to backend)
 
 ---
 
@@ -627,7 +632,7 @@ public class MyHandler {
 1. **Update sealed interface permits** when adding new Commands/Events
 2. **Configure processing groups** for new event handlers
 3. **Write UseCase tests** for all new handlers
-4. **Never persist Lobby** - it's ephemeral, only Session is persisted
+4. **Update `lobby_view`** when adding state to Lobby - every command loads the lobby from it, so what isn't saved there is lost
 5. **Use records** for all immutable data structures
 6. **Follow hexagonal boundaries** - domain must not depend on frameworks
 7. **Constructor injection only** - no field or setter injection

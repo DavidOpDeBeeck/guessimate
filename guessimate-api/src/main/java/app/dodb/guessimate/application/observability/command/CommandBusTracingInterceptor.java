@@ -7,15 +7,14 @@ import app.dodb.smd.api.command.bus.CommandBusInterceptorChain;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
-import org.springframework.core.annotation.Order;
+import org.springframework.core.PriorityOrdered;
 import org.springframework.stereotype.Component;
 
 import static app.dodb.smd.api.utils.ExceptionUtils.rethrow;
 
-@Order(1)
 @Component
 @ConditionalOnBooleanProperty(prefix = "otel.trace.enabled", value = "true")
-public class CommandBusTracingInterceptor implements CommandBusInterceptor {
+public class CommandBusTracingInterceptor implements CommandBusInterceptor, PriorityOrdered {
 
     private final Tracer tracer;
 
@@ -40,5 +39,10 @@ public class CommandBusTracingInterceptor implements CommandBusInterceptor {
         } finally {
             span.end();
         }
+    }
+
+    @Override
+    public int getOrder() {
+        return 1;
     }
 }

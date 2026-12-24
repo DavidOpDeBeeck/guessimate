@@ -21,6 +21,7 @@ import app.dodb.guessimate.lobby.api.command.UserActionCommand;
 import app.dodb.guessimate.lobby.domain.Lobby;
 import app.dodb.guessimate.lobby.domain.SessionId;
 import app.dodb.guessimate.lobby.domain.UserId;
+import app.dodb.guessimate.lobby.domain.Username;
 import app.dodb.guessimate.lobby.port.LobbyRepository;
 import app.dodb.guessimate.lobby.port.UserConnectivityChecker;
 import app.dodb.guessimate.lobby.port.UsernameGenerator;
@@ -36,12 +37,8 @@ import java.time.Instant;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-import static org.apache.logging.log4j.util.Strings.isBlank;
-
 @Component
 public class LobbyCommandHandler {
-
-    private static final int MAX_USERNAME_LENGTH = 16;
 
     private final QueryGateway queryGateway;
     private final CommandGateway commandGateway;
@@ -68,14 +65,15 @@ public class LobbyCommandHandler {
     }
 
     @CommandHandler
-    public LobbyInfoSetEvent handle(ConnectUserToLobbyCommand command) {
+    public void handle(ConnectUserToLobbyCommand command) {
         var userId = new UserId(command.userId());
         var sessionId = new SessionId(command.sessionId());
-        return doWithLobby(
+        LobbyInfoSetEvent snapshot = doWithLobby(
             sessionId,
             lobby -> lobby.connect(userId, determineUsername(command)),
             lobby -> lobby.snapshotFor(userId)
         );
+        eventPublisher.publish(snapshot);
     }
 
     @CommandHandler
@@ -93,7 +91,7 @@ public class LobbyCommandHandler {
             Instant now = timeProvider.now();
             switch (command.command()) {
                 case SetUserRoleCommand(var role) -> lobby.setUserRole(userId, role);
-                case SetUsernameCommand(var username) -> lobby.setUserName(userId, username);
+                case SetUsernameCommand(var username) -> Username.limitedFrom(username).ifPresent(name -> lobby.setUserName(userId, name));
                 case SetEstimateCommand(var estimate) -> lobby.setEstimate(userId, estimate);
                 case ClearEstimateCommand() -> lobby.clearEstimate(userId);
                 case SetDeckCommand(var name) -> queryGateway.send(new FindDeckByNameQuery(name)).ifPresent(lobby::setDeck);
@@ -111,7 +109,7 @@ public class LobbyCommandHandler {
     @CommandHandler
     public void handle(TryCompleteEstimationCommand command) {
         var sessionId = new SessionId(command.sessionId());
-        doWithLobby(sessionId, lobby -> lobby.tryAutoCompleteEstimation(commandGateway));
+        doWithLobby(sessionId, lobby -> lobby.tryAutoCompleteEstimation(commandGateway, timeProvider.now()));
     }
 
     @CommandHandler
@@ -127,17 +125,15 @@ public class LobbyCommandHandler {
     private <T> T doWithLobby(SessionId sessionId, Consumer<Lobby> consumer, Function<Lobby, T> resultProvider) {
         var lobby = lobbyRepository.findBySessionId(sessionId).orElseThrow();
         consumer.accept(lobby);
-        lobby.tryAutoCompleteEstimation(commandGateway);
+        lobby.tryAutoCompleteEstimation(commandGateway, timeProvider.now());
         T result = resultProvider.apply(lobby);
         lobby.consumeEvents().forEach(eventPublisher::publish);
         return result;
     }
 
-    private String determineUsername(ConnectUserToLobbyCommand command) {
-        var usernameFromCommand = command.username().orElse(null);
-        if (isBlank(usernameFromCommand)) {
-            return usernameGenerator.generate();
-        }
-        return usernameFromCommand.substring(0, usernameFromCommand.length() % MAX_USERNAME_LENGTH);
+    private Username determineUsername(ConnectUserToLobbyCommand command) {
+        return command.username()
+            .flatMap(Username::limitedFrom)
+            .orElseGet(usernameGenerator::generate);
     }
 }

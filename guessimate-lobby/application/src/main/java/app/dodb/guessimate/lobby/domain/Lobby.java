@@ -19,6 +19,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
@@ -58,20 +59,20 @@ public class Lobby {
         this(new LobbyState(
             sessionId,
             deck,
-            false,
+            true,
             null,
             TimerDuration.DISABLED,
-            false,
+            true,
             null,
-            null,
+            new RoundTimer.Off(),
             ESTIMATING,
             new ArrayList<>()
         ));
         record(new LobbyCreatedEvent(sessionId.value()));
     }
 
-    public void connect(UserId userId, String username) {
-        record(new UserConnectedEvent(sessionId(), userId.value(), username));
+    public void connect(UserId userId, Username username) {
+        record(new UserConnectedEvent(sessionId(), userId.value(), username.value()));
         state.getAutoJoinRole().ifPresent(userRole -> setUserRole(userId, userRole));
     }
 
@@ -99,12 +100,12 @@ public class Lobby {
         }
     }
 
-    public void setUserName(UserId userId, String username) {
+    public void setUserName(UserId userId, Username username) {
         var user = state.findUserBy(userId);
         if (user.hasUsername(username)) {
             return;
         }
-        record(new UsernameSetEvent(sessionId(), userId.value(), username));
+        record(new UsernameSetEvent(sessionId(), userId.value(), username.value()));
     }
 
     public void setEstimate(UserId userId, String estimate) {
@@ -137,22 +138,31 @@ public class Lobby {
     public void startEstimation(Instant now) {
         clearAllEstimates();
         clearAllReactions();
-        record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().calculateExpiryTime(now).orElse(null)));
+        record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().start(now)));
     }
 
-    public void tryAutoCompleteEstimation(CommandGateway commandGateway) {
+    public void tryAutoCompleteEstimation(CommandGateway commandGateway, Instant now) {
         if (state.getStatus() != ESTIMATING) {
             return;
         }
-        if (state.isAutoReveal() && state.allEstimatorsHaveVoted()) {
+        boolean everyoneVoted = state.isAutoReveal() && state.allEstimatorsHaveVoted();
+        if (everyoneVoted || state.isTimerExpired(now)) {
             completeEstimation(commandGateway);
         }
-        if (state.isTimerExpired()) {
-            completeEstimation(commandGateway);
+        if (state.getStatus() == ESTIMATING && state.isTimerExpired(now)) {
+            stopTimer();
         }
     }
 
+    private void stopTimer() {
+        record(new EstimationStartedEvent(sessionId(), new RoundTimer.Off()));
+    }
+
     public void completeEstimation(CommandGateway commandGateway) {
+        if (state.getStatus() != ESTIMATING) {
+            return;
+        }
+
         List<String> estimates = state.getUsers().stream()
             .filter(User::isEstimator)
             .map(User::estimate)
@@ -197,7 +207,7 @@ public class Lobby {
         }
         record(new TimerDurationSetEvent(sessionId(), duration));
         if (state.getStatus() == ESTIMATING) {
-            record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().calculateExpiryTime(now).orElse(null)));
+            record(new EstimationStartedEvent(sessionId(), state.getTimerDuration().start(now)));
         }
     }
 
@@ -274,16 +284,14 @@ public class Lobby {
             state.getUsers().stream()
                 .map(user -> new UserInfo(
                     user.userId().value(),
-                    user.username(),
+                    user.username().value(),
                     user.estimate().orElse(null),
                     user.reaction().orElse(null),
                     user.role().orElse(null),
                     user.userId().equals(currentUserId)
                 ))
                 .toList(),
-            state.getTimerExpiresAt()
-                .map(Instant::toString)
-                .orElse(null)
+            state.getTimer()
         );
     }
 

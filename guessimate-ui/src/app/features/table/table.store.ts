@@ -1,0 +1,225 @@
+import {computed, effect, inject, Injectable, linkedSignal, signal} from '@angular/core';
+import {rank} from '../../shared/estimation/outcome';
+import {LobbyInfo, RoundTimer, TimerDuration, UserInfo} from '../session/models/session.model';
+import {SessionStore} from '../session/services/session.store';
+
+export type Player = { userId: string; username: string; self: boolean; card: string | null };
+export type PileCard = { id: string; player: Player | null };
+export type Pile = { card: string; cards: PileCard[] };
+
+type RevealedRound = { estimationId: string; seen: boolean; deck: string[]; players: Player[] };
+
+const SECONDS: Record<TimerDuration, number> = {DISABLED: 0, FIVE_SECONDS: 5, TEN_SECONDS: 10, THIRTY_SECONDS: 30};
+const BEAT = 250;
+const PATIENCE = 5000;
+
+@Injectable()
+export class TableStore {
+  private readonly session = inject(SessionStore);
+
+  readonly lobby = computed(() => this.session.lobby()!);
+  readonly deck = computed(() => this.lobby().configuration.deck.cards);
+  readonly me = computed(() => this.lobby().users.find(user => user.self));
+  readonly iWatch = computed(() => this.me()?.role !== 'ESTIMATOR');
+  readonly otherWatchers = computed(() => this.lobby().users.filter(user => !user.self && user.role !== 'ESTIMATOR'));
+
+  private readonly completed = computed(() => this.lobby().status === 'ESTIMATION_COMPLETED');
+  private readonly moving = signal(0);
+  readonly revealed = computed(() => this.completed() && !this.moving());
+
+  private readonly round = linkedSignal<LobbyInfo, RevealedRound | null>({
+    source: this.lobby,
+    computation: (lobby, previous) => {
+      if (lobby.status !== 'ESTIMATION_COMPLETED') return null;
+      if (previous?.value?.estimationId === lobby.previousEstimationId) return previous.value;
+      const seen = previous?.source.status === 'ESTIMATING' && idOfSelf(previous.source) === idOfSelf(lobby);
+      const players = lobby.users.filter(user => user.role === 'ESTIMATOR').map(toPlayer);
+      return {
+        estimationId: lobby.previousEstimationId,
+        seen,
+        deck: lobby.configuration.deck.cards,
+        players: seen ? players : players.filter(player => player.card)
+      };
+    }
+  });
+  readonly sawReveal = computed(() => !!this.round()?.seen);
+
+  private readonly asked = signal<{ card: string | null; late: boolean } | null>(null);
+  private patience = 0;
+  private readonly throwing = signal<{ seat: string | null; cards: number } | null>(null);
+  readonly myCard = computed(() => {
+    const throwing = this.throwing();
+    if (throwing) return throwing.seat;
+    const asked = this.asked();
+    return asked ? asked.card : this.me()?.estimate ?? null;
+  });
+
+  readonly players = computed<Player[]>(() => {
+    const round = this.revealed() ? this.round() : null;
+    const players = round
+      ? round.players.map(player => ({...player, username: this.nameOf(player)}))
+      : this.lobby().users.filter(user => user.role === 'ESTIMATOR')
+        .map(user => user.self ? {...toPlayer(user), card: this.myCard()} : toPlayer(user));
+    return [...players.filter(player => player.self), ...players.filter(player => !player.self)];
+  });
+  readonly votes = computed(() => this.players().filter(player => player.card).length);
+  readonly votesRemaining = computed(() => this.players().length - this.votes());
+
+  readonly canPlay = computed(() => !this.iWatch() && !this.revealed() && !this.session.disconnected());
+  readonly canReveal = computed(() => this.votes() > 0 && !this.revealed() && !this.session.disconnected());
+
+  readonly estimation = computed(() => {
+    const id = this.revealed() ? this.lobby().previousEstimationId : null;
+    return this.session.estimations().find(estimation => estimation.estimationId === id) ?? null;
+  });
+
+  readonly history = computed(() => {
+    const secret = this.completed() && !this.revealed() ? this.lobby().previousEstimationId : null;
+    return this.session.estimations().filter(estimation => estimation.estimationId !== secret);
+  });
+
+  readonly piles = computed<Pile[]>(() => {
+    const round = this.revealed() ? this.round() : null;
+    if (!round) return [];
+    const estimation = this.estimation();
+    const piles = new Map<string, PileCard[]>();
+    const pileOf = (card: string) => piles.get(card) ?? piles.set(card, []).get(card)!;
+    const players = this.players();
+    for (const player of [...players.filter(each => !each.self), ...players.filter(each => each.self)]) {
+      if (player.card) pileOf(player.card).push({id: player.userId, player});
+    }
+    for (const {card, votes} of estimation ? rank(estimation) : []) {
+      const cards = pileOf(card);
+      const unknown = Array.from({length: Math.max(0, votes - cards.length)}, (_, i) => ({id: `${card}-${i}`, player: null}));
+      cards.unshift(...unknown);
+    }
+    const order = estimation?.estimates ?? round.deck;
+    return [...piles]
+      .map(([card, cards]) => ({card, cards}))
+      .sort((a, b) => b.cards.length - a.cards.length || order.indexOf(a.card) - order.indexOf(b.card));
+  });
+
+  readonly timerSeconds = computed(() => SECONDS[this.lobby().configuration.timerDuration]);
+  private readonly timeUpAt = linkedSignal<{ at: string | null; seconds: number; away: boolean }, number | null>({
+    source: () => ({at: endOf(this.lobby().timer), seconds: this.timerSeconds(), away: this.session.disconnected()}),
+    computation: ({at, seconds}, previous) => {
+      if (!at || !seconds) return null;
+      if (previous?.source.at === at && previous.source.seconds === seconds) return previous.value;
+      const total = seconds * 1000;
+      const there = previous && !previous.source.away;
+      return Date.now() + (there ? total : Math.min(total, Math.max(0, Date.parse(at) - Date.now())));
+    }
+  });
+  readonly expiresAt = computed(() => this.revealed() ? null : this.timeUpAt());
+  private readonly now = signal(Date.now());
+  readonly secondsLeft = computed(() => {
+    const at = this.expiresAt();
+    return at === null ? null : Math.min(this.timerSeconds(), Math.max(1, Math.ceil((at - this.now()) / 1000)));
+  });
+
+  readonly refused = computed(() => {
+    const asked = this.asked();
+    return asked && this.answer() === 'no' ? asked : null;
+  });
+  private readonly answer = computed(() => {
+    const asked = this.asked();
+    if (!asked) return null;
+    if (this.completed()) return this.revealedCardOfMine() === asked.card ? 'yes' : 'no';
+    if (this.iWatch() || this.session.disconnected() || asked.late) return 'no';
+    if (asked.card && !this.deck().includes(asked.card)) return 'no';
+    return (this.me()?.estimate ?? null) === asked.card ? 'yes' : null;
+  });
+
+  constructor() {
+    effect(() => void this.round());
+    effect(() => {
+      if (this.answer() === 'yes') this.settle();
+    });
+    effect(onCleanup => {
+      if (this.expiresAt() === null) return;
+      const tick = () => this.now.set(Date.now());
+      tick();
+      const interval = setInterval(tick, 100);
+      onCleanup(() => clearInterval(interval));
+    });
+  }
+
+  isMyVote(card: string) {
+    if (this.completed()) return this.revealedCardOfMine() === card;
+    return (this.asked() ? this.asked()!.card : this.me()?.estimate) === card;
+  }
+
+  vote(card: string) {
+    this.ask(card);
+    this.session.setEstimate(card);
+  }
+
+  takeBack() {
+    this.ask(null);
+    this.session.clearEstimate();
+  }
+
+  settle() {
+    clearTimeout(this.patience);
+    this.asked.set(null);
+  }
+
+  takeOff() {
+    const seat = this.myCard();
+    this.throwing.update(now => ({seat, cards: (now?.cards ?? 0) + 1}));
+    this.moving.update(count => count + 1);
+  }
+
+  landed(card: string) {
+    this.throwing.update(now => now && now.cards > 1 ? {seat: card, cards: now.cards - 1} : null);
+    this.stillIn(BEAT);
+  }
+
+  turnedBack() {
+    this.throwing.update(now => now && now.cards > 1 ? {...now, cards: now.cards - 1} : null);
+    this.stillIn(0);
+  }
+
+  arriving(): (duration: number) => void {
+    this.moving.update(count => count + 1);
+    return duration => this.stillIn(duration + BEAT);
+  }
+
+  switchRole() {
+    this.session.setUserRole(this.iWatch() ? 'ESTIMATOR' : 'OBSERVER');
+  }
+
+  reveal() {
+    this.session.revealEstimation();
+  }
+
+  startRound() {
+    this.session.startEstimation();
+  }
+
+  private ask(card: string | null) {
+    clearTimeout(this.patience);
+    this.asked.set({card, late: false});
+    this.patience = window.setTimeout(() => this.asked.update(asked => asked && {...asked, late: true}), PATIENCE);
+  }
+
+  private stillIn(ms: number) {
+    const done = () => this.moving.update(count => count - 1);
+    if (ms) setTimeout(done, ms);
+    else done();
+  }
+
+  private revealedCardOfMine() {
+    return this.round()?.players.find(player => player.self)?.card ?? null;
+  }
+
+  private nameOf(player: Player) {
+    return this.lobby().users.find(user => user.userId === player.userId)?.username ?? player.username;
+  }
+}
+
+const idOfSelf = (lobby: LobbyInfo) => lobby.users.find(user => user.self)?.userId;
+
+const toPlayer = (user: UserInfo): Player => ({userId: user.userId, username: user.username, self: user.self, card: user.estimate});
+
+const endOf = (timer: RoundTimer) => timer.type === 'RUNNING' ? timer.expiresAt : null;

@@ -7,6 +7,7 @@ import app.dodb.smd.api.command.bus.CommandBusInterceptor;
 import app.dodb.smd.api.command.bus.CommandBusInterceptorChain;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import org.springframework.beans.factory.DisposableBean;
+import org.springframework.core.PriorityOrdered;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -20,7 +21,7 @@ import java.util.stream.IntStream;
 import static app.dodb.smd.api.utils.ExceptionUtils.rethrow;
 
 @Component
-class SingleThreadPerLobbyInterceptor implements CommandBusInterceptor, DisposableBean {
+class SingleThreadPerLobbyInterceptor implements CommandBusInterceptor, PriorityOrdered, DisposableBean {
 
     private static final int PARTITIONS = Runtime.getRuntime().availableProcessors();
 
@@ -52,6 +53,11 @@ class SingleThreadPerLobbyInterceptor implements CommandBusInterceptor, Disposab
             }
         }
         return chain.proceed(commandMessage);
+    }
+
+    @Override
+    public int getOrder() {
+        return LOWEST_PRECEDENCE;
     }
 
     @Override

@@ -14,6 +14,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
@@ -74,10 +75,10 @@ class LobbyViewEventHandlerIntegrationTest {
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 
         assertThat(actual).isNotNull();
-        assertThat(actual.isAutoReveal()).isFalse();
+        assertThat(actual.isAutoReveal()).isTrue();
         assertThat(actual.getAutoJoinRole()).isEmpty();
         assertThat(actual.getTimerDuration()).isEqualTo(DISABLED);
-        assertThat(actual.isReactionsEnabled()).isFalse();
+        assertThat(actual.isReactionsEnabled()).isTrue();
         assertThat(actual.getStatus()).isEqualTo(ESTIMATING);
     }
 
@@ -165,13 +166,13 @@ class LobbyViewEventHandlerIntegrationTest {
     void handleEstimationStartedEvent() {
         var timerExpiresAt = Instant.now().plusSeconds(30);
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
-        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, timerExpiresAt));
+        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(timerExpiresAt)));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 
         assertThat(actual).isNotNull();
         assertThat(actual.getStatus()).isEqualTo(ESTIMATING);
-        assertThat(actual.getTimerExpiresAt()).contains(timerExpiresAt);
+        assertThat(actual.getTimer()).isEqualTo(new RoundTimer.Running(timerExpiresAt));
     }
 
     @Test
@@ -284,5 +285,18 @@ class LobbyViewEventHandlerIntegrationTest {
 
         assertThat(actual).isNotNull();
         assertThat(actual.getUsers().getFirst().getReaction()).isEmpty();
+    }
+
+    @Test
+    void handleEstimationStartedEvent_whenTimerStopped() {
+        eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
+        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Running(Instant.now())));
+        eventBus.publish(new EstimationStartedEvent(SESSION_ID_VALUE, new RoundTimer.Off()));
+
+        var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
+
+        assertThat(actual).isNotNull();
+        assertThat(actual.getStatus()).isEqualTo(ESTIMATING);
+        assertThat(actual.getTimer()).isEqualTo(new RoundTimer.Off());
     }
 }

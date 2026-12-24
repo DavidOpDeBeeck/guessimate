@@ -16,6 +16,7 @@ import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsEnabledEvent;
+import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
@@ -43,7 +44,7 @@ public class LobbyState {
     private UserRole autoJoinRole;
     private boolean reactionsEnabled;
     private TimerDuration timerDuration;
-    private Instant timerExpiresAt;
+    private RoundTimer timer;
     private EstimationId previousEstimationId;
     private LobbyStatus status;
     private final List<User> users;
@@ -55,7 +56,7 @@ public class LobbyState {
                       TimerDuration timerDuration,
                       boolean reactionsEnabled,
                       EstimationId previousEstimationId,
-                      Instant timerExpiresAt,
+                      RoundTimer timer,
                       LobbyStatus status,
                       List<User> users) {
         this.sessionId = requireNonNull(sessionId);
@@ -65,13 +66,13 @@ public class LobbyState {
         this.timerDuration = requireNonNull(timerDuration);
         this.reactionsEnabled = reactionsEnabled;
         this.previousEstimationId = previousEstimationId;
-        this.timerExpiresAt = timerExpiresAt;
+        this.timer = requireNonNull(timer);
         this.status = requireNonNull(status);
         this.users = requireNonNull(users);
     }
 
     void apply(UserConnectedEvent event) {
-        users.add(new User(new UserId(event.userId()), event.username()));
+        users.add(new User(new UserId(event.userId()), new Username(event.username())));
     }
 
     void apply(UserDisconnectedEvent event) {
@@ -91,7 +92,7 @@ public class LobbyState {
 
     void apply(UsernameSetEvent event) {
         var user = findUserBy(new UserId(event.userId()));
-        user.setUsername(event.username());
+        user.setUsername(new Username(event.username()));
     }
 
     void apply(EstimateSetEvent event) {
@@ -101,7 +102,7 @@ public class LobbyState {
 
     void apply(EstimationStartedEvent event) {
         status = ESTIMATING;
-        timerExpiresAt = event.timerExpiresAt();
+        timer = event.timer();
     }
 
     void apply(EstimationCompletedEvent event) {
@@ -221,8 +222,8 @@ public class LobbyState {
         return reactionsEnabled;
     }
 
-    public Optional<Instant> getTimerExpiresAt() {
-        return ofNullable(timerExpiresAt);
+    public RoundTimer getTimer() {
+        return timer;
     }
 
     public User findUserBy(UserId userId) {
@@ -243,8 +244,8 @@ public class LobbyState {
             .allMatch(user -> user.estimate().isPresent());
     }
 
-    public boolean isTimerExpired() {
-        return timerExpiresAt != null && Instant.now().isAfter(timerExpiresAt);
+    public boolean isTimerExpired(Instant now) {
+        return timer instanceof RoundTimer.Running(var expiresAt) && !now.isBefore(expiresAt);
     }
 
     public boolean hasAutoJoinRole(UserRole role) {

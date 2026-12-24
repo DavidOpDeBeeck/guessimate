@@ -1,5 +1,6 @@
 package app.dodb.guessimate.lobby.usecase.stubs;
 
+import app.dodb.guessimate.lobby.domain.Username;
 import app.dodb.guessimate.lobby.port.UsernameGenerator;
 import app.dodb.smd.spring.test.scope.annotation.SMDTestScope;
 import org.springframework.stereotype.Component;
@@ -15,7 +16,7 @@ public class UsernameGeneratorStub implements UsernameGenerator {
     }
 
     @Override
-    public String generate() {
-        return nextUsername;
+    public Username generate() {
+        return new Username(nextUsername);
     }
 }

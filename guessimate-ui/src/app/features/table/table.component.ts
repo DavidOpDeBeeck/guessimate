@@ -1,0 +1,52 @@
+import {Component, computed, inject} from '@angular/core';
+import {LogoComponent} from '../../shared/ui/logo.component';
+import {CornerComponent} from './components/corner.component';
+import {DockComponent} from './components/dock.component';
+import {FieldComponent} from './components/field.component';
+import {WatchersComponent} from './components/watchers.component';
+import {namesOf, resultHeadline, votingHeadline} from './headline';
+import {StickerSheetComponent} from './stickers/sheet.component';
+import {StickersStore} from './stickers/stickers.store';
+import {TableStore} from './table.store';
+
+@Component({
+  selector: 'app-table',
+  imports: [CornerComponent, DockComponent, FieldComponent, LogoComponent, StickerSheetComponent, WatchersComponent],
+  providers: [TableStore, StickersStore],
+  host: {class: 'relative isolate flex min-h-0 flex-1 flex-col'},
+  template: `
+    <main class="min-h-0 flex-1 overflow-y-auto">
+      <div class="relative mx-auto flex h-full min-h-[29rem] max-w-[100rem] flex-col overflow-clip">
+        <header class="relative z-20 grid min-h-21 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] content-start items-start gap-x-2.5 px-4 pt-3 pb-1.5 @4xl:min-h-27 @4xl:gap-x-8 @4xl:px-6 @4xl:pt-4">
+          <app-logo class="mt-0.5 mr-1 @4xl:-mr-3"/>
+          <h1 class="col-start-2 row-start-1 line-clamp-3 min-h-[3.15rem] font-bricolage text-[1.45rem] leading-[1.08] font-semibold tracking-tight text-balance @max-[24rem]:text-xl @xl:line-clamp-2 @xl:min-h-0 @xl:text-4xl @6xl:line-clamp-1 @6xl:pb-1 @6xl:text-5xl">{{ headline() }}</h1>
+          <app-corner class="col-start-3 row-span-2 row-start-1" [username]="table.me()?.username ?? ''"/>
+          <div class="col-span-2 col-start-2 row-start-2 mt-1.5 min-w-0 @xl:col-span-1 @xl:col-start-2 @4xl:mt-2.5">
+            <app-watchers [watching]="table.iWatch()" [others]="table.otherWatchers()" (switched)="table.switchRole()"/>
+          </div>
+          @if (field.phase() === 'piles' && noVote()) {
+            <p class="fade col-span-2 col-start-2 row-start-3 mt-0.5 truncate text-sm text-stone-500 @4xl:mt-1.5 dark:text-stone-400">No vote: {{ noVote() }}</p>
+          }
+        </header>
+        <app-field #field class="mx-4 mb-6 @xl:mx-6 @4xl:mb-0" (takenBack)="dock.takeBack()"/>
+        @let reacting = field.phase() === 'piles' && stickers.enabled();
+        <app-dock #dock [seat]="field.mySeat" [air]="air" [handAway]="reacting">
+          <app-sticker-sheet [shown]="reacting"/>
+        </app-dock>
+      </div>
+    </main>
+    <div #air data-air class="pointer-events-none fixed inset-0 z-50 overflow-clip" aria-hidden="true"></div>
+  `,
+  styles: `
+    .fade { animation: fade .45s ease-out both; }
+    @keyframes fade { from { opacity: 0; transform: translateY(6px); } }
+    @media (prefers-reduced-motion: reduce) { .fade { animation: none; } }
+  `
+})
+export class TableComponent {
+  protected readonly table = inject(TableStore);
+  protected readonly stickers = inject(StickersStore);
+
+  protected readonly headline = computed(() => this.table.revealed() ? resultHeadline(this.table.piles()) : votingHeadline(this.table.players()));
+  protected readonly noVote = computed(() => this.table.revealed() ? namesOf(this.table.players().filter(player => !player.card)) : '');
+}

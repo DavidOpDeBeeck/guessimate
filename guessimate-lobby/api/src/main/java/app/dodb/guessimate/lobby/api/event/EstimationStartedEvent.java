@@ -1,6 +1,10 @@
 package app.dodb.guessimate.lobby.api.event;
 
-import java.time.Instant;
+import static java.util.Objects.requireNonNull;
 
-public record EstimationStartedEvent(String sessionId, Instant timerExpiresAt) implements WebSocketEvent, LobbyEvent {
+public record EstimationStartedEvent(String sessionId, RoundTimer timer) implements WebSocketEvent, LobbyEvent {
+
+    public EstimationStartedEvent {
+        requireNonNull(timer);
+    }
 }

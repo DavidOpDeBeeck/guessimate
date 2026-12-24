@@ -1,0 +1,57 @@
+import {LobbyConfiguration, LobbyInfo, SessionWebSocketEvents, UserInfo} from '../models/session.model';
+
+export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): LobbyInfo {
+  switch (event.type) {
+    case 'LobbyInfoSetEvent':
+      return event;
+    case 'UserConnectedEvent':
+      return {
+        ...lobby,
+        users: [...lobby.users, {userId: event.userId, username: event.username, role: null, self: false, estimate: null, reaction: null}]
+      };
+    case 'UserDisconnectedEvent':
+      return {...lobby, users: lobby.users.filter(user => user.userId !== event.userId)};
+    case 'UserRoleSetEvent':
+      return withUser(lobby, event.userId, {role: event.role});
+    case 'UsernameSetEvent':
+      return withUser(lobby, event.userId, {username: event.username});
+    case 'EstimateSetEvent':
+      return withUser(lobby, event.userId, {estimate: event.estimate});
+    case 'EstimateClearedEvent':
+      return withUser(lobby, event.userId, {estimate: null});
+    case 'ReactionSetEvent':
+      return withUser(lobby, event.userId, {reaction: event.emoji});
+    case 'ReactionClearedEvent':
+      return withUser(lobby, event.userId, {reaction: null});
+    case 'EstimationStartedEvent':
+      return {...lobby, status: 'ESTIMATING', timer: event.timer};
+    case 'EstimationCompletedEvent':
+      return {...lobby, status: 'ESTIMATION_COMPLETED', previousEstimationId: event.estimationId};
+    case 'DeckSetEvent':
+      return withConfiguration(lobby, {deck: event.deck});
+    case 'AutoRevealEnabledEvent':
+      return withConfiguration(lobby, {autoReveal: true});
+    case 'AutoRevealDisabledEvent':
+      return withConfiguration(lobby, {autoReveal: false});
+    case 'AutoJoinUpdatedEvent':
+      return withConfiguration(lobby, {autoJoinRole: event.role});
+    case 'TimerDurationSetEvent':
+      return withConfiguration(lobby, {timerDuration: event.timerDuration});
+    case 'ReactionsEnabledEvent':
+      return withConfiguration(lobby, {reactionsEnabled: true});
+    case 'ReactionsDisabledEvent':
+      return withConfiguration(lobby, {reactionsEnabled: false});
+    default:
+      return lobby;
+  }
+}
+
+export const withUser = (lobby: LobbyInfo, userId: string, change: Partial<UserInfo>): LobbyInfo => ({
+  ...lobby,
+  users: lobby.users.map(user => user.userId === userId ? {...user, ...change} : user)
+});
+
+const withConfiguration = (lobby: LobbyInfo, change: Partial<LobbyConfiguration>): LobbyInfo => ({
+  ...lobby,
+  configuration: {...lobby.configuration, ...change}
+});

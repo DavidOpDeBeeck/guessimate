@@ -1,0 +1,152 @@
+import {Component, computed, effect, inject} from '@angular/core';
+import {CardBackDirective} from '../../../shared/ui/card-back.directive';
+import {TableStore} from '../table.store';
+import {ReplayDirective} from './replay.directive';
+
+const MOST = 8;
+const TILTS = [-6, 5, -2, 8, -7, 3, 6, -4];
+const SHIFTS = [-4, 3, -1, 5, -5, 2, 4, -3];
+const HURRY = 5;
+const DOUBLE_TAP = 500;
+
+const gone = (time: number, seconds: number) => .7 * time + .3 * time ** (seconds * .6);
+const paceFrom = (time: number, seconds: number) => {
+  const from = gone(time, seconds);
+  const steps = Array.from({length: 61}, (_, i) => (gone(time + (1 - time) * i / 60, seconds) - from) / (1 - from));
+  return `linear(${steps.map(step => step.toFixed(4)).join()})`;
+};
+
+@Component({
+  selector: 'app-deck',
+  imports: [CardBackDirective, ReplayDirective],
+  host: {class: 'block'},
+  styles: `
+    .card { transform-origin: 50% 120%; transition: transform .35s cubic-bezier(.3,1.5,.5,1); transform: translate(var(--x, 0px), var(--y)) rotate(var(--r)); }
+    button:not(:disabled):hover .card { transform: translateY(calc(var(--y) - 6px)) rotate(var(--fan)); }
+    .drop { animation: drop .45s cubic-bezier(.3,1.5,.5,1) both; }
+    @keyframes drop { from { translate: 0 var(--fall, -40px); opacity: 0; scale: 1.15; } to { translate: 0 0; opacity: 1; scale: 1; } }
+    .ready { animation: ready 1.8s ease-in-out infinite; }
+    @keyframes ready { 0%, 100% { transform: none; } 10% { transform: translateY(-5px) rotate(-2deg); } 20% { transform: none; } 28% { transform: translateY(-2px) rotate(1deg); } 36% { transform: none; } }
+    .left { --fall: 0; animation: left var(--ms) var(--pace) both; }
+    @keyframes left { from { clip-path: inset(calc(var(--top) + var(--from) * (100% - var(--bottom) - var(--top))) 0 0); } to { clip-path: inset(calc(100% - var(--bottom)) 0 0); } }
+    .faded { animation: faded .3s; }
+    @keyframes faded { from { opacity: 0; } }
+    .pop { animation: pop .3s cubic-bezier(.3,1.6,.5,1); }
+    @keyframes pop { from { scale: 1.3; } }
+    .tag { animation: tag .35s cubic-bezier(.3,1.7,.5,1) both; }
+    @keyframes tag { from { transform: scale(.4) rotate(8deg); } to { transform: rotate(8deg); } }
+    .sticker { animation: sticker .35s .3s cubic-bezier(.3,1.7,.5,1) both; }
+    @keyframes sticker { from { scale: .4; opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .drop, .ready, .tag, .sticker, .pop, .faded { animation: none; } }
+  `,
+  template: `
+    @if (table.revealed()) {
+      <button type="button" (click)="press()" class="group flex cursor-pointer flex-col items-center gap-1 @4xl:gap-3">
+        <span class="relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem]">
+          @for (tilt of FRESH; track tilt; let i = $index) {
+            <span appCardBack class="card drop absolute inset-0" [style.animation-delay]="i * 90 + 'ms'"
+                  [style]="'--y:' + -i * 3 + 'px;--r:' + tilt + 'deg;--fan:' + tilt * 4 + 'deg'"></span>
+          }
+          <span class="absolute inset-0 grid -translate-y-1 place-items-center @4xl:-translate-y-1.5">
+            <span class="sticker grid size-8 -rotate-8 place-items-center rounded-full border-2 border-white bg-sunny text-stone-900 shadow-[0_3px_7px_-2px_rgba(0,0,0,.45)] @4xl:size-12 @4xl:border-3">
+              <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                   class="size-[1.45rem] transition-transform duration-500 group-hover:rotate-360 motion-reduce:transition-none @4xl:size-[2.1rem]">
+                <path d="M18.6 15.2A7.3 7.3 0 1 1 16.2 6" fill="none" stroke-width="4"/>
+                <path d="M20.6 2.6v8.2h-8.2z" stroke-width="2"/>
+              </svg>
+            </span>
+          </span>
+        </span>
+        <span class="font-bricolage text-sm font-semibold whitespace-nowrap">New round</span>
+      </button>
+    } @else {
+      <button type="button" (click)="press()" [disabled]="!table.canReveal()" [attr.aria-label]="'Reveal, ' + table.votesRemaining() + ' left'"
+              class="flex cursor-pointer flex-col items-center gap-1 disabled:cursor-default @4xl:gap-3">
+        @let seconds = table.secondsLeft();
+        <span [class]="'relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem] ' + (allIn() && seconds === null ? 'ready' : '')">
+          @if (!stack().length) {
+            <span class="absolute inset-0 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700"></span>
+          }
+          @if (seconds !== null) {
+            <span class="absolute inset-0 opacity-15">
+              @for (card of stack(); track $index) {
+                <span class="card faded absolute inset-0 rounded-[14%/10%] border-2 border-stone-300 bg-stone-500" [style]="card"></span>
+              }
+            </span>
+          }
+          <span [appReplay]="clock()" [class]="'pointer-events-none absolute -inset-x-20 -top-5 -bottom-8 ' + (clock() ? 'left' : '')" [style]="clock()" [style.--top.px]="16 - rise()" [style.--bottom.px]="stack().length ? 29 : 32">
+            <span class="absolute inset-x-20 top-5 bottom-8">
+              @for (card of stack(); track $index) {
+                <span appCardBack class="card drop absolute inset-0" [style]="card"></span>
+              } @empty {
+                @if (seconds !== null) {
+                  <span class="absolute inset-0 rounded-xl bg-stone-300 dark:bg-stone-600"></span>
+                }
+              }
+            </span>
+          </span>
+          @if (seconds !== null) {
+            <span class="absolute inset-0 grid -translate-y-1 place-items-center @4xl:-translate-y-1.5">
+              <span [class]="'pop grid size-7 place-items-center rounded-full border-2 border-white font-bricolage text-base leading-none font-bold tabular-nums shadow-[0_3px_7px_-2px_rgba(0,0,0,.45)] transition-colors duration-300 @4xl:size-12 @4xl:border-3 @4xl:text-[1.65rem] ' +
+                             (seconds <= HURRY ? 'bg-coral-text text-white' : 'bg-sunny text-stone-900')">
+                <span [appReplay]="seconds" [class]="seconds <= HURRY ? 'pop' : ''">{{ seconds }}</span>
+              </span>
+            </span>
+          }
+          @if (table.canReveal()) {
+            @let left = table.votesRemaining();
+            <span [appReplay]="left" [style.top.px]="-rise() - 13"
+                  [class]="'tag absolute -right-3 z-10 rounded-md px-1.5 py-0.5 font-bricolage text-[11px] font-semibold whitespace-nowrap tabular-nums shadow-[0_2px_6px_-2px_rgba(0,0,0,.3)] @4xl:-right-7 ' +
+                           (left ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-sunny text-stone-900')">{{ left ? left + ' left' : 'All in' }}</span>
+          }
+        </span>
+        <span [class]="'font-bricolage text-sm font-semibold whitespace-nowrap transition ' + (table.canReveal() ? '' : 'text-stone-400 dark:text-stone-600')">
+          {{ table.canReveal() ? 'Tap to reveal' : 'Cards land here' }}
+        </span>
+        @if (table.lobby().configuration.autoReveal) {
+          <span [class.invisible]="!table.canReveal()" class="-mt-1 text-xs whitespace-nowrap text-stone-500 @4xl:-mt-2.5 dark:text-stone-400">or when everyone’s in</span>
+        }
+      </button>
+    }
+  `
+})
+export class DeckComponent {
+  protected readonly table = inject(TableStore);
+
+  protected readonly HURRY = HURRY;
+  protected readonly FRESH = [-4, 2, -1];
+  protected readonly allIn = computed(() => this.table.canReveal() && !this.table.votesRemaining());
+
+  private readonly size = computed(() => Math.min(MOST, this.table.votes()));
+  private readonly step = computed(() => Math.min(3, 12 / Math.max(1, this.size() - 1)));
+  protected readonly rise = computed(() => Math.max(0, this.size() - 1) * this.step());
+  protected readonly stack = computed(() => Array.from({length: this.size()}, (_, i) =>
+    `--x:${SHIFTS[i]}px;--y:${-i * this.step()}px;--r:${TILTS[i]}deg;--fan:${(i - (this.size() - 1) / 2) * 11}deg`));
+
+  protected readonly clock = computed(() => {
+    const at = this.table.expiresAt();
+    if (at === null) return '';
+    const seconds = this.table.timerSeconds();
+    const total = seconds * 1000;
+    const left = Math.min(total, Math.max(0, at - Date.now()));
+    if (!left) return '--from:1;--ms:0ms;--pace:linear';
+    const time = 1 - left / total;
+    return `--from:${gone(time, seconds)};--ms:${left}ms;--pace:${paceFrom(time, seconds)}`;
+  });
+
+  private changed = 0;
+
+  constructor() {
+    effect(() => {
+      this.table.revealed();
+      this.changed = performance.now();
+    });
+  }
+
+  protected press() {
+    if (performance.now() - this.changed < DOUBLE_TAP) return;
+    this.changed = performance.now();
+    if (this.table.revealed()) this.table.startRound();
+    else this.table.reveal();
+  }
+}
