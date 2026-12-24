@@ -61,5 +61,5 @@ export class TableComponent {
   protected readonly stickers = inject(StickersStore);
   protected readonly tabletop = inject(TabletopStore);
 
-  protected readonly headline = computed(() => this.table.revealed() ? resultHeadline(this.table.votePiles()) : votingHeadline(this.table.players()));
+  protected readonly headline = computed(() => this.table.cardsOpen() ? resultHeadline(this.table.votePiles()) : votingHeadline(this.table.players()));
 }

@@ -9,6 +9,7 @@ const TILTS = [-6, 5, -2, 8, -7, 3, 6, -4];
 const SHIFTS = [-4, 3, -1, 5, -5, 2, 4, -3];
 const HURRY = 5;
 const DOUBLE_TAP = 500;
+const EMPTY = '--from:1;--ms:0ms;--pace:linear';
 
 const gone = (time: number, seconds: number) => .7 * time + .3 * time ** (seconds * .6);
 const paceFrom = (time: number, seconds: number) => {
@@ -64,11 +65,11 @@ const paceFrom = (time: number, seconds: number) => {
       <button type="button" (click)="press()" [disabled]="!table.canReveal()" [attr.aria-label]="'Reveal, ' + table.votesRemaining() + ' left'"
               class="flex cursor-pointer flex-col items-center gap-1 disabled:cursor-default @4xl:gap-3">
         @let seconds = table.secondsLeft();
-        <span [class]="'relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem] ' + (allIn() && seconds === null ? 'ready' : '')">
+        <span [class]="'relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem] ' + (allIn() && seconds === null && !table.revealing() ? 'ready' : '')">
           @if (!stack().length) {
             <span class="absolute inset-0 rounded-xl border-2 border-dashed border-on-table-line"></span>
           }
-          @if (seconds !== null) {
+          @if (seconds !== null || table.revealing()) {
             <span class="absolute inset-0 opacity-15">
               @for (card of stack(); track card.id) {
                 <span class="card faded absolute inset-0 rounded-[14%/10%] border-2 border-stone-300 bg-stone-500" [style]="card.place"></span>
@@ -95,17 +96,17 @@ const paceFrom = (time: number, seconds: number) => {
             </span>
           }
           @if (table.canReveal()) {
-            @let left = revealing() ? 0 : table.votesRemaining();
+            @let left = table.revealing() ? 0 : table.votesRemaining();
             <span [appReplay]="left" [style.top.px]="-rise() - 13"
                   [class]="'tag absolute -right-3 z-10 rounded-md px-1.5 py-0.5 font-bricolage text-[11px] font-semibold whitespace-nowrap tabular-nums shadow-[0_2px_6px_-2px_rgba(0,0,0,.3)] @4xl:-right-7 ' +
                            (left ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-sunny text-stone-900')">{{ left ? left + ' left' : 'All in' }}</span>
           }
         </span>
         <span [class]="'font-bricolage text-sm font-semibold whitespace-nowrap transition ' + (table.canReveal() ? '' : 'text-on-table-off')">
-          {{ revealing() ? 'Revealing' : table.canReveal() ? 'Tap to reveal' : 'Cards land here' }}
+          {{ table.revealing() ? 'Revealing' : table.canReveal() ? 'Tap to reveal' : 'Cards land here' }}
         </span>
         @if (table.lobby().configuration.autoReveal) {
-          <span [class.invisible]="!table.canReveal() || revealing()" class="-mt-1 text-xs whitespace-nowrap text-on-table-soft @4xl:-mt-2.5">or when everyone’s in</span>
+          <span [class.invisible]="!table.canReveal() || table.revealing()" class="-mt-1 text-xs whitespace-nowrap text-on-table-soft @4xl:-mt-2.5">or when everyone’s in</span>
         }
       </button>
     }
@@ -120,8 +121,6 @@ export class DeckComponent {
   protected readonly FRESH = [-4, 2, -1];
   protected readonly allIn = computed(() => this.table.canReveal() && !this.table.votesRemaining());
 
-  protected readonly revealing = computed(() => this.table.reveal().type === 'RUNNING');
-
   private readonly size = computed(() => Math.min(MOST, this.table.votes()));
   private readonly step = computed(() => Math.min(3, 12 / Math.max(1, this.size() - 1)));
   protected readonly rise = computed(() => Math.max(0, this.size() - 1) * this.step());
@@ -134,6 +133,7 @@ export class DeckComponent {
   protected readonly clock = computed(() => {
     const timeUp = this.table.timeUp();
     const reveal = this.table.reveal();
+    if (this.table.revealing() && reveal.type === 'STOPPED') return EMPTY;
     if (timeUp.type === 'STOPPED' && reveal.type === 'STOPPED') return '';
     const seconds = this.table.timerSeconds();
     const total = seconds * 1000;
@@ -141,7 +141,7 @@ export class DeckComponent {
     const time = total ? 1 - left / total : 0;
     const from = total ? gone(time, seconds) : 0;
     if (reveal.type === 'RUNNING') return `--from:${from};--ms:${Math.max(0, reveal.until - Date.now())}ms;--pace:linear`;
-    if (!left) return '--from:1;--ms:0ms;--pace:linear';
+    if (!left) return EMPTY;
     return `--from:${from};--ms:${left}ms;--pace:${paceFrom(time, seconds)}`;
   });
 

@@ -18,7 +18,7 @@ type Look = { margins: { marginLeft: string; marginBottom: string }; sizes: { wi
   template: `
     @for (insight of insights(); track insight.label; let i = $index) {
       @let unfolded = open() === insight.label;
-      <button type="button" [attr.aria-expanded]="unfolded" (click)="unfold(unfolded ? null : insight.label)" [style.animation-delay]="500 + i * 120 + 'ms'"
+      <button type="button" [attr.aria-expanded]="unfolded" (click)="unfold(unfolded ? null : insight.label)" [style.animation-delay]="600 + i * 120 + 'ms'"
               [class]="STICKER + ' relative cursor-pointer text-left transition-[rotate] duration-240 before:absolute before:-inset-x-3 before:-inset-y-1 motion-reduce:transition-none ' + (pops() ? 'pop ' : '') + (unfolded ? '' : tilts()[i])">
         <span class="block">{{ insight.label }}</span>
         <span [class]="'w-max max-w-42 pb-1 font-inter text-xs leading-snug font-medium whitespace-normal transition-[display] transition-discrete duration-240 motion-reduce:transition-none ' + (unfolded ? 'block' : 'absolute hidden')">{{ insight.hint }}</span>

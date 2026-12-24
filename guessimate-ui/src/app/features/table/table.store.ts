@@ -7,7 +7,7 @@ export type Player = RoundPlayer & { self: boolean };
 export type VotePile = { type: 'VOTES'; card: string; cards: Player[] };
 export type Pile = VotePile | { type: 'NO_VOTE'; cards: Player[] };
 
-type Watched = { type: 'VOTING' } | { type: 'REVEALED'; estimationId: string; seen: boolean; me: string | undefined };
+type Watched = { type: 'VOTING' } | { type: 'REVEALED'; estimationId: string; seen: boolean; open: boolean; me: string | undefined };
 const VOTING: Watched = {type: 'VOTING'};
 
 type Question = { type: 'NONE' } | { type: 'ASKED'; vote: Vote; late: boolean };
@@ -19,8 +19,8 @@ export type Clock = { type: 'STOPPED' } | { type: 'RUNNING'; until: number };
 const STOPPED: Clock = {type: 'STOPPED'};
 
 const SECONDS: Record<TimerDuration, number> = {DISABLED: 0, FIVE_SECONDS: 5, TEN_SECONDS: 10, THIRTY_SECONDS: 30};
-const BEAT = 250;
-const PAUSE = 3000;
+const BEAT = 120;
+const PAUSE = 1000;
 const PATIENCE = 5000;
 
 @Injectable()
@@ -46,12 +46,18 @@ export class TableStore {
       if (round.type === 'VOTING') return VOTING;
       if (previous?.value.type === 'REVEALED' && previous.value.estimationId === round.estimationId) return previous.value;
       const me = idOfSelf(lobby);
-      return {type: 'REVEALED', estimationId: round.estimationId, seen: previous?.source.round.type === 'VOTING' && idOfSelf(previous.source) === me, me};
+      const seen = previous?.source.round.type === 'VOTING' && idOfSelf(previous.source) === me;
+      return {type: 'REVEALED', estimationId: round.estimationId, seen, open: !seen, me};
     }
   });
   readonly sawReveal = computed(() => {
     const watched = this.watched();
     return watched.type === 'REVEALED' && watched.seen;
+  });
+
+  readonly cardsOpen = computed(() => {
+    const watched = this.watched();
+    return this.revealed() && watched.type === 'REVEALED' && watched.open;
   });
 
   readonly inRound = computed<Player[]>(() => {
@@ -87,6 +93,8 @@ export class TableStore {
   readonly votes = computed(() => this.players().filter(hasVoted).length);
   readonly votesRemaining = computed(() => this.players().length - this.votes());
 
+  readonly cutShort = computed(() => this.completed() && !this.inRound().every(hasVoted));
+
   readonly canPlay = computed(() => !this.iWatch() && !this.revealed() && !this.session.disconnected());
   readonly canReveal = computed(() => this.votes() > 0 && !this.revealed() && !this.session.disconnected());
 
@@ -98,7 +106,7 @@ export class TableStore {
 
   readonly history = computed(() => {
     const {round} = this.lobby();
-    if (round.type === 'VOTING' || this.revealed()) return this.session.estimations();
+    if (round.type === 'VOTING' || this.cardsOpen()) return this.session.estimations();
     return this.session.estimations().filter(estimation => estimation.estimationId !== round.estimationId);
   });
 
@@ -145,13 +153,12 @@ export class TableStore {
     const throwing = this.throwing();
     return throwing.type === 'FLYING' && throwing.seat.type === 'NOT_VOTED' ? STOPPED : this.countdown();
   });
+  readonly revealing = computed(() => !this.revealed() && (this.reveal().type === 'RUNNING' || (this.completed() && !this.votesRemaining())));
   private readonly now = signal(Date.now());
   readonly secondsLeft = computed(() => {
-    const secondsOf = (until: number, most: number) => Math.min(most, Math.max(1, Math.ceil((until - this.now()) / 1000)));
-    const reveal = this.reveal();
-    if (reveal.type === 'RUNNING') return secondsOf(reveal.until, PAUSE / 1000);
     const timeUp = this.timeUp();
-    return timeUp.type === 'RUNNING' ? secondsOf(timeUp.until, this.timerSeconds()) : null;
+    if (this.revealing() || timeUp.type === 'STOPPED') return null;
+    return Math.min(this.timerSeconds(), Math.max(1, Math.ceil((timeUp.until - this.now()) / 1000)));
   });
 
   readonly refused = computed(() => {
@@ -170,11 +177,12 @@ export class TableStore {
 
   constructor() {
     effect(() => void this.watched());
+    effect(() => void this.countdown());
     effect(() => {
       if (this.answer() === 'ACCEPTED') this.settle();
     });
     effect(onCleanup => {
-      if (this.timeUp().type === 'STOPPED' && this.countdown().type === 'STOPPED') return;
+      if (this.timeUp().type === 'STOPPED') return;
       const tick = () => this.now.set(Date.now());
       tick();
       const interval = setInterval(tick, 100);
@@ -229,6 +237,10 @@ export class TableStore {
         this.moving.update(count => count - 1);
       }, duration + BEAT);
     };
+  }
+
+  openCards() {
+    this.watched.update(watched => watched.type === 'REVEALED' ? {...watched, open: true} : watched);
   }
 
   switchRole() {
