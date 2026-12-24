@@ -136,6 +136,9 @@ Safari needs some care with what flies over the table:
 - Give a card that crosses the edge a layer of its own, or a strip of it stays behind.
 - It ignores the opacity of something without a size.
 
+On a touch screen, `:hover` stays on what was tapped last. The cards in your hand look at the kind of pointer instead: a
+mouse or a pencil raises a card, a finger doesn't.
+
 ## Metrics and traces
 
 The server has its health and Prometheus metrics on port 8081, under `/actuator`. With `OTEL_TRACE_ENABLED=true` it sends
