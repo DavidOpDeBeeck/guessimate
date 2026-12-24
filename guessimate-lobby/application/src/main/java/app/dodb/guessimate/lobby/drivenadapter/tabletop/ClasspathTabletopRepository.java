@@ -27,6 +27,7 @@ import static java.util.Optional.ofNullable;
 public class ClasspathTabletopRepository implements TabletopRepository {
 
     private static final List<String> IDS = List.of("plain", "linen", "oak", "pond", "felt");
+    private static final List<String> DRAWINGS = List.of("surface", "placemat", "overlay");
     private static final Pattern OUTLINE = Pattern.compile("<path id=\"outline\" d=\"([^\"]+)\"");
 
     private final List<TabletopTO> tabletops;
@@ -60,6 +61,7 @@ public class ClasspathTabletopRepository implements TabletopRepository {
     }
 
     private TabletopTO load(String id) {
+        requireLightDrawingsToMatchTheDarkOnes(id);
         var description = JsonMapper.shared().readValue(read(id, "tabletop.json").orElseThrow(), Description.class);
         var surface = loadDrawing(id, "surface").orElseThrow(() -> new IllegalStateException("No surface for " + id));
         var placemat = loadDrawing(id, "placemat")
@@ -69,6 +71,20 @@ public class ClasspathTabletopRepository implements TabletopRepository {
             .<OverlayTO>map(OverlayTO.Shown::new)
             .orElseGet(OverlayTO.None::new);
         return new TabletopTO(id, description.name(), surface, placemat, overlay, description.animations().asTO());
+    }
+
+    private static void requireLightDrawingsToMatchTheDarkOnes(String id) {
+        var light = findDrawingsFor("light", id);
+        var dark = findDrawingsFor("dark", id);
+        if (!light.isEmpty() && !light.equals(dark)) {
+            throw new IllegalStateException("The light drawings of %s are %s, but the dark ones %s".formatted(id, light, dark));
+        }
+    }
+
+    private static List<String> findDrawingsFor(String look, String id) {
+        return DRAWINGS.stream()
+            .filter(drawing -> read(id, drawing + "-" + look + ".svg").isPresent())
+            .toList();
     }
 
     private Optional<DrawingTO> loadDrawing(String id, String name) {
