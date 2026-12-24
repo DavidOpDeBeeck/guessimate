@@ -1,6 +1,17 @@
 import {Trick} from '../../session/models/session.model';
 
 export type Sample = { x: number; y: number; t: number };
+
+export const DRAG = 6;
+export const LONG_PRESS = 300;
+
+export function velocityOf(samples: Sample[]) {
+  const last = samples.at(-1);
+  const first = samples.find(sample => last && last.t - sample.t < 90);
+  if (!last || !first || last.t === first.t) return {x: 0, y: 0};
+  return {x: (last.x - first.x) / (last.t - first.t), y: (last.y - first.y) / (last.t - first.t)};
+}
+
 export type Gesture = {
   velocity: { x: number; y: number };
   path: Sample[];

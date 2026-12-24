@@ -2,6 +2,7 @@ import {computed, effect, inject, Injectable, signal, untracked} from '@angular/
 import {Emoji} from '../../session/models/session.model';
 import {SessionStore} from '../../session/services/session.store';
 import {TableStore} from '../table.store';
+import {Spot} from './spots';
 
 const PATIENCE = 5000;
 
@@ -20,6 +21,9 @@ export class StickersStore {
     const asked = this.asked();
     return asked ? asked.wanted : this.answered();
   });
+
+  readonly place = signal<(Spot & { n: number }) | null>(null);
+  private count = 0;
 
   readonly out = computed(() => {
     if (!this.table.revealed()) return [];
@@ -50,7 +54,17 @@ export class StickersStore {
 
   tap(type: Emoji) {
     if (!this.canReact()) return;
-    const wanted = this.mine() === type ? null : type;
+    if (!this.mine()) this.place.set(null);
+    this.want(this.mine() === type ? null : type);
+  }
+
+  put(type: Emoji, spot: Spot) {
+    if (!this.canReact()) return;
+    this.place.set({...spot, n: ++this.count});
+    if (this.mine() !== type) this.want(type);
+  }
+
+  private want(wanted: Emoji | null) {
     if (this.asked()) this.asked.update(asked => asked && {...asked, wanted});
     else this.ask(wanted);
   }

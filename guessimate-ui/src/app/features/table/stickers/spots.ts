@@ -1,4 +1,5 @@
 import {CARD_RATIO, fanTurn, PILE} from '../fit';
+import {clamp} from '../motion/flight';
 
 export type Spot = { on: string; x: number; y: number };
 export type Fan = { card: string; cards: string[]; mine: boolean; width: number; insights: number };
@@ -31,9 +32,25 @@ export function findSpot(fan: Fan, on: string[], taken: Spot[], turn: number): S
   return best.spot;
 }
 
+export function nearSpot(fan: Fan, {on, x, y}: Spot, taken: Spot[], dropped: boolean): Spot {
+  const inset = stickerSize(fan.width) / fan.width * (dropped ? 0.25 : 0.5);
+  const inside = (point: Point): Spot => ({on, x: clamp(point.x, inset, 1 - inset), y: clamp(point.y, inset, CARD_RATIO - inset) / CARD_RATIO});
+  const covers = coverage(fan, taken, dropped);
+  const wish = {x: clamp(x, inset, 1 - inset), y: clamp(y * CARD_RATIO, inset, CARD_RATIO - inset)};
+  let best = {spot: inside(wish), cost: covers(inside(wish))};
+  for (let away = 0.04; best.cost > away * 0.1 && away < 1; away += 0.04) {
+    for (let angle = 0; angle < 360; angle += 20) {
+      const spot = inside({x: wish.x + Math.cos(angle * Math.PI / 180) * away, y: wish.y + Math.sin(angle * Math.PI / 180) * away});
+      const cost = covers(spot) + away * 0.1;
+      if (cost < best.cost) best = {spot, cost};
+    }
+  }
+  return best.spot;
+}
+
 const startAt = (places: Point[], first: number, count: number) => [...places.slice(first, count), ...places.slice(0, first), ...places.slice(count)];
 
-function coverage(fan: Fan, taken: Spot[]) {
+function coverage(fan: Fan, taken: Spot[], dropped = false) {
   const {cards, card, width} = fan;
   const last = cards.length - 1;
   const radius = stickerSize(width) / width * 0.46;
@@ -54,12 +71,11 @@ function coverage(fan: Fan, taken: Spot[]) {
   return (spot: Spot) => {
     const here = onPile(spot, cards);
     const over = (box: Box, card?: number) => Math.max(0, radius - distance(card === undefined ? here : turned(here, card, cards.length, -1), box));
-    return (over(number, last) * 3)
-      + cards.reduce((sum, _, i) => sum + over(corner, i), 0)
+    return (dropped ? 0 : over(number, last) * 3 + cards.reduce((sum, _, i) => sum + over(corner, i), 0))
       + (fan.mine ? over(tab, last) : 0)
       + (fan.insights ? over(insights) : 0)
       + over(caption)
-      + others.reduce((sum, other) => sum + Math.max(0, 2 * radius - Math.hypot(other.x - here.x, other.y - here.y)), 0);
+      + others.reduce((sum, other) => sum + Math.max(0, (dropped ? 1 : 2) * radius - Math.hypot(other.x - here.x, other.y - here.y)), 0);
   };
 }
 

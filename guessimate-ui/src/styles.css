@@ -9,7 +9,6 @@
   --font-bricolage: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
 
   --color-coral: #ff5a3c;
-  --color-coral-hover: #f2492b;
   --color-coral-text: #d63f22;
   --color-coral-text-dark: #ff7a5f;
   --color-sunny: #ffd23f;
@@ -111,6 +110,12 @@
 
 html, body {
   @apply w-full h-full bg-table font-inter text-stone-900 dark:bg-table-dark dark:text-stone-100
+}
+
+@layer base {
+  :focus-visible {
+    @apply rounded-lg outline-3 outline-offset-3 outline-stone-900 dark:outline-white;
+  }
 }
 
 html {

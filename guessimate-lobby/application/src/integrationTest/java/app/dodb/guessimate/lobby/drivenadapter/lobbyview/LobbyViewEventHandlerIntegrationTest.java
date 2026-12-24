@@ -63,6 +63,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(LobbyViewEventHandlerIntegrationTest.TestConfig.class)
 class LobbyViewEventHandlerIntegrationTest {
 
+    private static final Instant VOTED_AT = Instant.parse("2026-12-22T10:00:00Z");
+
     @TestConfiguration
     public static class TestConfig {
         @Component
@@ -307,25 +309,27 @@ class LobbyViewEventHandlerIntegrationTest {
     void handleEstimateSetEvent() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
         eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
-        eventBus.publish(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
+        eventBus.publish(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, VOTED_AT));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 
         assertThat(actual).isNotNull();
         assertThat(actual.getUsers().getFirst().getEstimate()).contains(ESTIMATE_VALUE);
+        assertThat(actual.getUsers().getFirst().getVotedAt()).contains(VOTED_AT);
     }
 
     @Test
     void handleEstimateClearedEvent() {
         eventBus.publish(new LobbyCreatedEvent(SESSION_ID_VALUE));
         eventBus.publish(new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE));
-        eventBus.publish(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE));
+        eventBus.publish(new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, VOTED_AT));
         eventBus.publish(new EstimateClearedEvent(SESSION_ID_VALUE, USER_ID_VALUE));
 
         var actual = repository.findById(SESSION_ID_VALUE).orElse(null);
 
         assertThat(actual).isNotNull();
         assertThat(actual.getUsers().getFirst().getEstimate()).isEmpty();
+        assertThat(actual.getUsers().getFirst().getVotedAt()).isEmpty();
     }
 
     @Test

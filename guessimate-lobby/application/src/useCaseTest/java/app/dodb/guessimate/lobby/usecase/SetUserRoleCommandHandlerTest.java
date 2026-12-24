@@ -73,7 +73,7 @@ class SetUserRoleCommandHandlerTest extends CommandHandlerTestBase {
     void toObserver_withExistingEstimate() {
         given(
             new UserConnectedEvent(SESSION_ID_VALUE, USER_ID_VALUE, USERNAME_VALUE, CARD_BACK_VALUE),
-            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE)
+            new EstimateSetEvent(SESSION_ID_VALUE, USER_ID_VALUE, ESTIMATE_VALUE, GLIDE, TIMESTAMP)
         );
 
         send(new SetUserRoleCommand(OBSERVER));

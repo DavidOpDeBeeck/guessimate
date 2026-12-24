@@ -1,5 +1,5 @@
 import {Component, computed, input, output} from '@angular/core';
-import {firstName} from '../../../shared/ui/looks';
+import {firstName, TEXT_ACTION} from '../../../shared/ui/looks';
 import {IconComponent} from '../../../shared/ui/icon.component';
 import {UserInfo} from '../../session/models/session.model';
 
@@ -31,7 +31,7 @@ import {UserInfo} from '../../session/models/session.model';
       </p>
     }
     <button type="button" (click)="switched.emit()"
-            class="flex h-full shrink-0 cursor-pointer items-center gap-1.5 rounded-md text-on-table-coral decoration-2 underline-offset-4 hover:underline active:scale-95 @4xl:gap-2">
+            [class]="textAction + ' h-full @4xl:gap-2'">
       @if (!others().length && !watching()) {
         <app-icon class="size-[1.15rem] @4xl:size-[1.4rem]" name="watch"/>
       }
@@ -43,6 +43,8 @@ export class WatchersComponent {
   watching = input.required<boolean>();
   others = input.required<UserInfo[]>();
   switched = output<void>();
+
+  protected readonly textAction = TEXT_ACTION;
 
   protected everyone = computed(() => [...(this.watching() ? ['You'] : []), ...this.others().map(user => user.username)].join(', '));
 

@@ -10,7 +10,7 @@ const LOOKS: Record<Rarity, { colours: string[]; abreast: number; every: number;
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 
-export function trail(card: HTMLElement, layer: HTMLElement, duration: number, trick: Trick): () => void {
+export function trail(card: HTMLElement, layer: HTMLElement, duration: number, trick: Trick, width = card.offsetWidth): () => void {
   if (prefersReducedMotion()) return () => undefined;
   const rarity = rarityOf(trick);
   const {colours, abreast, every, thick, length, stays} = LOOKS[rarity];
@@ -30,7 +30,6 @@ export function trail(card: HTMLElement, layer: HTMLElement, duration: number, t
       if (due <= 0 && speed >= 0.25 && speed <= 10) {
         due = every;
         const way = {x: (now.x - last.x) / far, y: (now.y - last.y) / far};
-        const width = Math.min(card.offsetWidth, card.offsetHeight);
         const place = ++count % abreast;
         const across = (place / (abreast - 1) - 0.5) * width * 0.95 + between(-4, 4);
         const x = now.x - way.x * width * 0.45 - way.y * across;

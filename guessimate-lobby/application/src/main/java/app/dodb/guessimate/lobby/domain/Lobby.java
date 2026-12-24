@@ -142,7 +142,7 @@ public class Lobby {
         if (user.hasEstimate(estimate)) {
             return;
         }
-        record(new EstimateSetEvent(sessionId(), userId.value(), estimate, state.isTrickThrows() && trick != null ? trick : GLIDE));
+        record(new EstimateSetEvent(sessionId(), userId.value(), estimate, state.isTrickThrows() && trick != null ? trick : GLIDE, now));
         if (user.isEstimator() && state.getRevealAt().isPresent()) {
             scheduleReveal(now);
         }
@@ -216,7 +216,7 @@ public class Lobby {
             return;
         }
 
-        var estimationId = commandGateway.send(new AddEstimationCommand(state.getSessionId().value(), state.getDeck(), estimates));
+        var estimationId = commandGateway.send(new AddEstimationCommand(state.getSessionId().value(), state.getDeck(), estimates, state.votingTime().orElse(null)));
         record(new EstimationCompletedEvent(sessionId(), estimationId, estimates));
     }
 

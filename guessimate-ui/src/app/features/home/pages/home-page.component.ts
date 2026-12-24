@@ -1,4 +1,4 @@
-import {Component, inject} from '@angular/core';
+import {Component, inject, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Router} from '@angular/router';
 import {Session} from '../../session/models/session.model';
@@ -35,7 +35,7 @@ import {PRIMARY} from '../../../shared/ui/looks';
         </div>
         <h1 class="font-bricolage text-6xl font-bold tracking-tight @max-[22rem]:text-5xl @xl:text-7xl">Guessimate</h1>
         <p class="mt-3 text-lg text-stone-500 @xl:text-xl dark:text-stone-400">Estimate together. Decide smarter.</p>
-        <button type="button" (click)="createSession()" [class]="primary + ' mt-9 px-7 py-3.5 text-base'">
+        <button type="button" (click)="createSession()" [attr.aria-disabled]="creating()" [class]="primary + ' mt-9 px-7'">
           Start estimating
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="size-4"><path d="M4 10h12m-5-5 5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
@@ -47,19 +47,19 @@ export class HomePageComponent {
 
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
-  private creating = false;
 
   protected readonly primary = PRIMARY;
+  protected readonly creating = signal(false);
   protected readonly cards = ['3', '5', '', '8', '13'];
 
   protected createSession(): void {
-    if (this.creating) {
+    if (this.creating()) {
       return;
     }
-    this.creating = true;
+    this.creating.set(true);
     this.http.post<Session>('/api/sessions', {}).subscribe({
       next: (session) => this.router.navigate(['/', session.sessionId]),
-      error: () => this.creating = false
+      error: () => this.creating.set(false)
     });
   }
 }

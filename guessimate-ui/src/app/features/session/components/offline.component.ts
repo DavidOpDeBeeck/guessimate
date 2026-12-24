@@ -43,7 +43,7 @@ type Card = { id: number; number: number };
         </div>
       </div>
       <div class="shrink-0 pt-2 pb-5 @xl:pb-8">
-        <button type="button" (click)="reconnect()" [attr.aria-disabled]="retry.asked()" [class]="primary + ' h-12 w-full text-base ' + (retry.asked() ? waiting : '')">Reconnect</button>
+        <button type="button" (click)="reconnect()" [attr.aria-disabled]="retry.asked()" [class]="primary + ' w-full [--tilt:0deg]'">Reconnect</button>
       </div>
     </div>
   `,
@@ -54,7 +54,6 @@ export class OfflineComponent {
   protected readonly retry = this.store.retry;
   protected readonly cardBack = this.store.cardBack;
   protected readonly primary = PRIMARY;
-  protected readonly waiting = 'cursor-not-allowed! translate-y-0! bg-stone-300! shadow-none! dark:bg-stone-700! dark:text-stone-400!';
   protected readonly card = linkedSignal<Count, Card>({
     source: () => ({number: this.retry.left(), turning: this.retry.trying()}),
     computation: ({number, turning}, previous) => {

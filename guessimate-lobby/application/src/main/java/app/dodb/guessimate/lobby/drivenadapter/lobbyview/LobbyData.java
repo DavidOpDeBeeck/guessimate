@@ -166,7 +166,7 @@ public record LobbyData(
 
     LobbyData apply(EstimateSetEvent event) {
         var updated = users.stream()
-            .map(u -> u.userId().equals(event.userId()) ? u.withEstimate(event.estimate()) : u)
+            .map(u -> u.userId().equals(event.userId()) ? u.withEstimate(event.estimate(), event.votedAt()) : u)
             .toList();
         return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);
@@ -174,7 +174,7 @@ public record LobbyData(
 
     LobbyData apply(EstimateClearedEvent event) {
         var updated = users.stream()
-            .map(u -> u.userId().equals(event.userId()) ? u.withEstimate(null) : u)
+            .map(u -> u.userId().equals(event.userId()) ? u.withEstimate(null, null) : u)
             .toList();
         return new LobbyData(deck, tabletop, autoReveal, autoJoinRole, timerDuration,
             reactionsEnabled, trickThrows, previousEstimationId, timerExpiresAt, revealAt, status, updated);

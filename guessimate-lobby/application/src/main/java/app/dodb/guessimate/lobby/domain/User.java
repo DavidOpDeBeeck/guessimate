@@ -3,6 +3,7 @@ package app.dodb.guessimate.lobby.domain;
 import app.dodb.guessimate.lobby.api.event.Emoji;
 import app.dodb.guessimate.lobby.api.event.UserRole;
 
+import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -16,6 +17,7 @@ public class User {
     private final UserId userId;
     private Username username;
     private String estimate;
+    private Instant votedAt;
     private Emoji reaction;
     private UserRole role;
     private String cardBack;
@@ -26,9 +28,10 @@ public class User {
         this.cardBack = cardBack;
     }
 
-    public User(UserId userId, Username username, String estimate, Emoji reaction, UserRole role, String cardBack) {
+    public User(UserId userId, Username username, String estimate, Instant votedAt, Emoji reaction, UserRole role, String cardBack) {
         this(userId, username, cardBack);
         this.estimate = estimate;
+        this.votedAt = votedAt;
         this.reaction = reaction;
         this.role = role;
     }
@@ -43,6 +46,10 @@ public class User {
 
     public Optional<String> estimate() {
         return ofNullable(estimate);
+    }
+
+    public Optional<Instant> votedAt() {
+        return ofNullable(votedAt);
     }
 
     public Optional<Emoji> reaction() {
@@ -65,8 +72,9 @@ public class User {
         this.username = requireNonNull(username);
     }
 
-    public void setEstimate(String estimate) {
+    public void setEstimate(String estimate, Instant votedAt) {
         this.estimate = requireNonNull(estimate);
+        this.votedAt = requireNonNull(votedAt);
     }
 
     public void setReaction(Emoji reaction) {
@@ -79,6 +87,7 @@ public class User {
 
     public void clearEstimate() {
         this.estimate = null;
+        this.votedAt = null;
     }
 
     public void clearReaction() {

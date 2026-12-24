@@ -60,7 +60,7 @@ class FindLobbyInfoForUserQueryIntegrationTest {
             .revealAt(revealAt)
             .status(LobbyStatus.ESTIMATING)
             .users(List.of(
-                new UserData(USER_ID_VALUE, USERNAME_VALUE, ESTIMATE_VALUE, THUMBS_UP, ESTIMATOR, CARD_BACK_VALUE),
+                new UserData(USER_ID_VALUE, USERNAME_VALUE, ESTIMATE_VALUE, timerExpiresAt, THUMBS_UP, ESTIMATOR, CARD_BACK_VALUE),
                 new UserData(ANOTHER_USER_ID_VALUE, ANOTHER_USERNAME_VALUE, CARD_BACK_VALUE)
             ))
             .build());
