@@ -139,3 +139,21 @@ html {
 input, textarea {
   @apply select-text;
 }
+
+@media (pointer: fine) {
+  @supports selector(::-webkit-scrollbar) {
+    * {
+      &::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+      &::-webkit-scrollbar-button, &::-webkit-scrollbar-corner { display: none; }
+      &::-webkit-scrollbar-track { background: transparent; }
+      &::-webkit-scrollbar-track:vertical { margin-block: 14px; }
+      &::-webkit-scrollbar-track:horizontal { margin-inline: 14px; }
+      &::-webkit-scrollbar-thumb { min-width: 48px; min-height: 48px; border: 3px solid transparent; border-radius: 99px; background: var(--on-table-off) padding-box; }
+      &::-webkit-scrollbar-thumb:hover { border-width: 2px; background: var(--on-table-soft) padding-box; }
+    }
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: var(--on-table-off) transparent; }
+  }
+}

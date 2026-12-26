@@ -2,7 +2,7 @@ import {afterNextRender, Component, DestroyRef, ElementRef, EnvironmentInjector,
 import {Location} from '@angular/common';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationStart, Router, RouterOutlet} from '@angular/router';
-import {PRIMARY} from '../../shared/ui/looks';
+import {PRIMARY, SCROLLED, SCROLLER} from '../../shared/ui/looks';
 import {close, comeIn, cover, open, swap} from './screen-motion';
 
 export type ScreenData = {
@@ -27,8 +27,10 @@ export type ScreenData = {
           <h2 class="shrink-0 pt-4 font-bricolage text-3xl font-semibold tracking-tight @xl:pt-2 @xl:text-4xl">{{ screen.title }}</h2>
         }
       }
-      <div #page tabindex="-1" class="-mx-5 flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-4 pb-5 outline-none [mask-image:linear-gradient(to_bottom,transparent,#000_16px,#000_calc(100%-20px),transparent)] @xl:-mx-8 @xl:px-8">
-        <router-outlet #outlet="outlet" (activate)="opened(outlet.activatedRoute)"/>
+      <div #page tabindex="-1" [class]="scroller + ' pt-4 pb-5 outline-none [mask-image:linear-gradient(to_bottom,transparent,#000_16px,#000_calc(100%-20px),transparent)]'">
+        <div [class]="scrolled">
+          <router-outlet #outlet="outlet" (activate)="opened(outlet.activatedRoute)"/>
+        </div>
       </div>
 
       <div class="shrink-0 pt-2 pb-5 @xl:pb-8">
@@ -50,6 +52,8 @@ export class ScreenComponent {
   private readonly table = this.router.createUrlTree(['.'], {relativeTo: inject(ActivatedRoute).parent});
 
   protected readonly primary = PRIMARY;
+  protected readonly scroller = SCROLLER;
+  protected readonly scrolled = SCROLLED;
   protected readonly screen = signal<ScreenData | null>(null);
 
   private readonly tableIsPreviousStep = this.openedFromTable() || !!history.state?.tableIsPreviousStep;

@@ -137,6 +137,8 @@ A table is a folder in `guessimate-lobby/application/src/main/resources/tabletop
 - An overlay stays within 136 pixels of the left and right edge, and 108 of the top. It only shows when the cards leave
   that much free. Place things at a fixed distance from the top or the bottom, not at a share of the height.
 - The animations are in `tabletops/animations` in the web app, one file per kind, named in `library.ts`. Tables can share them.
+- The settings show the middle of the surface, with the table's name at the bottom left: white on a dark table, dark on any
+  other. Check that you can read it there.
 - The server doesn't start when a table has other light drawings than dark ones, and `TabletopTest` loads them all. Nothing
   checks the animations, and a name the web app doesn't know plays nothing, so look at a new table in the browser.
 
@@ -161,6 +163,10 @@ Each folder in `guessimate-ui/src/app/features` is one part of the app.
 | `app.routes.ts` | The pages. Settings, Profile, History and the debug log are screens over the table. |
 
 `index.html` picks light or dark before the app has loaded, by the same rule as `ThemeService`. Change them together.
+
+What scrolls on a screen stays as wide as the buttons below it: with `SCROLLER` and `SCROLLED` in `looks.ts`, the scroll bar
+takes its room from the space beside it. On a narrow window that's enough for the 12 pixels in `styles.css`. A wider bar
+covers part of the check marks.
 
 Safari needs some care with what flies over the table:
 
