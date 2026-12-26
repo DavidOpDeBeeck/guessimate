@@ -1,7 +1,8 @@
 import {cardBackLook} from '../../../shared/ui/card-back.directive';
 import {Pose} from './flight';
 
-export type Side = { type: 'FACE_UP' } | { type: 'FACE_DOWN'; cardBack: string | null };
+export type Prints = ReadonlyMap<string, number>;
+export type Side = { type: 'FACE_UP'; prints: Prints } | { type: 'FACE_DOWN'; cardBack: string | null };
 type Curve = readonly [number, number, number, number];
 
 export const LIFT = 380;
@@ -28,6 +29,11 @@ export const openAfter = (cards: number) => turnsAfter(cards - 1, cards);
 export const stackedAfter = (index: number, cards: number) => delayOf(index, cards) + GLIDE * ON_THE_PILE;
 export const gatheredAfter = (cards: number) => delayOf(cards - 1, cards) + GLIDE;
 
+export const printsOf = (card: HTMLElement): Prints =>
+  new Map(printed(card).map(print => [print.dataset['print']!, Number.parseFloat(getComputedStyle(print).fontSize) / card.offsetWidth]));
+
+const printed = (card: HTMLElement) => [...card.querySelectorAll<HTMLElement>('[data-print]')];
+
 export function turnToPile(card: HTMLElement, from: Pose, to: Pose, side: Side, index: number, cards: number) {
   const timing: KeyframeAnimationOptions = {duration: GLIDE, delay: delayOf(index, cards), fill: 'both'};
   const way = card.animate(course.map(({along, over, high}) => {
@@ -42,6 +48,7 @@ export function turnToPile(card: HTMLElement, from: Pose, to: Pose, side: Side, 
   if (covering && estimate) {
     const number = document.createElement('span');
     number.className = 'absolute inset-0 grid place-items-center';
+    number.dataset['print'] = 'face';
     number.textContent = estimate;
     number.animate([{opacity: 1}, {opacity: 1, offset: 0.55}, {opacity: 0, offset: 0.85}, {opacity: 0}], timing);
     parts.push(number);
@@ -53,8 +60,20 @@ export function turnToPile(card: HTMLElement, from: Pose, to: Pose, side: Side, 
     parts.push(back);
   }
   card.append(...parts);
+  if (side.type === 'FACE_UP') resize(card, side.prints, {...timing, fill: 'backwards'});
   const settle = () => parts.forEach(part => part.remove());
   way.finished.then(settle, settle);
+}
+
+function resize(card: HTMLElement, before: Prints, timing: KeyframeAnimationOptions) {
+  const now = printsOf(card);
+  printed(card).forEach(print => {
+    const name = print.dataset['print']!;
+    const was = before.get(name);
+    if (!was) return;
+    const start = was / now.get(name)!;
+    print.animate(course.map(({along}) => ({scale: start + (1 - start) * along})), timing);
+  });
 }
 
 function ease([x1, y1, x2, y2]: Curve, time: number) {

@@ -44,10 +44,10 @@ const EMPTY_OTHERS = `${EMPTY} border-on-table-line text-on-table-line`;
                   <span class="you absolute bottom-[calc(100%-1px)] left-[8%] -z-1 origin-bottom rounded-t-[calc(var(--card)*.06)] bg-coral-text px-[.75em] pt-[.22em] pb-[.18em] text-[max(9px,calc(var(--card)*.095))] leading-[1.15] font-semibold whitespace-nowrap text-white">You</span>
                 }
                 @if (pile.type === 'VOTES') {
-                  <span class="absolute top-[6%] left-[8%] text-[max(9px,calc(var(--card)*.12))] leading-none text-stone-400">{{ pile.card }}</span>
+                  <span data-print="corner" class="absolute top-[6%] left-[9%] origin-top-left text-[max(9px,calc(var(--card)*.12))] leading-none text-stone-400">{{ pile.card }}</span>
                 }
                 @if ($last) {
-                  {{ faceOf(pile) }}
+                  <span data-print="face">{{ faceOf(pile) }}</span>
                 }
               </div>
             }
