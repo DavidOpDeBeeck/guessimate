@@ -18,7 +18,7 @@ import {SwitchComponent} from '../components/switch.component';
       <span [class]="rowName">Name</span>
       <input #field type="text" maxlength="16" autocomplete="off" data-lpignore="true" data-1p-ignore
              [value]="name()" (input)="name.set(field.value)" (blur)="saveName(); field.value = name()" (keydown.enter)="field.blur()"
-             class="h-10 w-48 min-w-0 rounded-xl bg-stone-100 px-3 font-semibold outline-none focus:ring-2 focus:ring-coral @xl:w-64 dark:bg-stone-800"/>
+             class="mr-1.5 h-8 w-48 min-w-0 rounded-[10px] bg-stone-100 px-3 font-semibold outline-none focus:ring-2 focus:ring-coral @xl:w-64 dark:bg-stone-800"/>
     </label>
     <app-card-back-picker class="my-3" [current]="store.cardBack()" (changed)="store.setCardBack($event)"/>
     <app-choice label="Look" [options]="looks" [value]="themeService.theme()" (changed)="themeService.setTheme($event)"/>

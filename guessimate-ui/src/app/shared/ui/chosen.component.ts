@@ -4,7 +4,7 @@ import {Component} from '@angular/core';
   selector: 'app-chosen',
   host: {
     'aria-hidden': 'true',
-    class: 'pointer-events-none absolute -top-2 -right-2 z-10 grid size-6 place-items-center rounded-full bg-coral text-white',
+    class: 'pointer-events-none absolute z-10 grid size-6 translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-coral text-white',
   },
   styles: [`
     :host { animation: chosen .3s cubic-bezier(.2,1.8,.4,1); }
