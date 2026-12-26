@@ -192,6 +192,7 @@ export class FieldComponent {
   private toPiles() {
     this.stopReveal();
     this.phase.set('piles');
+    this.sounds.cardsGathered();
     this.table.openCards();
   }
 
@@ -204,6 +205,7 @@ export class FieldComponent {
     const starts = this.starts();
     this.phase.set('piles');
     afterNextRender(() => {
+      this.sounds.cardsGathered();
       const cards = [...this.host.querySelectorAll<HTMLElement>('[data-pile-card]')];
       const places = cards.map(card => poseOf(card, card));
       cards.forEach((card, i) => {

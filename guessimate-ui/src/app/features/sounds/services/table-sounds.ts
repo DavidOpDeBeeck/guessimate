@@ -7,6 +7,8 @@ import {hasVoted, Player, TableStore} from '../../table/table.store';
 import type {Voices} from '../audio/voices';
 import {SoundsService} from './sounds.service';
 
+type Cards = 'AT_SEATS' | 'GATHERED';
+
 const AGREED_STILL = 60;
 
 @Injectable()
@@ -19,6 +21,8 @@ export class TableSounds {
 
   private readonly coming = new Set<string>();
   private readonly waiting = new Set<number>();
+  private mineInAir = 0;
+  private cards: Cards = 'AT_SEATS';
 
   constructor() {
     let last: 'VOTING' | 'REVEALED' | 'UNKNOWN' = 'UNKNOWN';
@@ -28,6 +32,7 @@ export class TableSounds {
         if (now === 'UNKNOWN') this.silence();
         if (last === 'REVEALED' && now === 'VOTING') this.newRound();
       });
+      if (now === 'VOTING') this.cards = 'AT_SEATS';
       last = now;
     });
     const hide = () => document.hidden && this.stopWaiting();
@@ -40,7 +45,11 @@ export class TableSounds {
 
   myCardFlies(from: number, seat: HTMLElement, ms: number): () => void {
     const stop = this.play(voices => voices.fly(ms, sideAt(from), sideOf(seat)));
-    return () => stop?.();
+    this.mineInAir++;
+    return () => {
+      this.mineInAir--;
+      stop?.();
+    };
   }
 
   cardComes(userId: string) {
@@ -48,6 +57,7 @@ export class TableSounds {
   }
 
   cardLanded(userId: string, seat: HTMLElement | null, trick: Trick) {
+    if (this.destroyRef.destroyed) return;
     this.coming.delete(userId);
     const players = untracked(this.table.players);
     const player = players.find(player => player.userId === userId);
@@ -73,6 +83,10 @@ export class TableSounds {
     });
   }
 
+  cardsGathered() {
+    this.cards = 'GATHERED';
+  }
+
   everyoneAgrees(stacked: number) {
     this.playAfter(prefersReducedMotion() ? AGREED_STILL : stacked, voices => voices.agree());
   }
@@ -83,13 +97,14 @@ export class TableSounds {
 
   private newRound() {
     this.silence();
-    const handComesBack = this.stickers.enabled() && !this.table.iWatch();
+    const handComesBack = this.cards === 'GATHERED' && this.stickers.enabled() && !this.table.iWatch();
     const cards = handComesBack ? this.table.deck().length : 0;
     this.play(voices => voices.newRound({cards, moves: !prefersReducedMotion()}));
   }
 
   private isIn(player: Player) {
-    return hasVoted(player) && !this.coming.has(player.userId);
+    const inAir = player.self ? this.mineInAir > 0 : this.coming.has(player.userId);
+    return hasVoted(player) && !inAir;
   }
 
   private play<T>(sound: (voices: Voices) => T) {
