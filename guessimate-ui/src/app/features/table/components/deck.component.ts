@@ -23,7 +23,7 @@ const paceFrom = (time: number, seconds: number) => {
   imports: [CardBackDirective, ReplayDirective],
   host: {class: 'block'},
   styles: `
-    .card { transform-origin: 50% 120%; transition: transform .35s cubic-bezier(.3,1.5,.5,1); transform: translate(var(--x, 0px), var(--y)) rotate(var(--r)); }
+    .card { pointer-events: none; transform-origin: 50% 120%; transition: transform .35s cubic-bezier(.3,1.5,.5,1); transform: translate(var(--x, 0px), var(--y)) rotate(var(--r)); }
     button:not(:disabled):hover .card { transform: translateY(calc(var(--y) - 6px)) rotate(var(--fan)); }
     .drop { animation: drop .45s cubic-bezier(.3,1.5,.5,1) both; }
     @keyframes drop { from { translate: 0 var(--fall, -40px); opacity: 0; scale: 1.15; } to { translate: 0 0; opacity: 1; scale: 1; } }
@@ -37,20 +37,22 @@ const paceFrom = (time: number, seconds: number) => {
     @keyframes pop { from { scale: 1.3; } }
     .tag { animation: tag .35s cubic-bezier(.3,1.7,.5,1) both; }
     @keyframes tag { from { transform: scale(.4) rotate(8deg); } to { transform: rotate(8deg); } }
-    .sticker { animation: sticker .35s .3s cubic-bezier(.3,1.7,.5,1) both; }
-    @keyframes sticker { from { scale: .4; opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .drop, .ready, .tag, .sticker, .pop, .faded { animation: none; } }
+    .waits { animation: waits .6s step-end; }
+    @keyframes waits { from { pointer-events: none; } }
+    .arrives { animation: arrives .35s .6s cubic-bezier(.3,1.7,.5,1) backwards; }
+    @keyframes arrives { from { scale: .4; opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .drop, .ready, .tag, .pop, .faded { animation: none; } .arrives { animation-duration: 1ms; } }
   `,
   template: `
     @if (table.revealed()) {
-      <button type="button" (click)="press()" class="group flex cursor-pointer flex-col items-center gap-1 @4xl:gap-3">
+      <button type="button" (click)="press()" class="waits group flex cursor-pointer flex-col items-center gap-1 @4xl:gap-3">
         <span class="relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem]">
           @for (tilt of FRESH; track tilt; let i = $index) {
             <span [guessCardBack]="cardBack()" class="card drop absolute inset-0" [style.animation-delay]="i * 90 + 'ms'"
                   [style]="'--y:' + -i * 3 + 'px;--r:' + tilt + 'deg;--fan:' + tilt * 4 + 'deg'"></span>
           }
           <span class="absolute inset-0 grid -translate-y-1 place-items-center @4xl:-translate-y-1.5">
-            <span class="sticker grid size-8 -rotate-8 place-items-center rounded-full border-2 border-white bg-sunny text-stone-900 shadow-[0_3px_7px_-2px_rgba(0,0,0,.45)] @4xl:size-12 @4xl:border-3">
+            <span class="arrives grid size-8 -rotate-8 place-items-center rounded-full border-2 border-white bg-sunny text-stone-900 shadow-[0_3px_7px_-2px_rgba(0,0,0,.45)] @4xl:size-12 @4xl:border-3">
               <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
                    class="size-[1.45rem] transition-transform duration-500 group-hover:rotate-360 motion-reduce:transition-none @4xl:size-[2.1rem]">
                 <path d="M18.6 15.2A7.3 7.3 0 1 1 16.2 6" fill="none" stroke-width="4"/>
@@ -59,7 +61,7 @@ const paceFrom = (time: number, seconds: number) => {
             </span>
           </span>
         </span>
-        <span class="font-bricolage text-sm font-semibold whitespace-nowrap">New round</span>
+        <span class="arrives font-bricolage text-sm font-semibold whitespace-nowrap">New round</span>
       </button>
     } @else {
       <button type="button" (click)="press()" [disabled]="!table.canReveal()" [attr.aria-label]="'Reveal, ' + table.votesRemaining() + ' left'"
