@@ -1,5 +1,5 @@
 import {afterNextRender, computed, DestroyRef, effect, ElementRef, inject, Injector, linkedSignal, Signal, signal, untracked} from '@angular/core';
-import {prefersReducedMotion} from '../../../shared/ui/looks';
+import {prefersReducedMotion} from '../../../shared/ui/motion';
 import {Emoji} from '../../session/models/session.model';
 import {gatheredAfter} from '../motion/reveal';
 import {TableStore} from '../table.store';
@@ -228,7 +228,7 @@ export class PlacedStickers implements Board {
       ? toss(this.air(), sticker.type, launch, to, 1.35, sticker.tilt)
       : fly(this.air(), sticker.type, from, to, launch ? 1.3 : 1.5, sticker.tilt, launch?.turn)).duration;
     const contact = travel + 110;
-    element.querySelector('app-emote')!.animate([
+    element.querySelector('guess-emote')!.animate([
       {transform: `scale(${there ? from.size / to.size : launch ? 1.35 : 1.5})`, opacity: from ? 1 : 0, easing: 'ease-in'},
       {transform: 'scale(.84)', opacity: 1, offset: 0.3},
       {transform: 'scale(1.1)', offset: 0.62},
@@ -271,7 +271,7 @@ export class PlacedStickers implements Board {
   }
 
   private root() {
-    return this.host.closest<HTMLElement>('app-table');
+    return this.host.closest<HTMLElement>('guess-table');
   }
 
   private mineOf(type: Emoji): Which {
@@ -294,7 +294,7 @@ export class PlacedStickers implements Board {
   }
 
   private placeOnSheet(type: Emoji) {
-    return this.root()?.querySelector<HTMLElement>(`[data-react="${type}"] app-emote`) ?? null;
+    return this.root()?.querySelector<HTMLElement>(`[data-react="${type}"] guess-emote`) ?? null;
   }
 
   private nameOf({by}: Placed): Point | null {

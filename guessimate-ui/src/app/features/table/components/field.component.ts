@@ -1,6 +1,6 @@
 import {afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, output, signal, untracked} from '@angular/core';
 import {CardBackDirective, cardBackLook} from '../../../shared/ui/card-back.directive';
-import {prefersReducedMotion} from '../../../shared/ui/looks';
+import {prefersReducedMotion} from '../../../shared/ui/motion';
 import {Trick, Vote} from '../../session/models/session.model';
 import {isVoteFor} from '../../session/models/votes';
 import {PlacematComponent} from '../../tabletops/components/placemat.component';
@@ -19,7 +19,7 @@ type Phase = 'seats' | 'piles';
 type Start = { place: Pose; width: number; side: Side };
 
 @Component({
-  selector: 'app-field',
+  selector: 'guess-field',
   imports: [CardBackDirective, PilesComponent, PlacematComponent, ThinkingComponent],
   host: {class: 'relative block min-h-0 min-w-0 flex-1', role: 'region', 'aria-label': 'Table'},
   styles: `
@@ -39,7 +39,7 @@ type Start = { place: Pose; width: number; side: Side };
   `,
   template: `
     @if (phase() === 'piles') {
-      <app-piles [field]="size()"/>
+      <guess-piles [field]="size()"/>
     } @else {
       <ul class="absolute inset-0 m-auto flex flex-wrap content-center justify-center pt-(--around)" [class.lifted]="lifted()" [style]="fit()" [style.--lift.ms]="LIFT">
         @for (player of table.players(); track player.userId) {
@@ -47,7 +47,7 @@ type Start = { place: Pose; width: number; side: Side };
           @let mat = placemat();
           @let canTakeBack = player.self && vote.type === 'VOTED' && table.canPlay();
           <li [attr.data-seat]="player.userId" class="relative flex w-[calc(var(--card)+var(--pad))] flex-col items-center gap-[calc(var(--around)+4px)]">
-            <app-placemat [gone]="lifted()" [style.transform]="'rotate(' + tilt(player) + 'deg)'"/>
+            <guess-placemat [gone]="lifted()" [style.transform]="'rotate(' + tilt(player) + 'deg)'"/>
             <div [class]="'seat relative h-[calc(var(--card)*1.4)] w-(--card) ' + (canTakeBack ? 'cursor-pointer' : '')"
                  [class.light-text]="mat.type === 'LAID' && mat.lightText && !table.revealed()"
                  [attr.data-my-slot]="player.self ? '' : null"
@@ -62,11 +62,11 @@ type Start = { place: Pose; width: number; side: Side };
                       {{ vote.estimate }}
                     </div>
                   } @else {
-                    <div class="absolute inset-0" [appCardBack]="player.cardBack"></div>
+                    <div class="absolute inset-0" [guessCardBack]="player.cardBack"></div>
                   }
                 </div>
               } @else if (!table.revealed() && !player.self) {
-                <app-thinking/>
+                <guess-thinking/>
               } @else {
                 <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (onPlacemat() && !table.revealed() ? 'border-transparent' : player.self ? 'border-on-table-turn/60 bg-coral/5' : 'border-on-table-line')">
                   @if (table.revealed()) {
@@ -253,7 +253,7 @@ export class FieldComponent {
     afterNextRender(() => {
       const seat = this.host.querySelector<HTMLElement>(`[data-seat="${userId}"] .seat`);
       const card = seat?.querySelector<HTMLElement>('[data-card]');
-      const table = this.host.closest<HTMLElement>('app-table');
+      const table = this.host.closest<HTMLElement>('guess-table');
       const felt = this.host.closest<HTMLElement>('[data-felt]');
       if (!seat || !card || !table || !felt) return arrives(0);
       const caught = again ? this.catchUp(seat) : null;

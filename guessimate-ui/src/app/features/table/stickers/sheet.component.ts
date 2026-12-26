@@ -6,7 +6,7 @@ import {EmoteComponent} from './emote.component';
 import {StickersStore} from './stickers.store';
 
 @Component({
-  selector: 'app-sticker-sheet',
+  selector: 'guess-sticker-sheet',
   imports: [EmoteComponent, ReplayDirective],
   host: {class: 'pointer-events-none absolute inset-0 z-10 block', '[class.tucked]': '!shown()', '[inert]': '!shown()'},
   styles: `
@@ -14,9 +14,9 @@ import {StickersStore} from './stickers.store';
     .place { display: grid; place-items: center; width: calc(var(--st) * 1.2); height: calc(var(--st) * 1.2); border-radius: 26%; rotate: var(--r); touch-action: none; cursor: grab; }
     .place:active { cursor: grabbing; }
     .place:disabled { cursor: default; }
-    .place app-emote { width: var(--st); transform-origin: 25% 90%; transition: transform .3s cubic-bezier(.3,1.6,.5,1), filter .2s; }
+    .place guess-emote { width: var(--st); transform-origin: 25% 90%; transition: transform .3s cubic-bezier(.3,1.6,.5,1), filter .2s; }
     .gap { color: #d8d0c1; }
-    @media (hover: hover) { .place:enabled:hover app-emote:not(.gap) { transform: translateY(-9%) rotate(-9deg) scale(1.1); filter: drop-shadow(0 7px 5px rgba(40,25,10,.2)); } }
+    @media (hover: hover) { .place:enabled:hover guess-emote:not(.gap) { transform: translateY(-9%) rotate(-9deg) scale(1.1); filter: drop-shadow(0 7px 5px rgba(40,25,10,.2)); } }
     .total { animation: total .3s cubic-bezier(.3,1.7,.5,1); }
     @keyframes total { from { transform: scale(.5); } }
 
@@ -33,7 +33,7 @@ import {StickersStore} from './stickers.store';
     .rise { display: block; flex-shrink: 0; transition: transform .45s cubic-bezier(.2,1.25,.4,1), opacity .2s; transition-delay: calc(300ms + var(--i) * 50ms); }
     :host(.tucked) .rise { transform: translateY(calc(var(--hand) * 2.4)); opacity: 0; transition: transform .3s cubic-bezier(.5,0,.75,0), opacity .25s .08s; transition-delay: calc(var(--i) * 25ms); }
     @media (prefers-reduced-motion: reduce) {
-      .rise, :host(.tucked) .rise, .place app-emote { transition: none; }
+      .rise, :host(.tucked) .rise, .place guess-emote { transition: none; }
       .total { animation: none; }
     }
   `,
@@ -49,13 +49,13 @@ import {StickersStore} from './stickers.store';
                     [attr.aria-label]="emoji.label + (total ? ', ' + total : '')" [attr.aria-pressed]="out" [title]="out ? 'Take it back' : 'Tap it or throw it'"
                     (pointerdown)="drag.press($event, emoji.type, out ? 'gap' : 'sheet')" (click)="drag.isTap($event) && stickers.tap(emoji.type)" (contextmenu)="$event.preventDefault()">
               @if (out || drag.held()?.type === emoji.type) {
-                <app-emote class="gap" [gap]="true" live="hover" [type]="emoji.type"/>
+                <guess-emote class="gap" [gap]="true" live="hover" [type]="emoji.type"/>
               } @else {
-                <app-emote live="hover" [type]="emoji.type"/>
+                <guess-emote live="hover" [type]="emoji.type"/>
               }
             </button>
             @if (total) {
-              <span class="total pointer-events-none absolute right-0 bottom-0 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-md bg-white px-1 font-bricolage text-[11px] font-semibold text-stone-900 tabular-nums shadow-[0_1px_3px_rgba(40,25,10,.3)] @4xl:h-6 @4xl:min-w-6 @4xl:text-sm" aria-hidden="true" [appReplay]="total">{{ total }}</span>
+              <span class="total pointer-events-none absolute right-0 bottom-0 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-md bg-white px-1 font-bricolage text-[11px] font-semibold text-stone-900 tabular-nums shadow-[0_1px_3px_rgba(40,25,10,.3)] @4xl:h-6 @4xl:min-w-6 @4xl:text-sm" aria-hidden="true" [guessReplay]="total">{{ total }}</span>
             }
           </span>
         }

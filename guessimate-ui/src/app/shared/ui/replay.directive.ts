@@ -1,13 +1,13 @@
 import {afterRenderEffect, Directive, ElementRef, inject, input} from '@angular/core';
 
-@Directive({selector: '[appReplay]'})
+@Directive({selector: '[guessReplay]'})
 export class ReplayDirective {
-  appReplay = input.required<unknown>();
+  guessReplay = input.required<unknown>();
 
   constructor() {
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     afterRenderEffect(() => {
-      this.appReplay();
+      this.guessReplay();
       element.getAnimations().forEach(animation => {
         animation.cancel();
         animation.play();

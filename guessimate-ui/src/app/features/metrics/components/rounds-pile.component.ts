@@ -9,7 +9,7 @@ import {compact} from '../models/numbers';
 import {NumberCardComponent} from './number-card.component';
 
 @Component({
-  selector: 'app-rounds-pile',
+  selector: 'guess-rounds-pile',
   imports: [CardBackDirective, NumberCardComponent, RouterLink],
   host: {class: 'block w-fit'},
   styles: `
@@ -25,9 +25,9 @@ import {NumberCardComponent} from './number-card.component';
         }
         <span class="card" style="--lean:-2deg;--shift:-2px">
           @if (total(); as total) {
-            <app-number-card class="size-full text-[.95rem] @4xl:text-[1.6rem]" [value]="total" [dealt]="150"/>
+            <guess-number-card class="size-full text-[.95rem] @4xl:text-[1.6rem]" [value]="total" [dealt]="150"/>
           } @else {
-            <span class="block size-full" appCardBack></span>
+            <span class="block size-full" guessCardBack></span>
           }
         </span>
       </span>

@@ -98,13 +98,13 @@
     --on-table-stroke: var(--color-stone-300);
   }
 
-  app-table {
+  guess-table {
     transition: .6s ease-in-out;
     transition-property: color, --on-table-soft, --on-table-name, --on-table-coral, --on-table-turn, --on-table-line, --on-table-track, --on-table-runner, --on-table-off, --on-table-faint, --on-table-stroke;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    app-table { transition: none; }
+    guess-table { transition: none; }
   }
 }
 

@@ -4,7 +4,7 @@ import {NavigationEnd, Router, RouterOutlet} from '@angular/router';
 import {ThemeService} from './core/services/theme.service';
 
 @Component({
-  selector: 'app-root',
+  selector: 'guess-root',
   imports: [
     RouterOutlet
   ],

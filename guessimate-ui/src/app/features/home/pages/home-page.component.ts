@@ -5,13 +5,13 @@ import {Router, RoutesRecognized} from '@angular/router';
 import {Session} from '../../session/models/session.model';
 import {arriveHome} from '../../../layout/motion/leave';
 import {leaveHome, stayHome} from '../../../layout/motion/start';
+import {ButtonDirective} from '../../../shared/ui/button.directive';
 import {CardBackDirective} from '../../../shared/ui/card-back.directive';
-import {PRIMARY} from '../../../shared/ui/looks';
 import {RoundsPileComponent} from '../../metrics/components/rounds-pile.component';
 
 @Component({
-  selector: 'app-home-page',
-  imports: [CardBackDirective, RoundsPileComponent],
+  selector: 'guess-home-page',
+  imports: [ButtonDirective, CardBackDirective, RoundsPileComponent],
   host: {class: '@container relative flex h-dvh flex-col'},
   styles: [`
     .deal { animation: deal .45s cubic-bezier(.2,1.4,.4,1) backwards; }
@@ -33,20 +33,20 @@ import {RoundsPileComponent} from '../../metrics/components/rounds-pile.componen
                   {{ card }}
                 </div>
               } @else {
-                <div class="relative size-full" [appCardBack]="cardBack"></div>
+                <div class="relative size-full" [guessCardBack]="cardBack"></div>
               }
             </div>
           }
         </div>
         <h1 class="font-bricolage text-6xl font-bold tracking-tight @max-[22rem]:text-5xl @xl:text-7xl">Guessimate</h1>
         <p class="mt-3 text-lg text-stone-500 @xl:text-xl dark:text-stone-400">Game night for your backlog.</p>
-        <button type="button" (click)="createSession()" [attr.aria-disabled]="creating()" [class]="primary + ' mt-9 px-7'">
+        <button type="button" guessButton="primary" (click)="createSession()" [attr.aria-disabled]="creating()" class="mt-9 px-7">
           Start estimating
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="size-4"><path d="M4 10h12m-5-5 5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
     </main>
-    <app-rounds-pile class="absolute bottom-5 left-4 @4xl:bottom-7 @4xl:left-10"/>
+    <guess-rounds-pile class="absolute bottom-5 left-4 @4xl:bottom-7 @4xl:left-10"/>
   `
 })
 export class HomePageComponent {
@@ -54,7 +54,6 @@ export class HomePageComponent {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
 
-  protected readonly primary = PRIMARY;
   protected readonly creating = signal(false);
   protected readonly cards = ['3', '5', '', '8', '13'];
 

@@ -11,7 +11,7 @@ import {ChosenComponent} from './chosen.component';
   },
   template: `
     @if (chosen()) {
-      <app-chosen class="top-[3.33px] right-[3.33px]"/>
+      <guess-chosen class="top-[3.33px] right-[3.33px]"/>
     }
     <span class="absolute inset-0 overflow-hidden rounded-[.95rem]"><ng-content/></span>
   `

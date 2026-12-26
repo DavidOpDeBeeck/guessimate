@@ -3,7 +3,7 @@ import {TileComponent} from '../../../shared/ui/tile.component';
 import {TabletopService} from '../services/tabletop.service';
 
 @Component({
-  selector: 'app-tabletop-picker',
+  selector: 'guess-tabletop-picker',
   imports: [TileComponent],
   host: {role: 'group', 'aria-label': 'Table', class: 'grid grid-cols-3 gap-x-2.5 gap-y-3 @xl:gap-x-3'},
   template: `

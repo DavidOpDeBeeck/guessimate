@@ -1,10 +1,11 @@
 import {Component, input, signal} from '@angular/core';
 import {DatePipe, JsonPipe} from '@angular/common';
+import {UnfoldComponent} from '../../../shared/ui/unfold.component';
 import {DebugLogEntry} from '../services/debug.service';
 
 @Component({
-  selector: 'app-debug-log-entry',
-  imports: [DatePipe, JsonPipe],
+  selector: 'guess-debug-log-entry',
+  imports: [DatePipe, JsonPipe, UnfoldComponent],
   host: {class: 'block'},
   template: `
     <button type="button" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()" class="group flex w-full cursor-pointer items-center gap-3 py-3 text-left @xl:gap-4">
@@ -21,11 +22,9 @@ import {DebugLogEntry} from '../services/debug.service';
       }
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="size-4 shrink-0 text-stone-400 transition group-hover:text-stone-900 group-aria-expanded:rotate-90 motion-reduce:transition-none dark:group-hover:text-white"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <div class="grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none" [class]="expanded() ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'" [inert]="!expanded()">
-      <div class="min-h-0 overflow-hidden">
-        <pre tabindex="0" class="mb-4 overflow-x-auto rounded-xl bg-stone-200/60 p-4 font-mono text-xs leading-relaxed dark:bg-stone-900">{{ entry().payload | json }}</pre>
-      </div>
-    </div>
+    <guess-unfold [open]="expanded()">
+      <pre tabindex="0" class="mb-4 overflow-x-auto rounded-xl bg-stone-200/60 p-4 font-mono text-xs leading-relaxed dark:bg-stone-900">{{ entry().payload | json }}</pre>
+    </guess-unfold>
   `
 })
 export class DebugLogEntryComponent {

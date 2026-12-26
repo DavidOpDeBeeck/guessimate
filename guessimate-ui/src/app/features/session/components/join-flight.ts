@@ -1,4 +1,4 @@
-import {prefersReducedMotion} from '../../../shared/ui/looks';
+import {prefersReducedMotion} from '../../../shared/ui/motion';
 import {Seat} from '../models/session.model';
 
 const SEAT = '[data-my-slot]';

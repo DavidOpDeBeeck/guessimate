@@ -1,5 +1,6 @@
 import {afterNextRender, Component, ElementRef, inject, linkedSignal} from '@angular/core';
-import {PRIMARY} from '../../../shared/ui/looks';
+import {ButtonDirective} from '../../../shared/ui/button.directive';
+import {ColumnDirective} from '../../../shared/ui/column.directive';
 import {SessionStore} from '../services/session.store';
 import {CountdownCardComponent} from './countdown-card.component';
 
@@ -7,8 +8,8 @@ type Count = { number: number; turning: boolean };
 type Card = { id: number; number: number };
 
 @Component({
-  selector: 'app-offline',
-  imports: [CountdownCardComponent],
+  selector: 'guess-offline',
+  imports: [ButtonDirective, ColumnDirective, CountdownCardComponent],
   host: {
     role: 'alertdialog',
     'aria-modal': 'true',
@@ -26,14 +27,14 @@ type Card = { id: number; number: number };
     @media (prefers-reduced-motion: reduce) { :host, .off { animation: none; } }
   `],
   template: `
-    <div class="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-5 @xl:px-8 @xl:pt-4">
+    <div guessColumn>
       <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-9 text-center @xl:gap-12">
         <div aria-hidden="true" class="relative h-[212px] w-[151px] shrink-0 @xl:my-6 @xl:scale-125">
           <span class="absolute inset-0 rotate-6 rounded-[22px] bg-stone-300 dark:bg-stone-700"></span>
           <span class="absolute inset-0 -rotate-3 rounded-[22px] bg-stone-200 dark:bg-stone-600"></span>
           @for (card of [card()]; track card.id) {
             <span animate.leave="off" class="absolute inset-0 [perspective:700px]">
-              <app-countdown-card class="absolute inset-0" [number]="card.number" [turning]="retry.trying()" [cardBack]="cardBack()"/>
+              <guess-countdown-card class="absolute inset-0" [number]="card.number" [turning]="retry.trying()" [cardBack]="cardBack()"/>
             </span>
           }
         </div>
@@ -43,7 +44,7 @@ type Card = { id: number; number: number };
         </div>
       </div>
       <div class="shrink-0 pt-2 pb-5 @xl:pb-8">
-        <button type="button" (click)="reconnect()" [attr.aria-disabled]="retry.asked()" [class]="primary + ' w-full [--tilt:0deg]'">Reconnect</button>
+        <button type="button" guessButton="primary" (click)="reconnect()" [attr.aria-disabled]="retry.asked()" class="w-full [--tilt:0deg]">Reconnect</button>
       </div>
     </div>
   `,
@@ -53,7 +54,6 @@ export class OfflineComponent {
   private readonly store = inject(SessionStore);
   protected readonly retry = this.store.retry;
   protected readonly cardBack = this.store.cardBack;
-  protected readonly primary = PRIMARY;
   protected readonly card = linkedSignal<Count, Card>({
     source: () => ({number: this.retry.left(), turning: this.retry.trying()}),
     computation: ({number, turning}, previous) => {

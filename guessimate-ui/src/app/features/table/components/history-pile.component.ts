@@ -6,7 +6,7 @@ import {TableStore} from '../table.store';
 const LEAN = [-9, 6, -2];
 
 @Component({
-  selector: 'app-history-pile',
+  selector: 'guess-history-pile',
   imports: [RouterLink],
   host: {class: 'block w-fit'},
   styles: `

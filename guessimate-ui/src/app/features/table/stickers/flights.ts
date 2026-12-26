@@ -59,7 +59,7 @@ export function peel(layer: HTMLElement, type: Emoji, at: Point, tilt: number) {
 const boxOf = ({x, y, size}: Point) => `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
 
 export function replay(sticker: HTMLElement, after: number) {
-  const art = sticker.querySelector('app-emote')!;
+  const art = sticker.querySelector('guess-emote')!;
   art.innerHTML = art.innerHTML;
   art.firstElementChild?.getAnimations({subtree: true}).forEach(move => (move.currentTime = Number(move.effect?.getTiming().delay ?? 0) - after));
 }

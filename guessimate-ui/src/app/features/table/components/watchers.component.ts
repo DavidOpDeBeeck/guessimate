@@ -1,11 +1,12 @@
 import {Component, computed, input, output} from '@angular/core';
-import {firstName, TEXT_ACTION} from '../../../shared/ui/looks';
 import {IconComponent} from '../../../shared/ui/icon.component';
+import {firstName} from '../../../shared/ui/names';
+import {TextActionDirective} from '../../../shared/ui/text-action.directive';
 import {UserInfo} from '../../session/models/session.model';
 
 @Component({
-  selector: 'app-watchers',
-  imports: [IconComponent],
+  selector: 'guess-watchers',
+  imports: [IconComponent, TextActionDirective],
   host: {
     class: 'flex h-7 max-w-full items-center font-bricolage text-[15px] font-semibold @max-[24rem]:text-sm @4xl:h-8 @4xl:text-lg',
     role: 'group',
@@ -20,7 +21,7 @@ import {UserInfo} from '../../session/models/session.model';
   template: `
     @if (others().length || watching()) {
       <p class="mr-3 flex min-w-0 items-center text-on-table-soft @4xl:mr-4" [title]="everyone()">
-        <app-icon class="mr-1.5 size-[1.15rem] @4xl:mr-2 @4xl:size-[1.4rem]" name="watch"/>
+        <guess-icon class="mr-1.5 size-[1.15rem] @4xl:mr-2 @4xl:size-[1.4rem]" name="watch"/>
         <span class="you text-stone-900 dark:text-white" [class.in]="watching()" [attr.aria-hidden]="!watching()"><span>You{{ others().length ? ', ' : '' }}</span></span>
         @for (some of [first(2), first(6)]; track $index) {
           <span [class]="'truncate ' + ($index ? 'hidden @xl:block' : '@xl:hidden')">
@@ -30,10 +31,9 @@ import {UserInfo} from '../../session/models/session.model';
         }
       </p>
     }
-    <button type="button" (click)="switched.emit()"
-            [class]="textAction + ' h-full @4xl:gap-2'">
+    <button type="button" guessTextAction (click)="switched.emit()" class="h-full @4xl:gap-2">
       @if (!others().length && !watching()) {
-        <app-icon class="size-[1.15rem] @4xl:size-[1.4rem]" name="watch"/>
+        <guess-icon class="size-[1.15rem] @4xl:size-[1.4rem]" name="watch"/>
       }
       {{ watching() ? 'Play again' : others().length ? 'Watch too' : 'Watch' }}
     </button>
@@ -43,8 +43,6 @@ export class WatchersComponent {
   watching = input.required<boolean>();
   others = input.required<UserInfo[]>();
   switched = output<void>();
-
-  protected readonly textAction = TEXT_ACTION;
 
   protected everyone = computed(() => [...(this.watching() ? ['You'] : []), ...this.others().map(user => user.username)].join(', '));
 

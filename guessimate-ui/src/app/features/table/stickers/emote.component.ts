@@ -3,7 +3,7 @@ import {Emoji} from '../../session/models/session.model';
 import {emoteSvg, gapSvg} from './drawings';
 
 @Component({
-  selector: 'app-emote',
+  selector: 'guess-emote',
   host: {class: 'block', '[class.emote-live]': "live() === 'always'", '[class.emote-hover]': "live() === 'hover'"},
   encapsulation: ViewEncapsulation.None,
   styles: `

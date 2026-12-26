@@ -12,7 +12,7 @@ const STICKER_TILTS = ['-rotate-6', 'rotate-3', '-rotate-2'];
 const stickerTilt = (i: number) => STICKER_TILTS[i % STICKER_TILTS.length]!;
 
 @Component({
-  selector: 'app-history-page',
+  selector: 'guess-history-page',
   imports: [CardBackDirective, InsightsComponent],
   host: {class: 'my-auto block'},
   template: `
@@ -38,7 +38,7 @@ const stickerTilt = (i: number) => STICKER_TILTS[i % STICKER_TILTS.length]!;
             </div>
             <div class="flex min-w-16 shrink-0 flex-col items-end gap-2 @xl:w-40">
               <time [attr.datetime]="round.timestamp" class="text-xs leading-7 whitespace-nowrap text-stone-500 tabular-nums dark:text-stone-400">{{ ago(round.timestamp) }}</time>
-              <app-insights class="relative z-0 items-end gap-2 transition-[z-index] duration-240 data-open:z-10" [insights]="round.insights" [tilts]="round.tilts"/>
+              <guess-insights class="relative z-0 items-end gap-2 transition-[z-index] duration-240 data-open:z-10" [insights]="round.insights" [tilts]="round.tilts"/>
             </div>
           </li>
         }
@@ -47,7 +47,7 @@ const stickerTilt = (i: number) => STICKER_TILTS[i % STICKER_TILTS.length]!;
       <div class="flex flex-col items-center gap-4 py-10 text-center">
         <div class="relative h-24 w-16">
           <div class="absolute inset-0 -rotate-6 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700"></div>
-          <div class="absolute inset-0 rotate-6" [appCardBack]="cardBack()"></div>
+          <div class="absolute inset-0 rotate-6" [guessCardBack]="cardBack()"></div>
         </div>
         <div>
           <p class="font-bricolage text-xl font-semibold">No rounds yet</p>

@@ -1,6 +1,6 @@
 import {cardBackLook} from '../../shared/ui/card-back.directive';
 import {copyOf, from, Place, placeOf} from '../../shared/ui/copy';
-import {prefersReducedMotion} from '../../shared/ui/looks';
+import {prefersReducedMotion} from '../../shared/ui/motion';
 
 const FAN = '[data-fan]';
 const YOURS = '[data-fan=""]';

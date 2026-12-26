@@ -1,4 +1,4 @@
-import {prefersReducedMotion} from '../../../shared/ui/looks';
+import {prefersReducedMotion} from '../../../shared/ui/motion';
 import {Trick} from '../../session/models/session.model';
 import {Touchdown} from './flight';
 import {CORAL, GREY, OUTLINE, Rarity, rarityOf, sparkle, YELLOW} from './tricks';
