@@ -14,12 +14,12 @@ import {TabletopStore} from '../../tabletops/services/tabletop.store';
     @let mat = placemat();
     @if (mat.type === 'LAID') {
       <svg fill="none" aria-hidden="true" viewBox="0 0 100 140" class="absolute inset-0 size-full overflow-visible">
-        <path #runner [attr.d]="mat.outline" stroke-width="1.8" stroke-linecap="round" pathLength="1" class="runner stroke-on-table-runner"/>
+        <path #runner [attr.d]="mat.outline" stroke-width="1.8" stroke-linecap="round" pathLength="1" class="runner stroke-on-table-name"/>
       </svg>
     } @else {
       <svg fill="none" aria-hidden="true" class="absolute inset-0 size-full overflow-visible">
-        <rect stroke-width="2" class="stroke-on-table-track"/>
-        <rect #runner stroke-width="2.5" stroke-linecap="round" pathLength="1" class="runner stroke-on-table-runner"/>
+        <rect stroke-width="2" class="stroke-on-table-line/50"/>
+        <rect #runner stroke-width="2.5" stroke-linecap="round" pathLength="1" class="runner stroke-on-table-name"/>
       </svg>
     }
   `

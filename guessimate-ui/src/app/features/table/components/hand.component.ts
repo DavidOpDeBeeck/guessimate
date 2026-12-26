@@ -73,7 +73,7 @@ const outBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
                   [class.pointed]="isPointed(card)" [class.steady]="empty"
                   [class]="'card relative mx-[calc(var(--hand)*-.105)] grid aspect-[5/7] w-(--hand) shrink-0 cursor-grab place-items-center rounded-[calc(var(--hand)*.14)] font-bricolage text-[calc(var(--hand)*.42)] font-semibold disabled:cursor-default ' +
                            (empty
-                             ? 'border border-transparent text-on-table-faint'
+                             ? 'border border-transparent text-on-table-line'
                              : 'z-1 border border-stone-200 bg-white shadow-[0_6px_14px_-8px_rgba(0,0,0,.5)] dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900')"
                   [style.--y]="'calc(var(--hand) * ' + sink(i) + ')'"
                   [style.--r]="lean(i) + 'deg'"

@@ -46,12 +46,13 @@ import {TableStore} from './table.store';
     <div #air data-air class="pointer-events-none fixed inset-0 z-50 overflow-clip" aria-hidden="true"></div>
   `,
   styles: `
+    :host { transition: .6s ease-in-out; transition-property: color, --on-table-soft, --on-table-name, --on-table-coral, --on-table-line, --on-table-off; }
     guess-corner { transition: opacity .1s .15s ease-out; }
     :host(.aside) guess-corner { opacity: 0; transition: opacity .07s ease-out; }
     header > :not(guess-corner), guess-field, guess-dock { transition: opacity .2s ease-out; }
     :host(.aside) :is(header > :not(guess-corner), guess-field, guess-dock) { opacity: 0; transition: opacity .15s ease-out; }
     @media (prefers-reduced-motion: reduce) {
-      :host :is(header > *, guess-field, guess-dock) { transition: none; }
+      :host, :host :is(header > *, guess-field, guess-dock) { transition: none; }
     }
   `
 })

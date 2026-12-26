@@ -8,29 +8,14 @@ import {StickersStore} from './stickers.store';
 @Component({
   selector: 'guess-sticker-sheet',
   imports: [EmoteComponent, ReplayDirective],
-  host: {class: 'pointer-events-none absolute inset-0 z-10 block', '[class.tucked]': '!shown()', '[inert]': '!shown()'},
+  host: {class: 'pointer-events-none absolute inset-0 z-10 block [--fold:calc(var(--st)*.36)] [--st:max(2.9rem,calc(var(--hand)*.84))]', '[class.tucked]': '!shown()', '[inert]': '!shown()'},
   styles: `
-    :host { --st: max(2.9rem, calc(var(--hand) * .84)); }
-    .place { display: grid; place-items: center; width: calc(var(--st) * 1.2); height: calc(var(--st) * 1.2); border-radius: 26%; rotate: var(--r); touch-action: none; cursor: grab; }
-    .place:active { cursor: grabbing; }
-    .place:disabled { cursor: default; }
-    .place guess-emote { width: var(--st); transform-origin: 25% 90%; transition: transform .3s cubic-bezier(.3,1.6,.5,1), filter .2s; }
-    .gap { color: #d8d0c1; }
+    .place guess-emote { transform-origin: 25% 90%; transition: transform .3s cubic-bezier(.3,1.6,.5,1), filter .2s; }
     @media (hover: hover) { .place:enabled:hover guess-emote:not(.gap) { transform: translateY(-9%) rotate(-9deg) scale(1.1); filter: drop-shadow(0 7px 5px rgba(40,25,10,.2)); } }
     .total { animation: total .3s cubic-bezier(.3,1.7,.5,1); }
     @keyframes total { from { transform: scale(.5); } }
 
-    .sheet { position: relative; display: flex; rotate: -1.2deg; padding: calc(var(--st) * .1) calc(var(--st) * .2); }
-    .backing { position: absolute; inset: 0; filter: drop-shadow(0 1px 1px rgba(40,25,10,.16)) drop-shadow(0 8px 9px rgba(40,25,10,.14)); }
-    .paper { position: absolute; inset: 0; border-radius: calc(var(--st) * .2); background: #e9e3d7; clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%); --fold: calc(var(--st) * .36); }
-    .fold { position: absolute; top: 0; right: 0; width: calc(var(--st) * .36); height: calc(var(--st) * .36); border-bottom-left-radius: 45%; background: linear-gradient(45deg, #fff 20%, #f1ece2 48%, transparent 50%); }
-    :host-context(.dark) {
-      .paper { background: #3a3632; }
-      .fold { background: linear-gradient(45deg, #6a645c 20%, #57514a 48%, transparent 50%); }
-      .gap { color: #292623; }
-    }
-
-    .rise { display: block; flex-shrink: 0; transition: transform .45s cubic-bezier(.2,1.25,.4,1), opacity .2s; transition-delay: calc(300ms + var(--i) * 50ms); }
+    .rise { transition: transform .45s cubic-bezier(.2,1.25,.4,1), opacity .2s; transition-delay: calc(300ms + var(--i) * 50ms); }
     :host(.tucked) .rise { transform: translateY(calc(var(--hand) * 2.4)); opacity: 0; transition: transform .3s cubic-bezier(.5,0,.75,0), opacity .25s .08s; transition-delay: calc(var(--i) * 25ms); }
     @media (prefers-reduced-motion: reduce) {
       .rise, :host(.tucked) .rise, .place guess-emote { transition: none; }
@@ -39,19 +24,22 @@ import {StickersStore} from './stickers.store';
   `,
   template: `
     <div [class]="'absolute inset-0 flex items-end justify-center pb-[calc(var(--hand)*.24)] transition ' + (shown() && !stickers.canReact() ? 'opacity-45 grayscale' : '')">
-      <div class="sheet pointer-events-auto" style="--i:0" role="group" aria-label="Stickers">
-        <span class="rise backing"><span class="paper"></span><span class="fold"></span></span>
+      <div class="pointer-events-auto relative flex -rotate-[1.2deg] px-[calc(var(--st)*.2)] py-[calc(var(--st)*.1)]" style="--i:0" role="group" aria-label="Stickers">
+        <span class="rise absolute inset-0 filter-[drop-shadow(0_1px_1px_rgba(40,25,10,.16))_drop-shadow(0_8px_9px_rgba(40,25,10,.14))]">
+          <span class="absolute inset-0 rounded-[calc(var(--st)*.2)] bg-[#e9e3d7] [clip-path:polygon(0_0,calc(100%-var(--fold))_0,100%_var(--fold),100%_100%,0_100%)] dark:bg-[#3a3632]"></span>
+          <span class="absolute top-0 right-0 size-(--fold) rounded-bl-[45%] bg-[linear-gradient(45deg,#fff_20%,#f1ece2_48%,transparent_50%)] dark:bg-[linear-gradient(45deg,#6a645c_20%,#57514a_48%,transparent_50%)]"></span>
+        </span>
         @for (emoji of EMOJIS; track emoji.type; let i = $index) {
           @let out = stickers.isMine(emoji.type);
           @let total = stickers.totals().get(emoji.type);
-          <span class="rise relative">
-            <button type="button" class="place group" [style.--r]="TILTS[i]" [disabled]="!stickers.canReact()" [attr.data-react]="emoji.type"
+          <span class="rise relative block shrink-0">
+            <button type="button" class="place group grid size-[calc(var(--st)*1.2)] rotate-(--r) cursor-grab touch-none place-items-center rounded-[26%] active:cursor-grabbing disabled:cursor-default" [style.--r]="TILTS[i]" [disabled]="!stickers.canReact()" [attr.data-react]="emoji.type"
                     [attr.aria-label]="emoji.label + (total ? ', ' + total : '')" [attr.aria-pressed]="out" [title]="out ? 'Take it back' : 'Tap it or throw it'"
                     (pointerdown)="drag.press($event, emoji.type, out ? 'gap' : 'sheet')" (click)="drag.isTap($event) && stickers.tap(emoji.type)" (contextmenu)="$event.preventDefault()">
               @if (out || drag.held()?.type === emoji.type) {
-                <guess-emote class="gap" [gap]="true" live="hover" [type]="emoji.type"/>
+                <guess-emote class="gap w-(--st) text-[#d8d0c1] dark:text-[#292623]" [gap]="true" live="hover" [type]="emoji.type"/>
               } @else {
-                <guess-emote live="hover" [type]="emoji.type"/>
+                <guess-emote class="w-(--st)" live="hover" [type]="emoji.type"/>
               }
             </button>
             @if (total) {

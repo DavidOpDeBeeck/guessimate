@@ -13,17 +13,12 @@ import {RoundsPileComponent} from '../../metrics/components/rounds-pile.componen
   selector: 'guess-home-page',
   imports: [ButtonDirective, CardBackDirective, RoundsPileComponent],
   host: {class: '@container relative flex h-dvh flex-col'},
-  styles: [`
-    .deal { animation: deal .45s cubic-bezier(.2,1.4,.4,1) backwards; }
-    @keyframes deal { from { transform: translateY(-18px) rotate(-8deg) scale(.8); opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .deal { animation: none; } }
-  `],
   template: `
     <main class="flex min-h-0 flex-1 flex-col items-center overflow-x-clip overflow-y-auto px-6 py-16 text-center">
       <div class="my-auto">
         <div class="mb-10 flex items-end justify-center" aria-hidden="true">
           @for (card of cards; track $index; let i = $index) {
-            <div [attr.data-fan]="card" class="deal -mx-1.5 h-24 w-[4.25rem] @xl:h-32 @xl:w-[5.5rem]"
+            <div [attr.data-fan]="card" class="-mx-1.5 motion-safe:animate-deal h-24 w-[4.25rem] @xl:h-32 @xl:w-[5.5rem]"
                  [style.animation-delay.ms]="i * 90"
                  [style.--lean]="(i - 2) * 8 + 'deg'"
                  [style.transform]="'translateY(' + (i - 2) * (i - 2) * 5 + 'px) rotate(var(--lean))'">
