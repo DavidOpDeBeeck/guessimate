@@ -137,6 +137,9 @@ A table is a folder in `guessimate-lobby/application/src/main/resources/tabletop
 - An overlay stays within 136 pixels of the left and right edge, and 108 of the top. It only shows when the cards leave
   that much free. Place things at a fixed distance from the top or the bottom, not at a share of the height.
 - The animations are in `tabletops/animations` in the web app, one file per kind, named in `library.ts`. Tables can share them.
+- Text and lines on a table use the `on-table` colours from `styles.css`: `soft`, `name`, `coral`, `line` and `off`. Their
+  values follow the table: darker on a light drawing, light on a table that's always dark, the usual ones on any other. A
+  table without a placemat counts as plain. New ones are only for something none of these five can do.
 - The settings show the middle of the surface, with the table's name at the bottom left: white on a dark table, dark on any
   other. Check that you can read it there.
 - The server doesn't start when a table has other light drawings than dark ones, and `TabletopTest` loads them all. Nothing

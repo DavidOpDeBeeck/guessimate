@@ -7,11 +7,13 @@ export const placeOf = (element: Element): Place => {
 
 export const from = (there: Place, here: Place) => `${there.x - here.x}px ${there.y - here.y}px`;
 
+const STILL = ['animate-none!', 'transition-none!', '**:animate-none!', '**:transition-none!'];
+
 export function copyOf(element: HTMLElement, into: HTMLElement): HTMLElement {
   const {left, top, width, height} = element.getBoundingClientRect();
   const around = into === document.body ? {left: 0, top: 0} : into.getBoundingClientRect();
   const copy = element.cloneNode(true) as HTMLElement;
-  copy.dataset['copy'] = '';
+  copy.classList.add(...STILL);
   copy.inert = true;
   copy.style.cssText += `;position:absolute;inset:auto;z-index:55;pointer-events:none;left:${left - around.left}px;top:${top - around.top}px;width:${width}px;height:${height}px`;
   into.append(copy);

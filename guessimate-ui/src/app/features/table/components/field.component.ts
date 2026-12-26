@@ -24,19 +24,13 @@ type Start = { place: Pose; width: number; side: Side };
   imports: [CardBackDirective, PilesComponent, PlacematComponent, ThinkingComponent],
   host: {class: 'relative block min-h-0 min-w-0 flex-1', role: 'region', 'aria-label': 'Table'},
   styles: `
-    .light-text { --on-table-turn: #ffc2b2; --on-table-runner: var(--color-stone-100); }
     [data-card] { transition: translate var(--lift) ease-in-out, scale var(--lift) ease-in-out; }
     .name { transition: opacity .25s; }
     .lifted [data-card] { translate: 0 -8px; scale: 1.07; }
     .lifted .name { opacity: 0; }
     .vacant [data-card] { visibility: hidden; }
     .vacant::before { content: ''; position: absolute; inset: 0; border: 2px dashed var(--on-table-line); border-radius: calc(var(--card) * .14); }
-    .deal { animation: deal .45s cubic-bezier(.2,1.4,.4,1); }
-    @keyframes deal { from { transform: translateY(-18px) rotate(-8deg) scale(.8); opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) {
-      [data-card], .name { transition: none; }
-      .deal { animation: none; }
-    }
+    @media (prefers-reduced-motion: reduce) { [data-card], .name { transition: none; } }
   `,
   template: `
     @if (phase() === 'piles') {
@@ -50,13 +44,13 @@ type Start = { place: Pose; width: number; side: Side };
           <li [attr.data-seat]="player.userId" class="relative flex w-[calc(var(--card)+var(--pad))] flex-col items-center gap-[calc(var(--around)+4px)]">
             <guess-placemat [gone]="lifted()" [style.transform]="'rotate(' + tilt(player) + 'deg)'"/>
             <div [class]="'seat relative h-[calc(var(--card)*1.4)] w-(--card) ' + (canTakeBack ? 'cursor-pointer' : '')"
-                 [class.light-text]="mat.type === 'LAID' && mat.lightText && !table.revealed()"
+                 [attr.data-ink]="mat.type === 'LAID' && mat.lightText && !table.revealed() ? 'placemat' : null"
                  [attr.data-my-slot]="player.self ? '' : null"
                  [attr.title]="canTakeBack ? 'Take it back' : null"
                  (click)="player.self && takenBack.emit()"
                  [style.transform]="'rotate(' + tilt(player) + 'deg)'">
               @if (vote.type === 'VOTED') {
-                <div data-card [class]="'relative size-full ' + (player.self ? '' : 'deal')">
+                <div data-card [class]="'relative size-full ' + (player.self ? '' : 'motion-safe:animate-deal')">
                   @if (player.self) {
                     <div class="absolute inset-0 grid place-items-center rounded-[calc(var(--card)*.14)] border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.42)] font-semibold dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900">
                       <span class="absolute top-[6%] left-[9%] text-[max(9px,calc(var(--card)*.15))] leading-none text-stone-400">{{ vote.estimate }}</span>
@@ -69,11 +63,11 @@ type Start = { place: Pose; width: number; side: Side };
               } @else if (!table.revealed() && !player.self) {
                 <guess-thinking/>
               } @else {
-                <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (onPlacemat() && !table.revealed() ? 'border-transparent' : player.self ? 'border-on-table-turn/60 bg-coral/5' : 'border-on-table-line')">
+                <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (onPlacemat() && !table.revealed() ? 'border-transparent' : player.self ? 'border-on-table-coral/60 bg-coral/5' : 'border-on-table-line')">
                   @if (table.revealed()) {
-                    <span class="text-lg text-on-table-faint">–</span>
+                    <span class="text-lg text-on-table-line">–</span>
                   } @else {
-                    <span class="text-center text-[max(10px,calc(var(--card)*.14))] leading-tight font-semibold text-on-table-turn">Your<br>turn</span>
+                    <span class="text-center text-[max(10px,calc(var(--card)*.14))] leading-tight font-semibold text-on-table-coral">Your<br>turn</span>
                   }
                 </div>
               }

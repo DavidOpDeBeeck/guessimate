@@ -82,7 +82,7 @@ const paceFrom = (time: number, seconds: number) => {
                 <span [guessCardBack]="card.back" class="card drop absolute inset-0" [style]="card.place"></span>
               } @empty {
                 @if (seconds !== null) {
-                  <span class="absolute inset-0 rounded-xl bg-on-table-faint"></span>
+                  <span class="absolute inset-0 rounded-xl bg-on-table-line"></span>
                 }
               }
             </span>

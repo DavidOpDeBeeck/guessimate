@@ -1,6 +1,7 @@
 import {afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, untracked} from '@angular/core';
 import {topInsights} from '../../../shared/estimation/insights';
 import {InsightsComponent} from '../../../shared/estimation/insights.component';
+import {ConfettiComponent} from '../../../shared/ui/confetti.component';
 import {fanTurn, fitPiles, PILE, pileRoom, pileShapes, pileSize, Size} from '../fit';
 import {namesOf} from '../headline';
 import {TabletopAnimations} from '../../tabletops/services/tabletop-animations';
@@ -9,43 +10,25 @@ import {StickerDrag} from '../stickers/drag';
 import {PlacedStickers} from '../stickers/placed-stickers';
 import {Pile, Player, TableStore} from '../table.store';
 
-const CONFETTI = Array.from({length: 18}, (_, i) => {
-  const angle = (i / 18) * Math.PI * 2;
-  const reach = 70 + (i % 3) * 30;
-  const color = ['bg-coral', 'bg-sunny', 'bg-stone-900', 'bg-coral', 'bg-sunny', 'bg-stone-400'][i % 6];
-  const style = `--x:${Math.round(Math.cos(angle) * reach)}px;--y:${Math.round(Math.sin(angle) * reach - 30)}px;--turn:${(i % 2 ? 1 : -1) * (180 + i * 20)}deg;--delay:${650 + (i % 4) * 40}ms`;
-  return {color, style};
-});
-
 const PAPER = 'border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.5)] font-semibold shadow-[0_4px_10px_-6px_rgba(0,0,0,.45)] dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900';
+const OPEN = ' outline-solid transition-[scale] duration-200 ease-[cubic-bezier(.3,1.5,.5,1)] motion-reduce:transition-none ';
 const EMPTY = 'border-2 border-dashed text-lg';
-const EMPTY_MINE = `${EMPTY} border-on-table-turn/60 text-on-table-turn`;
-const EMPTY_OTHERS = `${EMPTY} border-on-table-line text-on-table-faint`;
+const EMPTY_MINE = `${EMPTY} border-on-table-coral/60 text-on-table-coral`;
+const EMPTY_OTHERS = `${EMPTY} border-on-table-line text-on-table-line`;
 
 @Component({
   selector: 'guess-piles',
-  imports: [CardStickersComponent, InsightsComponent],
+  imports: [CardStickersComponent, ConfettiComponent, InsightsComponent],
   host: {class: 'absolute inset-0 block'},
   styles: `
     .fade { animation: fade .45s ease-out both; }
     @keyframes fade { from { opacity: 0; transform: translateY(6px); } }
-    .you { position: absolute; left: 8%; bottom: calc(100% - 1px); z-index: -1; border-radius: calc(var(--card) * .06) calc(var(--card) * .06) 0 0; padding: .22em .75em .18em; font-weight: 600; line-height: 1.15; font-size: max(9px, calc(var(--card) * .095)); white-space: nowrap; transform-origin: 50% 100%; animation: you .3s .8s cubic-bezier(.3,1.5,.5,1) backwards; }
+    .you { animation: you .3s .8s cubic-bezier(.3,1.5,.5,1) backwards; }
     @keyframes you { from { transform: scaleY(0); } }
     .under { clip-path: polygon(-5% -5%, calc(var(--step) + 70% * tan(3deg)) -5%, calc(var(--step) - 70% * tan(3deg)) 105%, -5% 105%); }
     .under.slid { animation: under .2s .7s ease-in backwards; }
     @keyframes under { from { clip-path: polygon(-5% -5%, 105% -5%, 105% 105%, -5% 105%); } }
-    .open { outline: 2px solid color-mix(in srgb, var(--color-coral) 45%, transparent); transition: scale .2s cubic-bezier(.3,1.5,.5,1); }
-    .open.aimed { outline: 3px solid var(--color-coral); scale: 1.035; }
-    .confetti { position: absolute; left: 50%; top: 40%; width: 7px; height: 11px; border-radius: 2px; opacity: 0; animation: burst 1.1s cubic-bezier(.15,.7,.3,1) forwards; animation-delay: var(--delay); }
-    @keyframes burst {
-      0% { opacity: 1; transform: translate(-50%, -50%) rotate(0); }
-      100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--turn)); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .fade, .you, .under.slid { animation: none; }
-      .confetti { display: none; }
-      .open { transition: none; }
-    }
+    @media (prefers-reduced-motion: reduce) { .fade, .you, .under.slid { animation: none; } }
   `,
   template: `
     <div class="flex size-full flex-wrap content-center items-end justify-center" [style.column-gap.px]="room().gapX" [style.row-gap.px]="room().gapY">
@@ -53,12 +36,12 @@ const EMPTY_OTHERS = `${EMPTY} border-on-table-line text-on-table-faint`;
         <div class="flex flex-col items-center" [style.width.px]="pile.column" [style.padding-top.px]="room().top" [style.--card]="pile.width + 'px'">
           <div class="relative h-[calc(var(--card)*1.4)]" [style.width.px]="pile.fanned">
             @for (card of pile.cards; track card.userId; let i = $index) {
-              <div [attr.data-pile-card]="card.userId" [attr.data-estimate]="pile.type === 'VOTES' ? pile.card : null" [class.open]="drag.held() && stickers.target() === card.userId" [class.aimed]="drag.over()"
+              <div [attr.data-pile-card]="card.userId" [attr.data-estimate]="pile.type === 'VOTES' ? pile.card : null"
                    [class.under]="pile.type === 'NO_VOTE' && !$last" [class.slid]="table.sawReveal()" [style.--step.%]="PILE.step * 100"
-                   [class]="'absolute bottom-0 grid h-[calc(var(--card)*1.4)] w-(--card) place-items-center rounded-[calc(var(--card)*.14)] ' + lookOf(pile, card)"
+                   [class]="'absolute bottom-0 grid h-[calc(var(--card)*1.4)] w-(--card) place-items-center rounded-[calc(var(--card)*.14)] ' + lookOf(pile, card) + aimOf(card)"
                    [style.left.px]="i * pile.width * PILE.step" [style.transform]="fan(i, pile)">
                 @if (card.self) {
-                  <span class="you bg-coral-text text-white">You</span>
+                  <span class="you absolute bottom-[calc(100%-1px)] left-[8%] -z-1 origin-bottom rounded-t-[calc(var(--card)*.06)] bg-coral-text px-[.75em] pt-[.22em] pb-[.18em] text-[max(9px,calc(var(--card)*.095))] leading-[1.15] font-semibold whitespace-nowrap text-white">You</span>
                 }
                 @if (pile.type === 'VOTES') {
                   <span class="absolute top-[6%] left-[8%] text-[max(9px,calc(var(--card)*.12))] leading-none text-stone-400">{{ pile.card }}</span>
@@ -76,9 +59,7 @@ const EMPTY_OTHERS = `${EMPTY} border-on-table-line text-on-table-faint`;
               <guess-insights class="absolute -top-3 z-10 items-start gap-1" pops [insights]="insights()" [tilts]="INSIGHT_TILTS" [within]="host" [on]="pile"
                             [style.left]="isMine(pile) ? 'max(100% - 4.5rem, 100% - var(--card) * .9 + 2.6rem)' : 'calc(100% - 4.5rem)'"/>
               @if (celebrate()) {
-                @for (piece of CONFETTI; track $index) {
-                  <span [class]="'confetti ' + piece.color" [style]="piece.style"></span>
-                }
+                <guess-confetti class="top-[40%]" size="SMALL"/>
               }
             }
           </div>
@@ -99,7 +80,6 @@ export class PilesComponent {
 
   protected readonly drag = inject(StickerDrag);
   protected readonly PILE = PILE;
-  protected readonly CONFETTI = CONFETTI;
   protected readonly INSIGHT_TILTS = ['-rotate-3', 'rotate-2'];
 
   protected readonly room = computed(() => pileRoom(this.field()));
@@ -148,6 +128,11 @@ export class PilesComponent {
   protected lookOf(pile: Pile, {self}: Player) {
     const look = pile.type === 'VOTES' ? PAPER : self ? EMPTY_MINE : EMPTY_OTHERS;
     return self ? `${look} z-[1]` : look;
+  }
+
+  protected aimOf({userId}: Player) {
+    if (!this.drag.held() || this.stickers.target() !== userId) return '';
+    return OPEN + (this.drag.over() ? 'scale-[1.035] outline-3 outline-coral' : 'outline-2 outline-coral/45');
   }
 
   protected isMine(pile: Pile) {

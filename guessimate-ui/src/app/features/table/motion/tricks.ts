@@ -20,7 +20,7 @@ const RARITY: Record<Trick, Rarity> = {
 };
 export const rarityOf = (trick: Trick) => RARITY[trick];
 
-export const GREY = 'var(--on-table-stroke)';
+export const GREY = 'var(--on-table-soft)';
 export const CORAL = 'var(--color-coral)';
 export const YELLOW = 'var(--color-sunny)';
 export const OUTLINE = '#f59e0b';

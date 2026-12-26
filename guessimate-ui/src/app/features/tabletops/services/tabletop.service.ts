@@ -49,7 +49,7 @@ export class TabletopService {
       overlay: overlay.type === 'NONE' ? overlay : {type: 'SHOWN', drawing: address(overlay.drawing)},
       animations,
       dark,
-      ink: alwaysDark ? 'deep' : dark || id === this.tabletops()[0]?.id ? 'theme' : 'day',
+      ink: alwaysDark ? 'deep' : dark || placemat.type === 'NONE' ? 'theme' : 'day',
     };
   }
 }

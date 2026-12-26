@@ -6,10 +6,15 @@ import {DebugService} from '../services/debug.service';
   selector: 'guess-debug-log-page',
   imports: [DebugLogEntryComponent],
   host: {class: 'block'},
+  styles: `
+    guess-debug-log-entry { animation: page .28s cubic-bezier(.2,1.1,.4,1); }
+    @keyframes page { from { opacity: 0; transform: translateY(10px); } }
+    @media (prefers-reduced-motion: reduce) { guess-debug-log-entry { animation: none; } }
+  `,
   template: `
     <div class="flex flex-col">
       @for (entry of entries(); track entry.id) {
-        <guess-debug-log-entry [entry]="entry" class="border-b border-dashed border-stone-300 last:border-0 motion-safe:animate-page dark:border-stone-700"/>
+        <guess-debug-log-entry [entry]="entry" class="border-b border-dashed border-stone-300 last:border-0 dark:border-stone-700"/>
       } @empty {
         <p class="py-10 text-center text-stone-500 dark:text-stone-400">No messages yet</p>
       }
