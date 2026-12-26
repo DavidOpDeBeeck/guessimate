@@ -2,8 +2,8 @@ import {Trick} from '../../session/models/session.model';
 import {Instruments} from './instruments';
 import {Recording, Recordings} from './recordings';
 
-export type Landing = { mine: boolean; pan: number; trick: Trick; last: boolean };
-export type Hand = { cards: number; moves: boolean };
+type Landing = { mine: boolean; pan: number; trick: Trick; last: boolean };
+type Hand = { cards: number; moves: boolean };
 
 const G5 = 783.99;
 const C6 = 1046.5;

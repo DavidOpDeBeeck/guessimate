@@ -10,7 +10,7 @@ import {BARE, fitSeats, pileShapes, pilesWidth, SEAT, Size, WITH_PLACEMATS} from
 import {airFrames, flightOf, Pose, RUSH, touchdown} from '../motion/flight';
 import {land} from '../motion/landing';
 import {Leave, leaveOf} from '../motion/leave';
-import {LIFT, openAfter, Side, turnsAfter, turnToPile} from '../motion/reveal';
+import {LIFT, openAfter, Side, stackedAfter, turnsAfter, turnToPile} from '../motion/reveal';
 import {trail} from '../motion/trail';
 import {hasVoted, Player, TableStore} from '../table.store';
 import {PilesComponent} from './piles.component';
@@ -171,6 +171,7 @@ export class FieldComponent {
         else if (prefersReducedMotion()) {
           this.toPiles();
           this.sounds.cardsTurnOver([0]);
+          this.celebrate();
         } else if (this.phase() === 'seats') this.gathering = window.setTimeout(() => this.gather(), Math.max(0, this.liftedAt + LIFT - performance.now()));
         first = false;
       });
@@ -210,8 +211,14 @@ export class FieldComponent {
         if (start) turnToPile(card, {...start.place, scale: start.width / card.offsetWidth}, places[i]!, start.side, i, cards.length);
       });
       this.sounds.cardsTurnOver(cards.flatMap((card, i) => card.dataset['estimate'] ? [turnsAfter(i, cards.length)] : []));
+      this.celebrate();
       this.opening = window.setTimeout(() => this.table.openCards(), openAfter(cards.length));
     }, {injector: this.injector});
+  }
+
+  private celebrate() {
+    const [agreed, ...others] = this.table.votePiles();
+    if (agreed && agreed.cards.length > 1 && !others.length) this.sounds.everyoneAgrees(stackedAfter(agreed.cards.length - 1, this.table.inRound().length));
   }
 
   private starts() {
@@ -258,7 +265,10 @@ export class FieldComponent {
   }
 
   private flyIn(userId: string, thrown: Trick, again: boolean) {
-    if (prefersReducedMotion()) return this.sounds.cardLanded(userId, this.seatOf(userId), thrown);
+    if (prefersReducedMotion()) {
+      this.sounds.cardComes(userId);
+      return queueMicrotask(() => this.sounds.cardLanded(userId, this.seatOf(userId), thrown));
+    }
     if (document.hidden) return;
     const arrives = this.table.arriving();
     afterNextRender(() => {
@@ -310,7 +320,7 @@ export class FieldComponent {
         }
       }
       arrives(duration);
-      if (!again) this.sounds.cardComes(userId);
+      this.sounds.cardComes(userId);
 
       const rush = () => {
         const left = duration - Number(inAir.currentTime ?? 0);

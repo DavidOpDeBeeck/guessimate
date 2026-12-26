@@ -3,8 +3,6 @@ import {topInsights} from '../../../shared/estimation/insights';
 import {InsightsComponent} from '../../../shared/estimation/insights.component';
 import {fanTurn, fitPiles, PILE, pileRoom, pileShapes, pileSize, Size} from '../fit';
 import {namesOf} from '../headline';
-import {stackedAfter} from '../motion/reveal';
-import {TableSounds} from '../../sounds/services/table-sounds';
 import {TabletopAnimations} from '../../tabletops/services/tabletop-animations';
 import {CardStickersComponent} from '../stickers/card-stickers.component';
 import {StickerDrag} from '../stickers/drag';
@@ -131,15 +129,10 @@ export class PilesComponent {
 
   constructor() {
     const animations = inject(TabletopAnimations);
-    const sounds = inject(TableSounds);
     const injector = inject(Injector);
     inject(DestroyRef).onDestroy(() => animations.apart());
     effect(() => {
-      if (this.celebrate() && this.table.sawReveal()) untracked(() => afterNextRender(() => {
-        animations.consensus();
-        const piles = this.table.piles();
-        sounds.everyoneAgrees(stackedAfter(piles[0]!.cards.length - 1, piles.flatMap(pile => pile.cards).length));
-      }, {injector}));
+      if (this.celebrate() && this.table.sawReveal()) untracked(() => afterNextRender(() => animations.consensus(), {injector}));
     });
   }
 

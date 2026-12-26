@@ -2,6 +2,7 @@ import {DestroyRef, effect, inject, Injectable, untracked} from '@angular/core';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {Trick} from '../../session/models/session.model';
 import {SessionStore} from '../../session/services/session.store';
+import {StickersStore} from '../../table/stickers/stickers.store';
 import {hasVoted, Player, TableStore} from '../../table/table.store';
 import type {Voices} from '../audio/voices';
 import {SoundsService} from './sounds.service';
@@ -12,7 +13,9 @@ const AGREED_STILL = 60;
 export class TableSounds {
   private readonly table = inject(TableStore);
   private readonly session = inject(SessionStore);
+  private readonly stickers = inject(StickersStore);
   private readonly sounds = inject(SoundsService);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly coming = new Set<string>();
   private readonly waiting = new Set<number>();
@@ -23,12 +26,16 @@ export class TableSounds {
       const now = this.session.disconnected() ? 'UNKNOWN' : this.table.completed() ? 'REVEALED' : 'VOTING';
       untracked(() => {
         if (now === 'UNKNOWN') this.silence();
-        if (now === 'VOTING') this.stopWaiting();
         if (last === 'REVEALED' && now === 'VOTING') this.newRound();
       });
       last = now;
     });
-    inject(DestroyRef).onDestroy(() => this.silence());
+    const hide = () => document.hidden && this.stopWaiting();
+    document.addEventListener('visibilitychange', hide);
+    this.destroyRef.onDestroy(() => {
+      document.removeEventListener('visibilitychange', hide);
+      this.silence();
+    });
   }
 
   myCardFlies(from: number, seat: HTMLElement, ms: number): () => void {
@@ -75,7 +82,9 @@ export class TableSounds {
   }
 
   private newRound() {
-    const cards = this.table.iWatch() ? 0 : this.table.deck().length;
+    this.silence();
+    const handComesBack = this.stickers.enabled() && !this.table.iWatch();
+    const cards = handComesBack ? this.table.deck().length : 0;
     this.play(voices => voices.newRound({cards, moves: !prefersReducedMotion()}));
   }
 
@@ -84,7 +93,7 @@ export class TableSounds {
   }
 
   private play<T>(sound: (voices: Voices) => T) {
-    return untracked(this.session.disconnected) ? undefined : this.sounds.play(sound);
+    return this.destroyRef.destroyed || untracked(this.session.disconnected) ? undefined : this.sounds.play(sound);
   }
 
   private playAfter(ms: number, sound: (voices: Voices) => void) {

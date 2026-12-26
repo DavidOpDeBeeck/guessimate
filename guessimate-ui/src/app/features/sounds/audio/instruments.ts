@@ -1,6 +1,6 @@
 import {Recording} from './recordings';
 
-export type Place = { at?: number; pan?: number; volume: number };
+type Place = { at?: number; pan?: number; volume: number };
 type Colour = { rate?: number; lowest?: number; highest?: number };
 type Swish = { at?: number; seconds: number; from: number; to: number; volume: number; highest: number };
 type Room = { front: GainNode; echo: ConvolverNode };

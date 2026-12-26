@@ -4,12 +4,14 @@ import type {Voices} from '../audio/voices';
 type Speaker =
   | { type: 'NONE' }
   | { type: 'LOADING'; context: AudioContext; loaded: Promise<void> }
-  | { type: 'READY'; context: AudioContext; voices: Voices };
+  | { type: 'READY'; context: AudioContext; voices: Voices }
+  | { type: 'FAILED'; again: number };
 
 const NONE: Speaker = {type: 'NONE'};
 const TAPS = ['pointerdown', 'pointerup', 'click', 'keydown'];
 const FADED = 100;
 const SETTLED = 150;
+const PATIENCE = 10_000;
 
 @Injectable({
   providedIn: 'root'
@@ -22,6 +24,7 @@ export class SoundsService {
 
   private speaker: Speaker = NONE;
   private example = 0;
+  private turns = 0;
 
   constructor() {
     TAPS.forEach(tap => window.addEventListener(tap, () => void this.wake(), true));
@@ -32,7 +35,9 @@ export class SoundsService {
     this.chosen.set(on);
     localStorage.setItem(this.STORAGE_KEY, String(on));
     if (!on) return this.rest();
+    const turn = ++this.turns;
     await this.wake();
+    if (turn !== this.turns) return;
     clearTimeout(this.example);
     this.example = window.setTimeout(() => this.play(voices => voices.land({mine: true, pan: 0, trick: 'GLIDE', last: false})), SETTLED);
   }
@@ -43,12 +48,14 @@ export class SoundsService {
   }
 
   silence() {
+    this.turns++;
+    clearTimeout(this.example);
     if (this.speaker.type === 'READY') this.speaker.voices.silence();
   }
 
   private async wake() {
     if (!this.on() || document.hidden || !hasJustTapped()) return;
-    if (this.speaker.type === 'NONE') this.load(new AudioContext());
+    if (this.speaker.type === 'NONE' || (this.speaker.type === 'FAILED' && performance.now() > this.speaker.again)) this.load(new AudioContext());
     const resumed = this.resume();
     if (this.speaker.type === 'LOADING') await this.speaker.loaded;
     await resumed;
@@ -60,7 +67,7 @@ export class SoundsService {
         this.speaker = {type: 'READY', context, voices: new Voices(context, recordings)};
       },
       () => {
-        this.speaker = NONE;
+        this.speaker = {type: 'FAILED', again: performance.now() + PATIENCE};
         void context.close();
       }
     );
@@ -68,7 +75,7 @@ export class SoundsService {
   }
 
   private async resume() {
-    if (!this.on() || this.speaker.type === 'NONE' || this.speaker.context.state === 'running') return;
+    if (!this.on() || !('context' in this.speaker) || this.speaker.context.state === 'running') return;
     await this.speaker.context.resume().catch(() => {
     });
   }
@@ -76,7 +83,7 @@ export class SoundsService {
   private rest() {
     this.silence();
     window.setTimeout(() => {
-      if (this.speaker.type !== 'NONE' && (!this.on() || document.hidden)) void this.speaker.context.suspend();
+      if ('context' in this.speaker && (!this.on() || document.hidden)) void this.speaker.context.suspend();
     }, FADED);
   }
 }

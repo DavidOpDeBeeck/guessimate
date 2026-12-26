@@ -189,6 +189,7 @@ what it sounds like.
 - A landing never depends on what someone voted. Nobody may hear a vote.
 - Each sound goes with a movement and stops when that's cut short. A new round, a lost connection, another browser tab and
   leaving the table cancel what was still to come.
+- Everyone agreeing is read from the cards on the table, so its notes don't wait for the badges from the server.
 - The fan of a new round in `audio/voices.ts` follows the delays of `.place` in `hand.component.ts`. Change them together.
 - The limiter in `audio/instruments.ts` makes the first 100 milliseconds it hears too soft. So it's warmed up with something
   inaudible, stays when the rest is silenced, and the example you hear when you turn sounds on waits for it.
