@@ -164,8 +164,8 @@ Each folder in `guessimate-ui/src/app/features` is one part of the app.
 
 `index.html` picks light or dark before the app has loaded, by the same rule as `ThemeService`. Change them together.
 
-What scrolls on a screen stays as wide as the buttons below it: with `SCROLLER` and `SCROLLED` in `looks.ts`, the scroll bar
-takes its room from the space beside it. On a narrow window that's enough for the 12 pixels in `styles.css`. A wider bar
+What scrolls on a screen stays as wide as the buttons below it: in a `guess-scroller`, the scroll bar takes its
+room from the space beside it. On a narrow window that's enough for the 12 pixels in `styles.css`. A wider bar
 covers part of the check marks.
 
 Safari needs some care with what flies over the table:
