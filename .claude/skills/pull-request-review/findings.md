@@ -27,6 +27,9 @@ Lessons from earlier reviews, grouped by the change that can bring them back.
 - Cleaning a field when it's left must change nothing the second time, or wrong input turns valid.
 - Where a menu or banner overlaps something else, check what receives the click.
 - Check that a live update doesn't take the focus from a button or field in use.
+- An animation, timer or load can finish after its component is gone or its action was undone. Check that it then does
+  nothing.
+- What goes with a movement starts with that movement, not when a reply comes in. Test it with a slow server.
 
 ## Proof
 

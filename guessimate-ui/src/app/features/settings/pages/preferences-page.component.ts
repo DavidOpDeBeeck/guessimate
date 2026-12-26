@@ -5,6 +5,7 @@ import {TEXT_ACTION} from '../../../shared/ui/looks';
 import {CardBackPickerComponent} from '../../card-backs/components/card-back-picker.component';
 import {DebugService} from '../../debug/services/debug.service';
 import {SessionStore} from '../../session/services/session.store';
+import {SoundsService} from '../../sounds/services/sounds.service';
 import {ChoiceComponent, Option} from '../components/choice.component';
 import {ROW, ROW_NAME} from '../components/looks';
 import {SwitchComponent} from '../components/switch.component';
@@ -22,6 +23,7 @@ import {SwitchComponent} from '../components/switch.component';
     </label>
     <app-card-back-picker class="my-3" [current]="store.cardBack()" (changed)="store.setCardBack($event)"/>
     <app-choice label="Look" [options]="looks" [value]="themeService.theme()" (changed)="themeService.setTheme($event)"/>
+    <app-switch label="Sounds" [on]="soundsService.on()" (changed)="soundsService.turn($event)"/>
     <div>
       <app-switch label="Debug log" [on]="debugService.debugMode()" (changed)="debugService.setDebugMode($event)"/>
       <div class="grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none"
@@ -37,6 +39,7 @@ export class PreferencesPageComponent {
 
   protected readonly store = inject(SessionStore);
   protected readonly themeService = inject(ThemeService);
+  protected readonly soundsService = inject(SoundsService);
   protected readonly debugService = inject(DebugService);
 
   protected readonly row = ROW;
