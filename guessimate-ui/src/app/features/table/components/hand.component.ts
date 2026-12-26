@@ -1,4 +1,4 @@
-import {ApplicationRef, Component, DestroyRef, effect, ElementRef, inject, input, signal, untracked} from '@angular/core';
+import {ApplicationRef, Component, DestroyRef, effect, ElementRef, inject, input, signal, untracked, viewChild} from '@angular/core';
 import {cardBackLook} from '../../../shared/ui/card-back.directive';
 import {prefersReducedMotion} from '../../../shared/ui/looks';
 import {Trick} from '../../session/models/session.model';
@@ -54,30 +54,31 @@ const outBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
   },
   styles: `
     .card { transform: translateY(var(--y)) rotate(var(--r)); transform-origin: 50% 130%; touch-action: none; transition: transform .3s cubic-bezier(.3,1.6,.5,1), filter .2s; }
-    .pointed { z-index: 10; transform: translateY(calc(var(--y) - 3px)) rotate(var(--r)) scale(1.09); box-shadow: 0 12px 22px -10px rgba(0,0,0,.55); }
+    .steady { transition: none; }
+    .pointed { transform: translateY(calc(var(--y) - 3px)) rotate(var(--r)) scale(1.09); box-shadow: 0 12px 22px -10px rgba(0,0,0,.55); }
     .pointed::after { content: ''; position: absolute; inset: 98% 0 auto; height: 22px; }
     .place { transition: transform .45s cubic-bezier(.2,1.25,.4,1), opacity .2s; transition-delay: calc(280ms + var(--i) * 25ms); }
     :host(.away) .place { transform: translateY(calc(var(--hand) * 2.4)); opacity: 0; transition: transform .32s cubic-bezier(.5,0,.75,0), opacity .25s .1s; transition-delay: calc(var(--i) * 22ms); }
     @media (prefers-reduced-motion: reduce) { .card, .place, :host(.away) .place { transition: none; } }
   `,
   template: `
-    <div [class]="'flex items-end justify-center pb-[calc(var(--hand)*.32)] transition ' + (table.canPlay() ? '' : 'opacity-45 grayscale')">
+    <div #cards [class]="'relative flex items-end justify-center pb-[calc(var(--hand)*.32)] transition ' + (table.canPlay() ? '' : 'opacity-45 grayscale')">
       @for (card of table.deck(); track card; let i = $index) {
         @let down = isDown(card);
+        @let empty = down || out().has(card);
         <span class="place block shrink-0" [style.--i]="i">
           <button type="button" [disabled]="!table.canPlay()" [attr.data-card]="card"
                   (pointerdown)="press($event, card)" (click)="tap($event, card)" (contextmenu)="$event.preventDefault()"
-                  [class.pointed]="isPointed(card)"
-                  [class]="'card relative mx-[calc(var(--hand)*-.04)] grid aspect-[5/7] w-(--hand) shrink-0 cursor-grab place-items-center rounded-[calc(var(--hand)*.14)] font-bricolage text-[calc(var(--hand)*.42)] font-semibold disabled:cursor-default ' +
-                           (down || homing().has(card)
-                             ? 'border-2 border-dashed border-on-table-line bg-transparent text-on-table-faint '
-                             : 'border border-stone-200 bg-white shadow-[0_6px_14px_-8px_rgba(0,0,0,.5)] dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900 ') +
-                           (out().has(card) && !homing().has(card) ? 'opacity-0' : '')"
-                  [style.--y]="'calc(var(--hand) * ' + sink(i) + ' + ' + (holding() ? 6 : 0) + 'px)'"
-                  [style.--r]="lean(i) * (holding() ? .45 : 1) + 'deg'"
+                  [class.pointed]="isPointed(card)" [class.steady]="empty"
+                  [class]="'card relative mx-[calc(var(--hand)*-.105)] grid aspect-[5/7] w-(--hand) shrink-0 cursor-grab place-items-center rounded-[calc(var(--hand)*.14)] font-bricolage text-[calc(var(--hand)*.42)] font-semibold disabled:cursor-default ' +
+                           (empty
+                             ? 'border border-transparent text-on-table-faint'
+                             : 'z-1 border border-stone-200 bg-white shadow-[0_6px_14px_-8px_rgba(0,0,0,.5)] dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900')"
+                  [style.--y]="'calc(var(--hand) * ' + sink(i) + ')'"
+                  [style.--r]="lean(i) + 'deg'"
                   [attr.aria-pressed]="down" [attr.aria-label]="(down ? 'Take back ' : 'Throw ') + card"
                   [title]="down ? 'On the table: tap to take it back' : 'Tap it or throw it'">
-            <span class="absolute top-[6%] left-[9%] text-[max(9px,calc(var(--hand)*.15))] leading-none" [class.text-stone-400]="!down">{{ card }}</span>
+            <span class="absolute top-[6%] left-[9%] text-[max(9px,calc(var(--hand)*.15))] leading-none text-stone-400" [class.invisible]="empty">{{ card }}</span>
             {{ card }}
           </button>
         </span>
@@ -90,6 +91,7 @@ export class HandComponent {
   air = input.required<HTMLElement>();
   away = input(false);
 
+  private readonly cards = viewChild.required<ElementRef<HTMLElement>>('cards');
   protected readonly table = inject(TableStore);
   private readonly session = inject(SessionStore);
   private readonly tabletopAnimations = inject(TabletopAnimations);
@@ -97,7 +99,6 @@ export class HandComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly out = signal<ReadonlySet<string>>(new Set());
-  protected readonly homing = signal<ReadonlySet<string>>(new Set());
   protected readonly holding = signal(false);
   protected readonly pointed = signal<string | null>(null);
   private pressed?: Pressed;
@@ -413,14 +414,13 @@ export class HandComponent {
   }
 
   private sendHome(card: string, seat: HTMLElement, button: HTMLElement, leave: Leave) {
-    const felt = this.host.closest<HTMLElement>('[data-felt]')!;
-    const element = this.cardLike(card, seat, felt);
+    const element = this.cardLike(card, seat);
+    this.slipIn(element, button);
     const size = button.offsetWidth / seat.offsetWidth;
-    element.style.zIndex = '19';
     element.style.filter = 'none';
     element.style.boxShadow = '0 6px 14px -4px rgba(40,20,10,.4)';
     element.style.transformOrigin = '50% 50%';
-    this.takeOut(card, true);
+    this.takeOut(card);
     this.gone.set(card);
     seat.classList.add('vacant');
     const start = performance.now();
@@ -429,9 +429,8 @@ export class HandComponent {
     const step = (now: number) => {
       if (stopped) return;
       const t = clamp((now - start) / leave.duration, 0, 1);
-      const {left, top} = felt.getBoundingClientRect();
       const air = leaving.air = leave.at(t, this.poseInHand(button));
-      element.style.transform = airOf(element, {...air, x: air.x - left, y: air.y - top}, size);
+      element.style.transform = airOf(element, this.amongCards(air), size);
       if (t < 1) return void this.nextFrame(step);
       if (this.leaving === leaving) this.leaving = undefined;
       this.putBack(card);
@@ -477,7 +476,7 @@ export class HandComponent {
     const button = this.placeOf(card);
     if (!seat || !button || prefersReducedMotion()) return;
     const element = this.cardLike(card, seat);
-    this.takeOut(card, true);
+    this.takeOut(card);
     this.flyToHand(card, element, this.poseOnSeat(seat, button), button, {duration: 480, bow: {x: 30, y: 40}, easing: outQuad, lift: 0.14});
   }
 
@@ -501,6 +500,7 @@ export class HandComponent {
     const size = button.offsetWidth / element.offsetWidth;
     const start = performance.now();
     element.style.transformOrigin = '50% 50%';
+    this.slipIn(element, button);
     const step = (now: number) => {
       const t = clamp((now - start) / way.duration, 0, 1);
       const e = way.easing(t);
@@ -519,7 +519,7 @@ export class HandComponent {
         sy: turn(from.sy ?? 1, 1),
         up,
       };
-      element.style.transform = airOf(element, air, size);
+      element.style.transform = airOf(element, this.amongCards(air), size);
       back.style.opacity = isTurnedOver(air) ? '1' : '0';
       element.style.filter = `drop-shadow(0 ${6 + 16 * up}px ${8 + 12 * up}px rgba(0,0,0,${0.18 + 0.12 * up}))`;
       if (t < 1) {
@@ -532,17 +532,15 @@ export class HandComponent {
     step(start);
   }
 
-  private takeOut(card: string, fromSeat = false) {
-    if (fromSeat) this.homing.update(homing => new Set(homing).add(card));
+  private takeOut(card: string) {
     this.out.update(out => new Set(out).add(card));
   }
 
   private putBack(card: string) {
-    if (this.homing().has(card)) this.homing.update(homing => new Set([...homing].filter(each => each !== card)));
     this.out.update(out => new Set([...out].filter(each => each !== card)));
   }
 
-  private cardLike(card: string, like: HTMLElement, layer = this.air()) {
+  private cardLike(card: string, like: HTMLElement) {
     const element = document.createElement('div');
     element.className = 'absolute top-0 left-0 z-[1] grid place-items-center border border-stone-200 bg-white font-bricolage font-semibold text-stone-900 will-change-transform dark:border-stone-300 dark:bg-paper-dark';
     element.style.filter = 'drop-shadow(0 10px 12px rgba(0,0,0,.25))';
@@ -555,9 +553,18 @@ export class HandComponent {
     Object.assign(back.style, {...cardBackLook(this.session.cardBack()), position: 'absolute', inset: '-1px', opacity: '0'});
     element.append(corner, card, back);
     drawAs(element, like);
-    layer.appendChild(element);
+    this.air().appendChild(element);
     this.flying.add(element);
     return element;
+  }
+
+  private slipIn(element: HTMLElement, button: HTMLElement) {
+    button.parentElement!.after(element);
+  }
+
+  private amongCards(air: Air): Air {
+    const {left, top} = this.cards().nativeElement.getBoundingClientRect();
+    return {...air, x: air.x - left, y: air.y - top};
   }
 
   private remove(element: HTMLElement) {
