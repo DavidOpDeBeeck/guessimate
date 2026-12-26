@@ -3,13 +3,14 @@ import {arriveAtJoin} from '../../../layout/motion/start';
 import {CardBackDirective} from '../../../shared/ui/card-back.directive';
 import {PRIMARY, SECONDARY} from '../../../shared/ui/looks';
 import {ReplayDirective} from '../../../shared/ui/replay.directive';
+import {ScrollerComponent} from '../../../shared/ui/scroller.component';
 import {CardBackPickerComponent} from '../../card-backs/components/card-back-picker.component';
 import {UserRole} from '../models/session.model';
 import {SessionStore} from '../services/session.store';
 
 @Component({
   selector: 'app-join',
-  imports: [CardBackDirective, CardBackPickerComponent, ReplayDirective],
+  imports: [CardBackDirective, CardBackPickerComponent, ReplayDirective, ScrollerComponent],
   host: {
     role: 'dialog',
     'aria-modal': 'true',
@@ -23,7 +24,7 @@ import {SessionStore} from '../services/session.store';
   `],
   template: `
     <form (submit)="$event.preventDefault(); join('ESTIMATOR')" [attr.aria-busy]="store.joining()" class="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-5 @xl:px-8 @xl:pt-4">
-      <div class="-mx-5 flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-5 @xl:-mx-8 @xl:px-8">
+      <guess-scroller class="py-5">
         <div class="m-auto flex w-full flex-col items-center gap-7 @xl:gap-10">
           <label data-card class="relative block h-44 w-[7.85rem] shrink-0 -rotate-2 cursor-text [perspective:700px] @xl:h-60 @xl:w-[10.7rem]">
             <span [appReplay]="store.cardBack()" [class.turn]="turning()" (animationend)="turning.set(false)" class="absolute inset-0" [appCardBack]="store.cardBack()"></span>
@@ -35,7 +36,7 @@ import {SessionStore} from '../services/session.store';
           </label>
           <app-card-back-picker data-follows class="w-full max-w-xl" [current]="store.cardBack()" (changed)="choose($event)"/>
         </div>
-      </div>
+      </guess-scroller>
       <p role="alert" class="h-5 shrink-0 text-center text-sm text-stone-500 dark:text-stone-400">
         @if (store.joinFailed()) { No connection. Try again. }
       </p>
