@@ -23,7 +23,7 @@ const paceFrom = (time: number, seconds: number) => {
   imports: [CardBackDirective, ReplayDirective],
   host: {class: 'block'},
   styles: `
-    .card { transform-origin: 50% 120%; transition: transform .35s cubic-bezier(.3,1.5,.5,1); transform: translate(var(--x, 0px), var(--y)) rotate(var(--r)); }
+    .card { pointer-events: none; transform-origin: 50% 120%; transition: transform .35s cubic-bezier(.3,1.5,.5,1); transform: translate(var(--x, 0px), var(--y)) rotate(var(--r)); }
     button:not(:disabled):hover .card { transform: translateY(calc(var(--y) - 6px)) rotate(var(--fan)); }
     .drop { animation: drop .45s cubic-bezier(.3,1.5,.5,1) both; }
     @keyframes drop { from { translate: 0 var(--fall, -40px); opacity: 0; scale: 1.15; } to { translate: 0 0; opacity: 1; scale: 1; } }
@@ -37,13 +37,15 @@ const paceFrom = (time: number, seconds: number) => {
     @keyframes pop { from { scale: 1.3; } }
     .tag { animation: tag .35s cubic-bezier(.3,1.7,.5,1) both; }
     @keyframes tag { from { transform: scale(.4) rotate(8deg); } to { transform: rotate(8deg); } }
+    .waits { animation: waits .6s step-end; }
+    @keyframes waits { from { pointer-events: none; } }
     .arrives { animation: arrives .35s .6s cubic-bezier(.3,1.7,.5,1) backwards; }
     @keyframes arrives { from { scale: .4; opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .drop, .ready, .tag, .pop, .faded { animation: none; } .arrives { animation-duration: 1ms; } }
   `,
   template: `
     @if (table.revealed()) {
-      <button type="button" (click)="press()" class="group flex cursor-pointer flex-col items-center gap-1 @4xl:gap-3">
+      <button type="button" (click)="press()" class="waits group flex cursor-pointer flex-col items-center gap-1 @4xl:gap-3">
         <span class="relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem]">
           @for (tilt of FRESH; track tilt; let i = $index) {
             <span [guessCardBack]="cardBack()" class="card drop absolute inset-0" [style.animation-delay]="i * 90 + 'ms'"
