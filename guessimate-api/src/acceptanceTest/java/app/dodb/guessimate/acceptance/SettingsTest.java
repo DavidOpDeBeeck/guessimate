@@ -65,6 +65,28 @@ class SettingsTest {
                 }""");
     }
 
+    @Test
+    void chooseARandomTable_changesItEveryRoundForEveryone(Game game, Person anna, Person ben) {
+        game.given(anna.joins(), ben.joins())
+            .when(anna.choosesARandomTable())
+            .expectEveryone("""
+                {
+                  "by": {"type": "PERSON", "userId": "anna"},
+                  "event": {"type": "RandomTabletopSetEvent", "sessionId": "<table>", "tabletop": "<tabletop>"}
+                }""")
+            .when(ben.startsARound())
+            .expectEveryone("""
+                {
+                  "by": {"type": "PERSON", "userId": "ben"},
+                  "event": {"type": "RandomTabletopSetEvent", "sessionId": "<table>", "tabletop": "<tabletop>"}
+                }""")
+            .expectEveryone("""
+                {
+                  "by": {"type": "PERSON", "userId": "ben"},
+                  "event": {"type": "EstimationStartedEvent", "sessionId": "<table>", "timer": {"type": "OFF"}}
+                }""");
+    }
+
     @ParameterizedTest
     @MethodSource
     void turn_aSettingOffAndOnAgain_isForEveryone(String command, String turnedOff, String turnedOn, Game game, Person anna, Person ben) {

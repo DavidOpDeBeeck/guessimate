@@ -13,6 +13,7 @@ import app.dodb.guessimate.lobby.api.command.SetAutoRevealCommand;
 import app.dodb.guessimate.lobby.api.command.SetCardBackCommand;
 import app.dodb.guessimate.lobby.api.command.SetDeckCommand;
 import app.dodb.guessimate.lobby.api.command.SetEstimateCommand;
+import app.dodb.guessimate.lobby.api.command.SetRandomTabletopCommand;
 import app.dodb.guessimate.lobby.api.command.SetReactionCommand;
 import app.dodb.guessimate.lobby.api.command.SetReactionsEnabledCommand;
 import app.dodb.guessimate.lobby.api.command.SetTabletopCommand;
@@ -110,13 +111,14 @@ public class LobbyCommandHandler {
                 case ClearEstimateCommand() -> lobby.clearEstimate(userId);
                 case SetDeckCommand(var name) -> queryGateway.send(new FindDeckByNameQuery(name)).ifPresent(lobby::setDeck);
                 case SetTabletopCommand(var tabletop) -> tabletopRepository.findById(tabletop).ifPresent(found -> lobby.setTabletop(found.id()));
+                case SetRandomTabletopCommand() -> lobby.setRandomTabletop(tabletopRepository.findAllIdsShuffled());
                 case SetAutoRevealCommand(var enabled) -> lobby.setAutoReveal(enabled);
                 case SetAutoJoinCommand(var autoJoin) -> lobby.setAutoJoin(autoJoin);
                 case SetTimerDurationCommand(var timerDuration) -> lobby.setTimerDuration(timerDuration, now);
                 case SetReactionsEnabledCommand(var enabled) -> lobby.setReactionsEnabled(enabled);
                 case SetTrickThrowsCommand(var enabled) -> lobby.setTrickThrows(enabled);
                 case SetReactionCommand(var reaction) -> lobby.setReaction(userId, reaction);
-                case StartEstimationCommand() -> lobby.startEstimation(now);
+                case StartEstimationCommand() -> lobby.startEstimation(now, tabletopRepository.findAllIdsShuffled());
                 case CompleteEstimationCommand() -> completeEstimation(lobby);
             }
         });

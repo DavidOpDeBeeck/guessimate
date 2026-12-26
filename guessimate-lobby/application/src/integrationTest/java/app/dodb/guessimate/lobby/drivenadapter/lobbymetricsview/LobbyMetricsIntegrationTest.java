@@ -57,6 +57,7 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.KOI;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.LOBBY_CREATED;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.NEW_LOBBY;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.OAK;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.RANDOM_GAVE_OAK;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.REVEAL_CANCELLED;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.REVEAL_SCHEDULED;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ROUND_STARTED;
@@ -182,7 +183,7 @@ class LobbyMetricsIntegrationTest {
     static Stream<LobbyEvent> publish_signOfLife_isNotIdleAnymore() {
         return Stream.of(
             ANNA_JOINED, ANNA_LEFT, ANNA_PLAYS, ANNA_VOTED_FIVE, ANNA_TOOK_THE_CARD_BACK, ANNA_REVEALED_FIVE, ROUND_STARTED,
-            new DeckSetEvent(SESSION, T_SHIRT), new TabletopSetEvent(SESSION, OAK),
+            new DeckSetEvent(SESSION, T_SHIRT), new TabletopSetEvent(SESSION, OAK), RANDOM_GAVE_OAK,
             new AutoJoinUpdatedEvent(SESSION, AutoJoin.ESTIMATOR), new TimerDurationSetEvent(SESSION, THIRTY_SECONDS),
             new AutoRevealEnabledEvent(SESSION), new AutoRevealDisabledEvent(SESSION),
             new ReactionsEnabledEvent(SESSION), new ReactionsDisabledEvent(SESSION),

@@ -49,9 +49,11 @@ export type Estimation = {
 export type EstimationInsights = "CONSENSUS" | "CONSENSUS_HOT_STREAK" | "SOLO_VOTE" | "HIGH_DISAGREEMENT" | "SPLIT_DECISION" | "OUTLIER_PRESENT" | "NEAR_CONSENSUS" | "FREQUENT_REVOTE" | "ALL_UNIQUE"
   | "BIG_ONE" | "FREEBIE" | "NEIGHBOURS" | "GOOD_START" | "ON_FIRE" | "TALKED_IT_OUT" | "QUICK_DRAW";
 
+export type TabletopChoice = { type: 'ONE'; id: string } | { type: 'RANDOM'; id: string };
+
 export type LobbyConfiguration = {
   deck: Deck;
-  tabletop: string;
+  tabletop: TabletopChoice;
   autoReveal: boolean;
   autoJoin: AutoJoin;
   timerDuration: TimerDuration;
@@ -102,6 +104,7 @@ export type SetUsernameCommand = WebsocketMessage<'SetUsernameCommand', { userna
 export type SetCardBackCommand = WebsocketMessage<'SetCardBackCommand', { cardBack: string; }>;
 export type SetDeckCommand = WebsocketMessage<'SetDeckCommand', { name: string; }>;
 export type SetTabletopCommand = WebsocketMessage<'SetTabletopCommand', { tabletop: string; }>;
+export type SetRandomTabletopCommand = WebsocketMessage<'SetRandomTabletopCommand', {}>;
 export type SetAutoRevealCommand = WebsocketMessage<'SetAutoRevealCommand', { enabled: boolean; }>;
 export type SetAutoJoinCommand = WebsocketMessage<'SetAutoJoinCommand', { autoJoin: AutoJoin; }>;
 export type SetTimerDurationCommand = WebsocketMessage<'SetTimerDurationCommand', { timerDuration: TimerDuration; }>;
@@ -118,6 +121,7 @@ export type SessionWebSocketCommands = SetUserRoleCommand
   | SetCardBackCommand
   | SetDeckCommand
   | SetTabletopCommand
+  | SetRandomTabletopCommand
   | SetAutoRevealCommand
   | SetAutoJoinCommand
   | SetTimerDurationCommand
@@ -138,6 +142,7 @@ export type RoundTimerSetEvent = WebsocketMessage<'RoundTimerSetEvent', { timer:
 export type EstimationCompletedEvent = WebsocketMessage<'EstimationCompletedEvent', { estimationId: string; players: RoundPlayer[] }>;
 export type DeckSetEvent = WebsocketMessage<'DeckSetEvent', { deck: Deck }>;
 export type TabletopSetEvent = WebsocketMessage<'TabletopSetEvent', { tabletop: string }>;
+export type RandomTabletopSetEvent = WebsocketMessage<'RandomTabletopSetEvent', { tabletop: string }>;
 export type AutoRevealEnabledEvent = WebsocketMessage<'AutoRevealEnabledEvent', { autoReveal: boolean }>;
 export type AutoRevealDisabledEvent = WebsocketMessage<'AutoRevealDisabledEvent', { autoReveal: boolean }>;
 export type AutoJoinUpdatedEvent = WebsocketMessage<'AutoJoinUpdatedEvent', { autoJoin: AutoJoin }>;
@@ -169,6 +174,7 @@ export type SessionWebSocketEvents = KeepAliveEvent
   | EstimationCompletedEvent
   | DeckSetEvent
   | TabletopSetEvent
+  | RandomTabletopSetEvent
   | AutoRevealEnabledEvent
   | AutoRevealDisabledEvent
   | AutoJoinUpdatedEvent

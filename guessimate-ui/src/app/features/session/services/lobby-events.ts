@@ -43,7 +43,9 @@ export function applyEvent(lobby: LobbyInfo, event: SessionWebSocketEvents): Lob
     case 'DeckSetEvent':
       return withConfiguration(lobby, {deck: event.deck});
     case 'TabletopSetEvent':
-      return withConfiguration(lobby, {tabletop: event.tabletop});
+      return withConfiguration(lobby, {tabletop: {type: 'ONE', id: event.tabletop}});
+    case 'RandomTabletopSetEvent':
+      return withConfiguration(lobby, {tabletop: {type: 'RANDOM', id: event.tabletop}});
     case 'AutoRevealEnabledEvent':
       return withConfiguration(lobby, {autoReveal: true});
     case 'AutoRevealDisabledEvent':

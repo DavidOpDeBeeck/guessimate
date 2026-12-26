@@ -73,10 +73,14 @@ The same types are in the events, the domain, the database and the web app, so e
 | `Round` | `Voting`, with its `RoundTimer` and `Countdown`, or `Revealed`, with the estimation it became, its deck, and its players with their votes |
 | `RoundTimer`, `Countdown` | `Off` or `NotStarted`, or `Running` until a moment |
 | `Seat` | `Undecided`, `Watching`, or `Playing` with a `Vote` |
+| `TabletopChoice` | `One` until someone picks another, or `Random`, another every round. Both with the ID of the table that's there now |
 | `Vote`, `Reaction` | `NotVoted` or `None`, or `Voted` and `Given` with what was chosen |
 
 At a reveal the votes move from the seats to the round. So the cards stay on the table until the next round, whoever leaves,
 starts watching or picks another deck, and someone who joins sees the same as everyone else.
+
+The domain has no chance of its own. For `Random` the handler passes in the tables in a random order, and `Lobby` takes the
+first that isn't there already. That comes just before `EstimationStartedEvent`, so a round starts on its new table.
 
 Nothing in these can be missing: what may not be there has a case for that, and a record refuses null.
 

@@ -87,6 +87,11 @@ class Person {
             {"type": "SetTimerDurationCommand", "timerDuration": "%s"}""".formatted(duration), "TimerDurationSetEvent", "RoundTimerSetEvent");
     }
 
+    Step choosesARandomTable() {
+        return sends("""
+            {"type": "SetRandomTabletopCommand"}""", "RandomTabletopSetEvent");
+    }
+
     Step sends(String command, String... events) {
         return new Step(() -> connection.orElseThrow().send(command), this, List.of(events), List.of(events));
     }

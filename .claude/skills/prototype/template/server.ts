@@ -81,7 +81,7 @@ export class InventedServer {
     ];
     this.lobby = {
       sessionId: 'table',
-      configuration: {deck: DECKS[0]!, tabletop: offered.tabletops[0]?.id ?? 'plain', autoReveal: true, autoJoin: 'DISABLED', timerDuration: 'DISABLED', reactionsEnabled: true, trickThrows: true, ...scene.configuration},
+      configuration: {deck: DECKS[0]!, tabletop: {type: 'ONE', id: offered.tabletops[0]?.id ?? 'plain'}, autoReveal: true, autoJoin: 'DISABLED', timerDuration: 'DISABLED', reactionsEnabled: true, trickThrows: true, ...scene.configuration},
       round: {type: 'VOTING', timer: {type: 'OFF'}, countdown: {type: 'NOT_STARTED'}},
       users,
     };
@@ -132,7 +132,13 @@ export class InventedServer {
   newRound() {
     this.lobby.users.forEach(({userId}) => this.clear(userId));
     this.lobby.users.filter(user => user.reaction.type === 'GIVEN').forEach(({userId}) => this.say({type: 'ReactionClearedEvent', userId}));
+    if (this.lobby.configuration.tabletop.type === 'RANDOM') this.layAnotherTable();
     this.startClock('EstimationStartedEvent');
+  }
+
+  private layAnotherTable() {
+    const others = offered.tabletops.filter(({id}) => id !== this.lobby.configuration.tabletop.id);
+    this.say({type: 'RandomTabletopSetEvent', tabletop: others[Math.floor(Math.random() * others.length)]!.id});
   }
 
   /** The connection drops, and for this long it can't be made again. */
@@ -218,6 +224,8 @@ export class InventedServer {
         return this.count();
       case 'SetTabletopCommand':
         return this.say({type: 'TabletopSetEvent', tabletop: command.tabletop});
+      case 'SetRandomTabletopCommand':
+        return configuration.tabletop.type === 'RANDOM' ? undefined : this.layAnotherTable();
       case 'SetAutoRevealCommand':
         this.say({type: command.enabled ? 'AutoRevealEnabledEvent' : 'AutoRevealDisabledEvent', autoReveal: command.enabled});
         return this.count();

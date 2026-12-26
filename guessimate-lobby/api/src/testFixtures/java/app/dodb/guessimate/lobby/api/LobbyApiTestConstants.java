@@ -9,10 +9,12 @@ import app.dodb.guessimate.lobby.api.event.LobbyConfiguration;
 import app.dodb.guessimate.lobby.api.event.LobbyCreatedEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyEvent;
 import app.dodb.guessimate.lobby.api.event.Player;
+import app.dodb.guessimate.lobby.api.event.RandomTabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.RevealCancelledEvent;
 import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
+import app.dodb.guessimate.lobby.api.event.TabletopChoice;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserDisconnectedEvent;
@@ -39,12 +41,13 @@ public class LobbyApiTestConstants {
     public static final String KOI = "koi";
     public static final String PLAIN = "plain";
     public static final String OAK = "oak";
+    public static final String POND = "pond";
 
     public static final Actor.Server SERVER = new Actor.Server();
     public static final Actor.Person ANNA = new Actor.Person("anna");
     public static final Actor.Person BEN = new Actor.Person("ben");
 
-    public static final LobbyConfiguration NEW_LOBBY = new LobbyConfiguration(FIBONACCI, PLAIN, true, AutoJoin.DISABLED, TimerDuration.DISABLED, true, true);
+    public static final LobbyConfiguration NEW_LOBBY = new LobbyConfiguration(FIBONACCI, new TabletopChoice.One(PLAIN), true, AutoJoin.DISABLED, TimerDuration.DISABLED, true, true);
     public static final LobbyEvent LOBBY_CREATED = new LobbyCreatedEvent(SESSION, NEW_LOBBY);
 
     public static final LobbyEvent ANNA_JOINED = new UserConnectedEvent(SESSION, ANNA.userId(), "Anna", CLASSIC);
@@ -60,6 +63,7 @@ public class LobbyApiTestConstants {
     public static final LobbyEvent BEN_VOTED_THREE = new EstimateSetEvent(SESSION, BEN.userId(), THREE, GLIDE, NOON);
     public static final LobbyEvent BEN_LEFT = new UserDisconnectedEvent(SESSION, BEN.userId());
 
+    public static final LobbyEvent RANDOM_GAVE_OAK = new RandomTabletopSetEvent(SESSION, OAK);
     public static final LobbyEvent ROUND_STARTED = new EstimationStartedEvent(SESSION, new RoundTimer.Off());
     public static final LobbyEvent REVEAL_SCHEDULED = new RevealScheduledEvent(SESSION, NOON.plusSeconds(1));
     public static final LobbyEvent REVEAL_CANCELLED = new RevealCancelledEvent(SESSION);

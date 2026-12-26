@@ -10,6 +10,7 @@ public sealed interface WebSocketCommand
     SetUserRoleCommand,
     SetDeckCommand,
     SetTabletopCommand,
+    SetRandomTabletopCommand,
     SetAutoRevealCommand,
     SetTimerDurationCommand,
     SetReactionsEnabledCommand,

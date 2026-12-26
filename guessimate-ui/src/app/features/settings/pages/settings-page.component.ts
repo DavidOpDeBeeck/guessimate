@@ -17,7 +17,7 @@ import {DeckService} from '../services/deck.service';
       <h3 [class]="heading">Deck</h3>
       <app-deck-picker [decks]="decks()" [current]="configuration.deck" (changed)="store.setDeck($event)"/>
       <h3 [class]="heading + ' mt-3 @xl:mt-4'">Table</h3>
-      <app-tabletop-picker class="mb-4 @xl:mb-5" [current]="configuration.tabletop" (changed)="store.setTabletop($event)"/>
+      <app-tabletop-picker class="mb-4 @xl:mb-5" [current]="configuration.tabletop" (changed)="store.setTabletop($event)" (random)="store.setRandomTabletop()"/>
       <app-choice label="Timer" [options]="timers" [value]="configuration.timerDuration" (changed)="store.setTimerDuration($event)"/>
       <app-switch label="Auto reveal" [on]="configuration.autoReveal" (changed)="store.setAutoReveal($event)"/>
       <app-switch label="Reactions" [on]="configuration.reactionsEnabled" (changed)="store.setReactionsEnabled($event)"/>

@@ -15,6 +15,7 @@ import java.util.Optional;
 
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.OAK;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.PLAIN;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.POND;
 
 @Component
 @SMDTestScope
@@ -24,12 +25,24 @@ public class TabletopRepositoryStub implements TabletopRepository {
     private static final AnimationsTO NOTHING_MOVES = new AnimationsTO(List.of(), new AnimationTO.None(), new AnimationTO.None());
     private static final List<TabletopTO> TABLETOPS = List.of(
         new TabletopTO(PLAIN, "Plain", SURFACE, new PlacematTO.None(), new OverlayTO.None(), NOTHING_MOVES),
-        new TabletopTO(OAK, "Oak", SURFACE, new PlacematTO.None(), new OverlayTO.None(), NOTHING_MOVES)
+        new TabletopTO(OAK, "Oak", SURFACE, new PlacematTO.None(), new OverlayTO.None(), NOTHING_MOVES),
+        new TabletopTO(POND, "Pond", SURFACE, new PlacematTO.None(), new OverlayTO.None(), NOTHING_MOVES)
     );
+
+    private List<String> shuffledIds = List.of(PLAIN, OAK, POND);
+
+    public void stubShuffledIds(String... ids) {
+        this.shuffledIds = List.of(ids);
+    }
 
     @Override
     public List<TabletopTO> findAll() {
         return TABLETOPS;
+    }
+
+    @Override
+    public List<String> findAllIdsShuffled() {
+        return shuffledIds;
     }
 
     @Override

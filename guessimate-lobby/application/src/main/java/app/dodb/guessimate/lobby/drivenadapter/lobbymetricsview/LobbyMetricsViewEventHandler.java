@@ -12,6 +12,7 @@ import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
 import app.dodb.guessimate.lobby.api.event.KeepAliveEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyCreatedEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyEvent;
+import app.dodb.guessimate.lobby.api.event.RandomTabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
@@ -55,7 +56,7 @@ public class LobbyMetricsViewEventHandler {
             case EstimationStartedEvent e -> update(event, view -> view.apply(e, timestamp));
             case EstimationCompletedEvent e -> update(event, view -> view.apply(e, timestamp));
             case EstimateSetEvent _, EstimateClearedEvent _, UserRoleSetEvent _, DeckSetEvent _, TabletopSetEvent _,
-                 AutoRevealEnabledEvent _, AutoRevealDisabledEvent _, AutoJoinUpdatedEvent _, TimerDurationSetEvent _,
+                 RandomTabletopSetEvent _, AutoRevealEnabledEvent _, AutoRevealDisabledEvent _, AutoJoinUpdatedEvent _, TimerDurationSetEvent _,
                  TrickThrowsEnabledEvent _, TrickThrowsDisabledEvent _, ReactionsEnabledEvent _, ReactionsDisabledEvent _ ->
                 update(event, view -> view.updateLastActivity(timestamp));
             case ReactionSetEvent _, ReactionClearedEvent _, CardBackSetEvent _, UsernameSetEvent _,

@@ -144,6 +144,10 @@ export class SessionStore {
     this.send({type: 'SetTabletopCommand', tabletop});
   }
 
+  setRandomTabletop(): void {
+    this.send({type: 'SetRandomTabletopCommand'});
+  }
+
   setAutoReveal(enabled: boolean): void {
     this.send({type: 'SetAutoRevealCommand', enabled});
   }

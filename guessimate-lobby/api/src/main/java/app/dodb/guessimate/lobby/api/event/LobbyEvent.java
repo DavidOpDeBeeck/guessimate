@@ -12,6 +12,7 @@ public sealed interface LobbyEvent extends Event
     EstimateSetEvent,
     EstimationCompletedEvent,
     EstimationStartedEvent,
+    RandomTabletopSetEvent,
     ReactionClearedEvent,
     ReactionsDisabledEvent,
     ReactionsEnabledEvent,

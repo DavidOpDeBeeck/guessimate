@@ -13,6 +13,8 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +42,13 @@ public class ClasspathTabletopRepository implements TabletopRepository {
     @Override
     public List<TabletopTO> findAll() {
         return tabletops;
+    }
+
+    @Override
+    public List<String> findAllIdsShuffled() {
+        var ids = new ArrayList<>(IDS);
+        Collections.shuffle(ids);
+        return ids;
     }
 
     @Override

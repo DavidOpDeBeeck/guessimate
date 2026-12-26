@@ -15,6 +15,7 @@ import app.dodb.guessimate.lobby.api.event.LobbyConfiguration;
 import app.dodb.guessimate.lobby.api.event.LobbyCreatedEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyEvent;
 import app.dodb.guessimate.lobby.api.event.Player;
+import app.dodb.guessimate.lobby.api.event.RandomTabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.Reaction;
 import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
@@ -25,6 +26,7 @@ import app.dodb.guessimate.lobby.api.event.RevealScheduledEvent;
 import app.dodb.guessimate.lobby.api.event.Round;
 import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
 import app.dodb.guessimate.lobby.api.event.Seat;
+import app.dodb.guessimate.lobby.api.event.TabletopChoice;
 import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
@@ -65,7 +67,8 @@ public class LobbyState {
             }
 
             case DeckSetEvent e -> configuration = configuration.withDeck(e.deck());
-            case TabletopSetEvent e -> configuration = configuration.withTabletop(e.tabletop());
+            case TabletopSetEvent e -> configuration = configuration.withTabletop(new TabletopChoice.One(e.tabletop()));
+            case RandomTabletopSetEvent e -> configuration = configuration.withTabletop(new TabletopChoice.Random(e.tabletop()));
             case AutoJoinUpdatedEvent e -> configuration = configuration.withAutoJoin(e.autoJoin());
             case AutoRevealEnabledEvent _ -> configuration = configuration.withAutoReveal(true);
             case AutoRevealDisabledEvent _ -> configuration = configuration.withAutoReveal(false);

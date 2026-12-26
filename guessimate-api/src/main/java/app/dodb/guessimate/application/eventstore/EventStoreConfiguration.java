@@ -12,6 +12,7 @@ import app.dodb.guessimate.lobby.api.event.EstimationStartedEvent;
 import app.dodb.guessimate.lobby.api.event.KeepAliveEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyCreatedEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
+import app.dodb.guessimate.lobby.api.event.RandomTabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionsDisabledEvent;
@@ -37,9 +38,11 @@ import app.dodb.smd.eventstore.EventStore;
 import app.dodb.smd.eventstore.EventStoreConfig;
 import app.dodb.smd.serialization.EventTypeResolver;
 import app.dodb.smd.serialization.StaticEventTypeResolver;
+import app.dodb.smd.serialization.jackson.EventUpcaster;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.Map;
 
@@ -65,7 +68,8 @@ public class EventStoreConfiguration {
         entry("lobby.estimate-set.v1", EstimateSetEvent.class),
         entry("lobby.estimation-completed.v1", EstimationCompletedEvent.class),
         entry("lobby.estimation-started.v1", EstimationStartedEvent.class),
-        entry("lobby.created.v1", LobbyCreatedEvent.class),
+        entry("lobby.created.v2", LobbyCreatedEvent.class),
+        entry("lobby.random-tabletop-set.v1", RandomTabletopSetEvent.class),
         entry("lobby.reaction-cleared.v1", ReactionClearedEvent.class),
         entry("lobby.reaction-set.v1", ReactionSetEvent.class),
         entry("lobby.reactions-disabled.v1", ReactionsDisabledEvent.class),
@@ -86,6 +90,16 @@ public class EventStoreConfiguration {
     @Bean
     public EventTypeResolver eventTypeResolver() {
         return new StaticEventTypeResolver(EVENTS);
+    }
+
+    @Bean
+    public EventUpcaster lobbyCreatedV1ToV2() {
+        return EventUpcaster.transform("lobby.created.v1", "lobby.created.v2", payload -> {
+            var configuration = (ObjectNode) payload.get("configuration");
+            var tabletop = configuration.get("tabletop").stringValue();
+            configuration.putObject("tabletop").put("type", "ONE").put("id", tabletop);
+            return payload;
+        });
     }
 
     @Bean(destroyMethod = "close")

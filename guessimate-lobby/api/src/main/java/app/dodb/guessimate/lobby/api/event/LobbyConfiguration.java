@@ -5,7 +5,7 @@ import app.dodb.guessimate.session.api.deck.DeckTO;
 import static java.util.Objects.requireNonNull;
 
 public record LobbyConfiguration(DeckTO deck,
-                                 String tabletop,
+                                 TabletopChoice tabletop,
                                  boolean autoReveal,
                                  AutoJoin autoJoin,
                                  TimerDuration timerDuration,
@@ -23,7 +23,7 @@ public record LobbyConfiguration(DeckTO deck,
         return new LobbyConfiguration(deck, tabletop, autoReveal, autoJoin, timerDuration, reactionsEnabled, trickThrows);
     }
 
-    public LobbyConfiguration withTabletop(String tabletop) {
+    public LobbyConfiguration withTabletop(TabletopChoice tabletop) {
         return new LobbyConfiguration(deck, tabletop, autoReveal, autoJoin, timerDuration, reactionsEnabled, trickThrows);
     }
 

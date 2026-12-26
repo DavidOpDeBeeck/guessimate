@@ -9,6 +9,8 @@ public interface TabletopRepository {
 
     List<TabletopTO> findAll();
 
+    List<String> findAllIdsShuffled();
+
     Optional<TabletopTO> findById(String id);
 
     TabletopTO getDefault();

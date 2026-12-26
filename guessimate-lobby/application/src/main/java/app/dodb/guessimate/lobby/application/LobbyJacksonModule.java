@@ -6,6 +6,7 @@ import app.dodb.guessimate.lobby.api.event.Reaction;
 import app.dodb.guessimate.lobby.api.event.Round;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.Seat;
+import app.dodb.guessimate.lobby.api.event.TabletopChoice;
 import app.dodb.guessimate.lobby.api.event.Vote;
 import app.dodb.guessimate.lobby.api.tabletop.AnimationTO;
 import app.dodb.guessimate.lobby.api.tabletop.DrawingTO;
@@ -28,6 +29,7 @@ public class LobbyJacksonModule extends SimpleModule {
         setMixInAnnotation(Round.class, RoundMixin.class);
         setMixInAnnotation(RoundTimer.class, RoundTimerMixin.class);
         setMixInAnnotation(Seat.class, SeatMixin.class);
+        setMixInAnnotation(TabletopChoice.class, TabletopChoiceMixin.class);
         setMixInAnnotation(Vote.class, VoteMixin.class);
     }
 
@@ -110,6 +112,14 @@ public class LobbyJacksonModule extends SimpleModule {
         @JsonSubTypes.Type(value = Seat.Playing.class, name = "PLAYING")
     })
     private interface SeatMixin {
+    }
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
+    @JsonSubTypes({
+        @JsonSubTypes.Type(value = TabletopChoice.One.class, name = "ONE"),
+        @JsonSubTypes.Type(value = TabletopChoice.Random.class, name = "RANDOM")
+    })
+    private interface TabletopChoiceMixin {
     }
 
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")

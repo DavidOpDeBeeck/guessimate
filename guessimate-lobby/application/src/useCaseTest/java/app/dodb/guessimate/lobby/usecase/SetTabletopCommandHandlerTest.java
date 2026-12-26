@@ -11,6 +11,7 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ANNA_JOINED;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.OAK;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.PLAIN;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.RANDOM_GAVE_OAK;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION;
 
 @UseCaseTest
@@ -24,6 +25,14 @@ class SetTabletopCommandHandlerTest {
         fixture.given(ANNA_JOINED)
             .when(ANNA, new SetTabletopCommand(OAK))
             .expectEvents(new TabletopSetEvent(SESSION, OAK));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {PLAIN, OAK})
+    void setTabletopCommand_whileItsRandom_turnsRandomOff(String tabletop) {
+        fixture.given(ANNA_JOINED, RANDOM_GAVE_OAK)
+            .when(ANNA, new SetTabletopCommand(tabletop))
+            .expectEvents(new TabletopSetEvent(SESSION, tabletop));
     }
 
     @ParameterizedTest

@@ -41,7 +41,8 @@ What people can do in Guessimate. Keep it to one line per promise, and update it
 Anyone can change these, and everyone sees the change at once.
 
 - The deck: Modified Fibonacci, Fibonacci, Powers of 2, T-shirt, Sequential or Risk Level. Another deck clears the cards.
-- The table: Plain, Linen, Oak, Pond or Felt.
+- The table: Plain, Linen, Oak, Pond or Felt. Or Random: another one right away and at every new round, never the same
+  twice in a row, until someone picks a table.
 - The timer, auto reveal, reactions and trick throws.
 - Auto join: whoever comes in plays or watches by themselves.
 

@@ -20,7 +20,7 @@ class JoinTest {
                     "sessionId": "<table>",
                     "configuration": {
                       "deck": {"name": "Modified Fibonacci", "cards": ["0", "0.5", "1", "2", "3", "5", "8", "13"]},
-                      "tabletop": "plain",
+                      "tabletop": {"type": "ONE", "id": "plain"},
                       "autoReveal": true,
                       "autoJoin": "DISABLED",
                       "timerDuration": "DISABLED",
@@ -56,7 +56,7 @@ class JoinTest {
                     "sessionId": "<table>",
                     "configuration": {
                       "deck": {"name": "Modified Fibonacci", "cards": ["0", "0.5", "1", "2", "3", "5", "8", "13"]},
-                      "tabletop": "plain",
+                      "tabletop": {"type": "ONE", "id": "plain"},
                       "autoReveal": true,
                       "autoJoin": "DISABLED",
                       "timerDuration": "THIRTY_SECONDS",
@@ -95,7 +95,7 @@ class JoinTest {
                     "sessionId": "<table>",
                     "configuration": {
                       "deck": {"name": "Modified Fibonacci", "cards": ["0", "0.5", "1", "2", "3", "5", "8", "13"]},
-                      "tabletop": "plain",
+                      "tabletop": {"type": "ONE", "id": "plain"},
                       "autoReveal": true,
                       "autoJoin": "DISABLED",
                       "timerDuration": "DISABLED",
@@ -112,6 +112,34 @@ class JoinTest {
                       {"userId": "anna", "username": "anna", "cardBack": "classic", "seat": {"type": "PLAYING", "vote": {"type": "NOT_VOTED"}}, "reaction": {"type": "NONE"}, "self": false},
                       {"userId": "ben", "username": "ben", "cardBack": "classic", "seat": {"type": "WATCHING"}, "reaction": {"type": "GIVEN", "emoji": "FIRE"}, "self": false},
                       {"userId": "cleo", "username": "cleo", "cardBack": "classic", "seat": {"type": "UNDECIDED"}, "reaction": {"type": "NONE"}, "self": true}
+                    ]
+                  }
+                }""");
+    }
+
+    @Test
+    void join_whileTheTableIsRandom_showsThatItIs(Game game, Person anna, Person ben) {
+        game.given(anna.joins(), anna.choosesARandomTable())
+            .when(ben.joins())
+            .expect(ben, """
+                {
+                  "by": {"type": "PERSON", "userId": "ben"},
+                  "event": {
+                    "type": "LobbyInfoSetEvent",
+                    "sessionId": "<table>",
+                    "configuration": {
+                      "deck": {"name": "Modified Fibonacci", "cards": ["0", "0.5", "1", "2", "3", "5", "8", "13"]},
+                      "tabletop": {"type": "RANDOM", "id": "<tabletop>"},
+                      "autoReveal": true,
+                      "autoJoin": "DISABLED",
+                      "timerDuration": "DISABLED",
+                      "reactionsEnabled": true,
+                      "trickThrows": true
+                    },
+                    "round": {"type": "VOTING", "timer": {"type": "OFF"}, "countdown": {"type": "NOT_STARTED"}},
+                    "users": [
+                      {"userId": "anna", "username": "anna", "cardBack": "classic", "seat": {"type": "UNDECIDED"}, "reaction": {"type": "NONE"}, "self": false},
+                      {"userId": "ben", "username": "ben", "cardBack": "classic", "seat": {"type": "UNDECIDED"}, "reaction": {"type": "NONE"}, "self": true}
                     ]
                   }
                 }""");

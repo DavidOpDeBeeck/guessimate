@@ -17,6 +17,7 @@ import app.dodb.guessimate.lobby.api.event.LobbyConfiguration;
 import app.dodb.guessimate.lobby.api.event.LobbyCreatedEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyEvent;
 import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
+import app.dodb.guessimate.lobby.api.event.RandomTabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.Reaction;
 import app.dodb.guessimate.lobby.api.event.ReactionClearedEvent;
 import app.dodb.guessimate.lobby.api.event.ReactionSetEvent;
@@ -28,6 +29,7 @@ import app.dodb.guessimate.lobby.api.event.Round;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
 import app.dodb.guessimate.lobby.api.event.Seat;
+import app.dodb.guessimate.lobby.api.event.TabletopChoice;
 import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDuration;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
@@ -69,7 +71,7 @@ public class Lobby {
     }
 
     public Lobby(SessionId sessionId, DeckTO deck, String tabletop) {
-        var configuration = new LobbyConfiguration(deck, tabletop, true, AutoJoin.DISABLED, TimerDuration.DISABLED, true, true);
+        var configuration = new LobbyConfiguration(deck, new TabletopChoice.One(tabletop), true, AutoJoin.DISABLED, TimerDuration.DISABLED, true, true);
         this(new LobbyState(sessionId, configuration, Round.fresh(), List.of()));
         record(new LobbyCreatedEvent(sessionId.value(), configuration));
     }
@@ -145,9 +147,14 @@ public class Lobby {
         }
     }
 
-    public void startEstimation(Instant now) {
+    public void startEstimation(Instant now, List<String> shuffledTabletops) {
         clearAllEstimates();
         clearAllReactions();
+        switch (configuration().tabletop()) {
+            case TabletopChoice.One _ -> {
+            }
+            case TabletopChoice.Random _ -> layAnotherTabletop(shuffledTabletops);
+        }
         record(new EstimationStartedEvent(sessionId(), configuration().timerDuration().start(now)));
     }
 
@@ -202,10 +209,27 @@ public class Lobby {
     }
 
     public void setTabletop(String tabletop) {
-        if (configuration().tabletop().equals(tabletop)) {
+        if (configuration().tabletop().equals(new TabletopChoice.One(tabletop))) {
             return;
         }
         record(new TabletopSetEvent(sessionId(), tabletop));
+    }
+
+    public void setRandomTabletop(List<String> shuffledTabletops) {
+        switch (configuration().tabletop()) {
+            case TabletopChoice.One _ -> layAnotherTabletop(shuffledTabletops);
+            case TabletopChoice.Random _ -> {
+            }
+        }
+    }
+
+    private void layAnotherTabletop(List<String> shuffledTabletops) {
+        var current = configuration().tabletop().id();
+        var another = shuffledTabletops.stream()
+            .filter(not(current::equals))
+            .findFirst()
+            .orElse(current);
+        record(new RandomTabletopSetEvent(sessionId(), another));
     }
 
     public void setAutoJoin(AutoJoin autoJoin) {

@@ -8,6 +8,7 @@ import app.dodb.guessimate.lobby.api.event.LobbyInfoSetEvent;
 import app.dodb.guessimate.lobby.api.event.Reaction;
 import app.dodb.guessimate.lobby.api.event.Round;
 import app.dodb.guessimate.lobby.api.event.Seat;
+import app.dodb.guessimate.lobby.api.event.TabletopChoice;
 import app.dodb.guessimate.lobby.api.event.UserConnectedEvent;
 import app.dodb.guessimate.lobby.api.event.UserInfo;
 import app.dodb.guessimate.lobby.api.event.Vote;
@@ -33,6 +34,8 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.BEN_VOTED_THRE
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.CLASSIC;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.KOI;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.NEW_LOBBY;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.OAK;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.RANDOM_GAVE_OAK;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ben;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.revealed;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.FIBONACCI;
@@ -109,6 +112,15 @@ class ConnectUserToLobbyCommandHandlerTest {
             .expectEvents(
                 ANNA_JOINED,
                 new LobbyInfoSetEvent(SESSION, NEW_LOBBY.withDeck(T_SHIRT), new Round.Revealed(ROUND_1, FIBONACCI, List.of(ben(new Vote.Voted(THREE, NOON)))), List.of(anna(new Seat.Undecided()))));
+    }
+
+    @Test
+    void connectUserToLobbyCommand_randomTable_getsTheTableEveryoneHas() {
+        fixture.given(RANDOM_GAVE_OAK)
+            .when(ANNA, joining("Anna", CLASSIC))
+            .expectEvents(
+                ANNA_JOINED,
+                new LobbyInfoSetEvent(SESSION, NEW_LOBBY.withTabletop(new TabletopChoice.Random(OAK)), Round.fresh(), List.of(anna(new Seat.Undecided()))));
     }
 
     @Test

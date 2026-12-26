@@ -22,6 +22,7 @@ import app.dodb.guessimate.lobby.api.event.Round;
 import app.dodb.guessimate.lobby.api.event.RoundTimer;
 import app.dodb.guessimate.lobby.api.event.RoundTimerSetEvent;
 import app.dodb.guessimate.lobby.api.event.Seat;
+import app.dodb.guessimate.lobby.api.event.TabletopChoice;
 import app.dodb.guessimate.lobby.api.event.TabletopSetEvent;
 import app.dodb.guessimate.lobby.api.event.TimerDurationSetEvent;
 import app.dodb.guessimate.lobby.api.event.TrickThrowsDisabledEvent;
@@ -45,6 +46,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -65,6 +69,7 @@ import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.KOI;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.LOBBY_CREATED;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.NEW_LOBBY;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.OAK;
+import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.RANDOM_GAVE_OAK;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.REVEAL_CANCELLED;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.REVEAL_SCHEDULED;
 import static app.dodb.guessimate.lobby.api.LobbyApiTestConstants.ROUND_STARTED;
@@ -78,6 +83,7 @@ import static app.dodb.guessimate.session.api.SessionApiTestConstants.NOON;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.ROUND_1;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.SESSION;
 import static app.dodb.guessimate.session.api.SessionApiTestConstants.T_SHIRT;
+import static java.util.Objects.requireNonNull;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -97,6 +103,8 @@ class LobbyViewIntegrationTest {
     private LobbyQueryRepository lobbies;
     @Inject
     private LobbyRepository lobbyRepository;
+    @Inject
+    private JdbcTemplate database;
 
     static class TestConfig {
 
@@ -133,7 +141,8 @@ class LobbyViewIntegrationTest {
     static Stream<Arguments> publish_eventAboutTheSettings_changesThatSetting() {
         return Stream.of(
             arguments(new DeckSetEvent(SESSION, T_SHIRT), NEW_LOBBY.withDeck(T_SHIRT)),
-            arguments(new TabletopSetEvent(SESSION, OAK), NEW_LOBBY.withTabletop(OAK)),
+            arguments(new TabletopSetEvent(SESSION, OAK), NEW_LOBBY.withTabletop(new TabletopChoice.One(OAK))),
+            arguments(RANDOM_GAVE_OAK, NEW_LOBBY.withTabletop(new TabletopChoice.Random(OAK))),
             arguments(new AutoJoinUpdatedEvent(SESSION, AutoJoin.OBSERVER), NEW_LOBBY.withAutoJoin(AutoJoin.OBSERVER)),
             arguments(new TimerDurationSetEvent(SESSION, THIRTY_SECONDS), NEW_LOBBY.withTimerDuration(THIRTY_SECONDS)),
             arguments(new AutoRevealDisabledEvent(SESSION), NEW_LOBBY.withAutoReveal(false)),
@@ -248,6 +257,34 @@ class LobbyViewIntegrationTest {
             List.of(new EstimationStartedEvent(SESSION, TIMER), ANNA_VOTED_FIVE, REVEAL_SCHEDULED),
             List.of(ANNA_VOTED_FIVE, ANNA_REVEALED_FIVE, ANNA_LIKED_IT)
         );
+    }
+
+    @Test
+    void findBySessionId_savedBeforeThereWasARandomTable_keepsItsTable() {
+        database.update("INSERT INTO lobby_view (session_id, data) VALUES (?, ?)", SESSION, """
+            {
+              "configuration": {
+                "deck": {"name": "Modified Fibonacci", "cards": ["0", "0.5", "1", "2", "3", "5", "8", "13"]},
+                "tabletop": "oak",
+                "autoReveal": false,
+                "autoJoin": "OBSERVER",
+                "timerDuration": "THIRTY_SECONDS",
+                "reactionsEnabled": false,
+                "trickThrows": false
+              },
+              "round": {"type": "VOTING", "timer": {"type": "OFF"}, "countdown": {"type": "NOT_STARTED"}},
+              "users": [{"userId": "anna", "username": "Anna", "cardBack": "classic", "seat": {"type": "UNDECIDED"}, "reaction": {"type": "NONE"}}]
+            }""");
+
+        new ResourceDatabasePopulator(new ClassPathResource("db/changelog/03-keep-the-choice-of-table.sql"))
+            .execute(requireNonNull(database.getDataSource()));
+
+        assertThat(lobby()).isEqualTo(new LobbyInfo(
+            SESSION,
+            new LobbyConfiguration(FIBONACCI, new TabletopChoice.One(OAK), false, AutoJoin.OBSERVER, THIRTY_SECONDS, false, false),
+            Round.fresh(),
+            List.of(ANNA_WITHOUT_A_SEAT)));
+        assertThat(lobbyRepository.findBySessionId(new SessionId(SESSION))).isPresent();
     }
 
     @Test
