@@ -1,7 +1,7 @@
 import {Component} from '@angular/core';
 
 @Component({
-  selector: 'app-chosen',
+  selector: 'guess-chosen',
   host: {
     'aria-hidden': 'true',
     class: 'pointer-events-none absolute z-10 grid size-6 translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-coral text-white',

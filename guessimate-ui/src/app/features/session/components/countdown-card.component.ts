@@ -1,6 +1,6 @@
 import {Component, effect, ElementRef, inject, input, signal, untracked} from '@angular/core';
 import {CardBackDirective} from '../../../shared/ui/card-back.directive';
-import {prefersReducedMotion} from '../../../shared/ui/looks';
+import {prefersReducedMotion} from '../../../shared/ui/motion';
 
 type Side = { type: 'NUMBER'; number: number } | { type: 'BACK' };
 type Sides = [front: Side, reverse: Side];
@@ -12,7 +12,7 @@ const SPEED_UP = {duration: 700, easing: 'cubic-bezier(.5,0,.7,.58)'};
 const SLOW_DOWN = {share: 1.3, easing: 'cubic-bezier(.4,.52,.5,1)'};
 
 @Component({
-  selector: 'app-countdown-card',
+  selector: 'guess-countdown-card',
   imports: [CardBackDirective],
   host: {class: 'block transform-3d'},
   template: `
@@ -25,7 +25,7 @@ const SLOW_DOWN = {share: 1.3, easing: 'cubic-bezier(.4,.52,.5,1)'};
             <span class="absolute right-4 bottom-2.5 rotate-180 text-xl font-semibold text-stone-400">{{ side.number }}</span>
           </span>
         } @else {
-          <span class="absolute inset-0" [appCardBack]="cardBack()"></span>
+          <span class="absolute inset-0" [guessCardBack]="cardBack()"></span>
         }
       </span>
     }

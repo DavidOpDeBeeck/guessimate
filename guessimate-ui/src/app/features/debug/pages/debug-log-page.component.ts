@@ -3,13 +3,13 @@ import {DebugLogEntryComponent} from '../components/debug-log-entry.component';
 import {DebugService} from '../services/debug.service';
 
 @Component({
-  selector: 'app-debug-log-page',
+  selector: 'guess-debug-log-page',
   imports: [DebugLogEntryComponent],
   host: {class: 'block'},
   template: `
     <div class="flex flex-col">
       @for (entry of entries(); track entry.id) {
-        <app-debug-log-entry [entry]="entry" class="border-b border-dashed border-stone-300 last:border-0 motion-safe:animate-page dark:border-stone-700"/>
+        <guess-debug-log-entry [entry]="entry" class="border-b border-dashed border-stone-300 last:border-0 motion-safe:animate-page dark:border-stone-700"/>
       } @empty {
         <p class="py-10 text-center text-stone-500 dark:text-stone-400">No messages yet</p>
       }

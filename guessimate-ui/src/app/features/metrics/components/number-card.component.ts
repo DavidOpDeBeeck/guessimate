@@ -1,13 +1,13 @@
 import {Component, effect, ElementRef, input, signal, untracked, viewChild} from '@angular/core';
 import {CardBackDirective} from '../../../shared/ui/card-back.directive';
-import {prefersReducedMotion} from '../../../shared/ui/looks';
+import {prefersReducedMotion} from '../../../shared/ui/motion';
 
 const AWAY = 330;
 const BACK = 460;
 const DEALT = 560;
 
 @Component({
-  selector: 'app-number-card',
+  selector: 'guess-number-card',
   imports: [CardBackDirective],
   host: {class: 'relative block'},
   styles: `
@@ -17,7 +17,7 @@ const DEALT = 560;
   template: `
     <span #card class="relative block size-full transform-3d">
       <span [class]="'absolute inset-0 grid place-items-center rounded-[14%/10%] bg-white font-bricolage leading-none font-semibold text-stone-900 tabular-nums shadow-[0_4px_10px_-6px_rgba(0,0,0,.45)] dark:bg-paper-dark ' + (marked() ? 'border-2 border-coral' : 'border border-stone-200 dark:border-stone-300')">{{ shown() }}</span>
-      <span #back class="back absolute inset-0" appCardBack aria-hidden="true"></span>
+      <span #back class="back absolute inset-0" guessCardBack aria-hidden="true"></span>
     </span>
   `
 })

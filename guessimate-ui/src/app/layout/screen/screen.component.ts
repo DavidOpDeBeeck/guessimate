@@ -2,7 +2,8 @@ import {afterNextRender, Component, DestroyRef, ElementRef, EnvironmentInjector,
 import {Location} from '@angular/common';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationStart, Router, RouterOutlet} from '@angular/router';
-import {PRIMARY} from '../../shared/ui/looks';
+import {ButtonDirective} from '../../shared/ui/button.directive';
+import {ColumnDirective} from '../../shared/ui/column.directive';
 import {ScrollerComponent} from '../../shared/ui/scroller.component';
 import {close, comeIn, cover, open, swap} from './screen-motion';
 
@@ -12,8 +13,8 @@ export type ScreenData = {
 };
 
 @Component({
-  selector: 'app-screen',
-  imports: [RouterOutlet, ScrollerComponent],
+  selector: 'guess-screen',
+  imports: [ButtonDirective, ColumnDirective, RouterOutlet, ScrollerComponent],
   host: {
     role: 'dialog',
     'aria-modal': 'true',
@@ -22,7 +23,7 @@ export type ScreenData = {
     '(document:keydown.escape)': 'escape()',
   },
   template: `
-    <div class="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-5 @xl:px-8 @xl:pt-4">
+    <div guessColumn>
       @if (screen(); as screen) {
         @if (!screen.titleHidden) {
           <h2 class="shrink-0 pt-4 font-bricolage text-3xl font-semibold tracking-tight @xl:pt-2 @xl:text-4xl">{{ screen.title }}</h2>
@@ -33,7 +34,7 @@ export type ScreenData = {
       </guess-scroller>
 
       <div class="shrink-0 pt-2 pb-5 @xl:pb-8">
-        <button type="button" (click)="close()" [class]="primary + ' w-full [--tilt:0deg]'">
+        <button type="button" guessButton="primary" (click)="close()" class="w-full [--tilt:0deg]">
           Back to the table
           <kbd class="absolute right-4 hidden rounded-md bg-white/20 px-1.5 py-0.5 font-sans text-xs font-medium @4xl:block">Esc</kbd>
         </button>
@@ -50,7 +51,6 @@ export class ScreenComponent {
   private readonly page = viewChild.required<string, ElementRef<HTMLElement>>('page', {read: ElementRef});
   private readonly table = this.router.createUrlTree(['.'], {relativeTo: inject(ActivatedRoute).parent});
 
-  protected readonly primary = PRIMARY;
   protected readonly screen = signal<ScreenData | null>(null);
 
   private readonly tableIsPreviousStep = this.openedFromTable() || !!history.state?.tableIsPreviousStep;

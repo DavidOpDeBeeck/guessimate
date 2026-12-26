@@ -1,5 +1,5 @@
 import {Component, computed, input} from '@angular/core';
-import {STICKER} from '../../../shared/ui/looks';
+import {BadgeDirective} from '../../../shared/ui/badge.directive';
 import {milestoneOf} from '../models/milestone';
 import {count} from '../models/numbers';
 import {NumberCardComponent} from './number-card.component';
@@ -16,14 +16,14 @@ const CONFETTI = Array.from({length: 24}, (_, i) => {
 });
 
 @Component({
-  selector: 'app-total',
-  imports: [NumberCardComponent],
+  selector: 'guess-total',
+  imports: [BadgeDirective, NumberCardComponent],
   host: {class: '@container block w-full'},
   styles: `
     .digits { --gap: clamp(4px, 1cqw, 12px); --card: min(9.5rem, 22dvh, (100cqw - 16px - (var(--n) + 1) * var(--gap)) / var(--n)); gap: var(--gap); }
     .digit { width: var(--card); height: calc(var(--card) * 1.4); animation: deal .45s cubic-bezier(.2,1.4,.4,1) backwards; animation-delay: calc(var(--i) * 70ms); }
     @keyframes deal { from { transform: translateY(-18px) rotate(-8deg) scale(.8); opacity: 0; } }
-    .sticker { right: max(0px, (100cqw - var(--n) * (var(--card) + var(--gap))) / 2 - 1.5rem); animation: pop .5s .9s cubic-bezier(.2,1.6,.4,1) backwards; }
+    .milestone { right: max(0px, (100cqw - var(--n) * (var(--card) + var(--gap))) / 2 - 1.5rem); animation: pop .5s .9s cubic-bezier(.2,1.6,.4,1) backwards; }
     @keyframes pop { from { opacity: 0; scale: .3; } }
     .confetti { position: absolute; left: 50%; top: 45%; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: burst 1.3s cubic-bezier(.15,.7,.3,1) forwards; animation-delay: var(--delay); }
     @keyframes burst {
@@ -31,7 +31,7 @@ const CONFETTI = Array.from({length: 24}, (_, i) => {
       100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--turn)); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .digit, .sticker { animation: none; }
+      .digit, .milestone { animation: none; }
       .confetti { display: none; }
     }
   `,
@@ -41,14 +41,14 @@ const CONFETTI = Array.from({length: 24}, (_, i) => {
       @for (digit of digits(); track digit.place; let i = $index) {
         <div [class]="'digit ' + (digit.startsGroup ? 'ml-[calc(var(--gap)*1.6)]' : '')" [style.--i]="i" aria-hidden="true">
           @if (digit.value) {
-            <app-number-card class="size-full text-[calc(var(--card)*.62)]" [style.rotate.deg]="TILTS[digit.place % TILTS.length]" [value]="digit.value" [dealt]="200 + i * 90"/>
+            <guess-number-card class="size-full text-[calc(var(--card)*.62)]" [style.rotate.deg]="TILTS[digit.place % TILTS.length]" [value]="digit.value" [dealt]="200 + i * 90"/>
           } @else {
             <div class="size-full rounded-[14%/10%] border-2 border-dashed border-on-table-line"></div>
           }
         </div>
       }
       @if (milestone(); as milestone) {
-        <span [class]="STICKER + ' sticker absolute -top-4 rotate-3 text-sm! @2xl:px-3 @2xl:text-lg!'">{{ milestone.label }}</span>
+        <span guessBadge class="milestone absolute -top-4 rotate-3 text-sm! @2xl:px-3 @2xl:text-lg!">{{ milestone.label }}</span>
         @if (milestone.reached) {
           @for (piece of CONFETTI; track $index) {
             <span [class]="'confetti ' + piece.color" [style]="piece.style" aria-hidden="true"></span>
@@ -62,7 +62,6 @@ export class TotalComponent {
   total = input.required<number | null>();
 
   protected readonly TILTS = TILTS;
-  protected readonly STICKER = STICKER;
   protected readonly CONFETTI = CONFETTI;
 
   protected readonly spoken = computed(() => {

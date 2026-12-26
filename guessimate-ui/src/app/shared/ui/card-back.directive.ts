@@ -19,7 +19,7 @@ export const cardBackLook = (id: string | null) => ({
 });
 
 @Directive({
-  selector: '[appCardBack]',
+  selector: '[guessCardBack]',
   host: {
     '[style.background-image]': 'look().backgroundImage',
     '[style.background-size]': 'look().backgroundSize',
@@ -29,7 +29,7 @@ export const cardBackLook = (id: string | null) => ({
   },
 })
 export class CardBackDirective {
-  readonly appCardBack = input<string | null>('');
+  readonly guessCardBack = input<string | null>('');
 
-  protected readonly look = computed(() => cardBackLook(this.appCardBack()));
+  protected readonly look = computed(() => cardBackLook(this.guessCardBack()));
 }

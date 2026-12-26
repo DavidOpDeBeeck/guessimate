@@ -47,7 +47,7 @@ const write = ({round, ids, scene, speed, size, dark}: Shows) =>
   '#' + [`r${round + 1}`, ids.map(id => id || '-').join('+'), encodeURIComponent(scene), speed || (stillHere ? 'moving' : ''), size, dark ? 'dark' : 'light'].filter(Boolean).join('/');
 
 @Component({
-  selector: 'app-root',
+  selector: 'guess-root',
   imports: [NgTemplateOutlet],
   host: {
     class: 'flex h-dvh flex-col overflow-hidden bg-(--subtle) text-[14px] leading-normal text-(--ink) sm:flex-row',

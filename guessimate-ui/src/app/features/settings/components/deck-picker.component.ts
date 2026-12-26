@@ -3,7 +3,7 @@ import {TileComponent} from '../../../shared/ui/tile.component';
 import {Deck} from '../../session/models/session.model';
 
 @Component({
-  selector: 'app-deck-picker',
+  selector: 'guess-deck-picker',
   imports: [TileComponent],
   host: {role: 'group', 'aria-label': 'Deck', class: 'grid grid-cols-2 gap-x-2.5 gap-y-3 @xl:grid-cols-3 @xl:gap-x-3'},
   template: `

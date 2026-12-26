@@ -1,15 +1,15 @@
 import {copyOf, from, Place, placeOf} from '../../shared/ui/copy';
-import {prefersReducedMotion} from '../../shared/ui/looks';
+import {prefersReducedMotion} from '../../shared/ui/motion';
 
-const opener = (path: string) => document.querySelector<HTMLElement>(`app-table [data-opens="${path}"]`);
-const pile = () => [...document.querySelectorAll<HTMLElement>('app-table [data-played]')];
+const opener = (path: string) => document.querySelector<HTMLElement>(`guess-table [data-opens="${path}"]`);
+const pile = () => [...document.querySelectorAll<HTMLElement>('guess-table [data-played]')];
 const RESULT = '[data-result]';
 
 const SETTLE = 'cubic-bezier(.2,1.12,.4,1)';
 const OUT = 'cubic-bezier(.2,.8,.3,1)';
 const SMALL = 'scale(.12)';
 
-const outOfSight = () => prefersReducedMotion() || !!document.querySelector('app-join');
+const outOfSight = () => prefersReducedMotion() || !!document.querySelector('guess-join');
 
 export function cover(screen: HTMLElement): void {
   if (outOfSight()) return;
@@ -50,7 +50,7 @@ export function close(screen: HTMLElement, path: string): void {
   const content = contentOf(copy);
   content.style.transformOrigin = originIn(content, path);
   content.animate({transform: ['none', SMALL]}, {duration: 220, easing: 'cubic-bezier(.5,0,.75,.6)', fill: 'forwards'});
-  opener(path)?.querySelector('app-icon')?.animate({scale: [1, 1.22, 1]}, {duration: 300, delay: 170, easing: 'ease-out'});
+  opener(path)?.querySelector('guess-icon')?.animate({scale: [1, 1.22, 1]}, {duration: 300, delay: 170, easing: 'ease-out'});
   fadeAway(copy, 150, 70);
 }
 
@@ -58,7 +58,7 @@ const contentOf = (screen: HTMLElement) => screen.firstElementChild as HTMLEleme
 
 function originIn(content: HTMLElement, path: string): string {
   const tapped = opener(path) ?? opener('preferences');
-  const {x, y} = placeOf(tapped?.querySelector('app-icon') ?? tapped ?? content);
+  const {x, y} = placeOf(tapped?.querySelector('guess-icon') ?? tapped ?? content);
   const {left, top} = content.getBoundingClientRect();
   return `${x - left}px ${y - top}px`;
 }

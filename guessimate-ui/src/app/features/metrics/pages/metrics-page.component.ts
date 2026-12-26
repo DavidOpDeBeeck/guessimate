@@ -6,14 +6,14 @@ import {count, plural} from '../models/numbers';
 import {MetricsStore} from '../services/metrics.store';
 
 @Component({
-  selector: 'app-metrics-page',
+  selector: 'guess-metrics-page',
   imports: [LogoComponent, TotalComponent, WeeksComponent],
   providers: [MetricsStore],
   host: {class: '@container block'},
   template: `
     <main class="mx-auto flex min-h-dvh max-w-[100rem] flex-col">
       <header class="flex shrink-0 items-start gap-3.5 px-4 pt-3 @4xl:gap-5 @4xl:px-6 @4xl:pt-4">
-        <app-logo class="mt-0.5"/>
+        <guess-logo class="mt-0.5"/>
         <div class="min-h-14 @4xl:min-h-22">
           <h1 class="font-bricolage text-[1.45rem] leading-[1.08] font-semibold tracking-tight text-balance @xl:text-4xl @4xl:text-5xl">{{ store.headline() }}</h1>
           <p class="mt-1.5 text-sm text-on-table-soft @xl:text-base @4xl:mt-2.5">{{ store.line() }}</p>
@@ -22,12 +22,12 @@ import {MetricsStore} from '../services/metrics.store';
 
       @let metrics = store.metrics();
       <section class="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-6 @3xl:gap-7">
-        <app-total [total]="metrics?.completedEstimations ?? null"/>
+        <guess-total [total]="metrics?.completedEstimations ?? null"/>
         <p class="font-bricolage text-xl font-semibold @3xl:text-3xl">{{ metrics?.completedEstimations === 1 ? 'round' : 'rounds' }} played</p>
       </section>
 
       <section class="px-4 pb-5 @3xl:px-6 @3xl:pb-7">
-        <app-weeks class="mx-auto w-full max-w-xl" [weeks]="metrics?.newLobbiesPerWeek ?? null"/>
+        <guess-weeks class="mx-auto w-full max-w-xl" [weeks]="metrics?.newLobbiesPerWeek ?? null"/>
         <p class="mt-3 min-h-10 text-center text-sm @3xl:min-h-12 @3xl:text-base">
           @if (week(); as week) {
             <span class="block font-bricolage font-semibold">{{ week.news }}</span>

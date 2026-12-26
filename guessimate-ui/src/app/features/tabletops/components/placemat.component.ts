@@ -2,7 +2,7 @@ import {Component, inject, input} from '@angular/core';
 import {TabletopStore} from '../services/tabletop.store';
 
 @Component({
-  selector: 'app-placemat',
+  selector: 'guess-placemat',
   host: {class: 'pointer-events-none absolute top-[calc(var(--card)*-.14)] left-[calc(50%-var(--card)*.64)] block h-[calc(var(--card)*1.68)] w-[calc(var(--card)*1.28)]', 'aria-hidden': 'true'},
   styles: `
     div { position: absolute; inset: 0; background-size: 100% 100%; transition: opacity .6s ease-in-out; animation: lay .6s ease-in-out backwards; }

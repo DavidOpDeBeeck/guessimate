@@ -29,7 +29,7 @@ export class Stage {
     this.dark = look.dark;
     this.root.style.cssText = 'position:absolute;inset:0;isolation:isolate';
     host.append(this.root);
-    this.texts = [...host.closest('app-table')!.querySelectorAll(TEXT)].map(text => this.boxOf(text)).filter(text => text.width);
+    this.texts = [...host.closest('guess-table')!.querySelectorAll(TEXT)].map(text => this.boxOf(text)).filter(text => text.width);
   }
 
   middleOf(element: Element): Point {
@@ -70,15 +70,15 @@ export class Stage {
   }
 
   private get placemat() {
-    return this.seat?.parentElement?.querySelector('app-placemat');
+    return this.seat?.parentElement?.querySelector('guess-placemat');
   }
 
   find(selector: string) {
-    return this.host.closest('app-table')!.querySelector(selector);
+    return this.host.closest('guess-table')!.querySelector(selector);
   }
 
   private get taken(): Box[] {
-    return [...this.host.closest('app-table')!.querySelectorAll('app-placemat, [data-seat], [data-pile-card], h1, app-corner, app-watchers, app-dock')].map(element => this.boxOf(element)).filter(box => box.width);
+    return [...this.host.closest('guess-table')!.querySelectorAll('guess-placemat, [data-seat], [data-pile-card], h1, guess-corner, guess-watchers, guess-dock')].map(element => this.boxOf(element)).filter(box => box.width);
   }
 
   free(room: number, x: readonly [number, number] = [0.05, 0.95]): Point {

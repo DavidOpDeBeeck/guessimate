@@ -1,6 +1,6 @@
 import {ApplicationRef, Component, DestroyRef, effect, ElementRef, inject, input, signal, untracked, viewChild} from '@angular/core';
 import {cardBackLook} from '../../../shared/ui/card-back.directive';
-import {prefersReducedMotion} from '../../../shared/ui/looks';
+import {prefersReducedMotion} from '../../../shared/ui/motion';
 import {Trick} from '../../session/models/session.model';
 import {isVoteFor} from '../../session/models/votes';
 import {SessionStore} from '../../session/services/session.store';
@@ -42,7 +42,7 @@ const outQuad = (t: number) => 1 - (1 - t) ** 2;
 const outBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 
 @Component({
-  selector: 'app-hand',
+  selector: 'guess-hand',
   host: {
     class: 'relative flex h-full items-end justify-center',
     '[class.away]': 'away()',

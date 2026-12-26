@@ -2,7 +2,7 @@ import {afterRenderEffect, Component, ElementRef, inject, viewChild} from '@angu
 import {TabletopStore} from '../../tabletops/services/tabletop.store';
 
 @Component({
-  selector: 'app-thinking',
+  selector: 'guess-thinking',
   host: {class: 'relative block size-full', role: 'img', 'aria-label': 'Still choosing'},
   styles: `
     rect { x: 1px; y: 1px; width: calc(100% - 2px); height: calc(100% - 2px); rx: calc(var(--card) * .135); }

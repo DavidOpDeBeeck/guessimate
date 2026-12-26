@@ -5,7 +5,7 @@ import {ThemeService} from './core/services/theme.service';
 import {SoundsService} from './features/sounds/services/sounds.service';
 
 @Component({
-  selector: 'app-root',
+  selector: 'guess-root',
   imports: [
     RouterOutlet
   ],

@@ -1,14 +1,14 @@
 import {Component, input, output} from '@angular/core';
-import {ROW, ROW_NAME} from './looks';
+import {RowComponent} from './row.component';
 
 export type Option<T> = { value: T; label: string };
 
 @Component({
-  selector: 'app-choice',
+  selector: 'guess-choice',
+  imports: [RowComponent],
   host: {class: 'block'},
   template: `
-    <div [class]="row" role="group" [attr.aria-label]="label()">
-      <span [class]="name">{{ label() }}</span>
+    <div [guessRow]="label()" role="group" [attr.aria-label]="label()">
       <span class="mr-1.5 flex gap-1">
         @for (option of options(); track option.label) {
           <button type="button" (click)="changed.emit(option.value)" [attr.aria-pressed]="option.value === value()"
@@ -24,7 +24,4 @@ export class ChoiceComponent<T> {
   readonly options = input.required<Option<T>[]>();
   readonly value = input.required<T>();
   readonly changed = output<T>();
-
-  protected readonly row = ROW;
-  protected readonly name = ROW_NAME;
 }

@@ -10,7 +10,7 @@ const PATHS = {
 export type IconName = keyof typeof PATHS;
 
 @Component({
-  selector: 'app-icon',
+  selector: 'guess-icon',
   host: {class: 'block size-4 shrink-0', 'aria-hidden': 'true'},
   template: `<svg viewBox="0 0 24 24" fill="currentColor" class="size-full"><path fill-rule="evenodd" clip-rule="evenodd" [attr.d]="path()"/></svg>`,
 })

@@ -8,7 +8,7 @@ const APART = 9;
 const WRITTEN = [.5, .5, .5, .42, .35];
 
 @Component({
-  selector: 'app-weeks',
+  selector: 'guess-weeks',
   imports: [NumberCardComponent],
   host: {class: '@container block'},
   styles: `
@@ -28,7 +28,7 @@ const WRITTEN = [.5, .5, .5, .42, .35];
               @for (height of pile.under; track $index) {
                 <span class="card rounded-[14%/10%] border border-stone-300/80 bg-white dark:border-stone-400 dark:bg-paper-dark" [style.translate]="lean(i, $index) + 'px calc(' + height + ' * -1)'"></span>
               }
-              <app-number-card class="card" [marked]="$last" [value]="pile.written" [style.translate]="'0 calc(' + pile.top + ' * -1)'" [style.font-size]="'calc(var(--card) * ' + size() + ')'"/>
+              <guess-number-card class="card" [marked]="$last" [value]="pile.written" [style.translate]="'0 calc(' + pile.top + ' * -1)'" [style.font-size]="'calc(var(--card) * ' + size() + ')'"/>
             } @else {
               <span class="absolute inset-0 rounded-[14%/10%] border-2 border-dashed border-on-table-line"></span>
             }

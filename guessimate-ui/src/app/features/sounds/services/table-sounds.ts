@@ -1,5 +1,5 @@
 import {DestroyRef, effect, inject, Injectable, untracked} from '@angular/core';
-import {prefersReducedMotion} from '../../../shared/ui/looks';
+import {prefersReducedMotion} from '../../../shared/ui/motion';
 import {Trick} from '../../session/models/session.model';
 import {SessionStore} from '../../session/services/session.store';
 import {StickersStore} from '../../table/stickers/stickers.store';

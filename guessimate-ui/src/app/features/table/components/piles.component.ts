@@ -23,7 +23,7 @@ const EMPTY_MINE = `${EMPTY} border-on-table-turn/60 text-on-table-turn`;
 const EMPTY_OTHERS = `${EMPTY} border-on-table-line text-on-table-faint`;
 
 @Component({
-  selector: 'app-piles',
+  selector: 'guess-piles',
   imports: [CardStickersComponent, InsightsComponent],
   host: {class: 'absolute inset-0 block'},
   styles: `
@@ -69,11 +69,11 @@ const EMPTY_OTHERS = `${EMPTY} border-on-table-line text-on-table-faint`;
               </div>
             }
             @for (card of pile.cards; track card.userId; let i = $index) {
-              <app-card-stickers class="absolute bottom-0 h-[calc(var(--card)*1.4)] w-(--card)" [attr.data-stickers-on]="card.userId" [stickers]="stickers.on(card.userId)" (tapped)="stickers.play($event)"
+              <guess-card-stickers class="absolute bottom-0 h-[calc(var(--card)*1.4)] w-(--card)" [attr.data-stickers-on]="card.userId" [stickers]="stickers.on(card.userId)" (tapped)="stickers.play($event)"
                                  [style.left.px]="i * pile.width * PILE.step" [style.transform]="fan(i, pile)"/>
             }
             @if (p === 0) {
-              <app-insights class="absolute -top-3 z-10 items-start gap-1" pops [insights]="insights()" [tilts]="INSIGHT_TILTS" [within]="host" [on]="pile"
+              <guess-insights class="absolute -top-3 z-10 items-start gap-1" pops [insights]="insights()" [tilts]="INSIGHT_TILTS" [within]="host" [on]="pile"
                             [style.left]="isMine(pile) ? 'max(100% - 4.5rem, 100% - var(--card) * .9 + 2.6rem)' : 'calc(100% - 4.5rem)'"/>
               @if (celebrate()) {
                 @for (piece of CONFETTI; track $index) {

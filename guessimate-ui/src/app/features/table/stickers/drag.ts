@@ -1,5 +1,5 @@
 import {afterNextRender, DestroyRef, effect, EnvironmentInjector, inject, Injectable, signal, untracked} from '@angular/core';
-import {prefersReducedMotion} from '../../../shared/ui/looks';
+import {prefersReducedMotion} from '../../../shared/ui/motion';
 import {Emoji} from '../../session/models/session.model';
 import {clamp} from '../motion/flight';
 import {DRAG, LONG_PRESS, Sample, velocityOf} from '../motion/gesture';
@@ -94,8 +94,8 @@ export class StickerDrag {
 
   private pickUp({type, where, source, x, y, t}: Pressed): Held | null {
     clearTimeout(this.longPress);
-    const air = source.closest('app-table')?.querySelector('[data-air]');
-    const art = source.querySelector<HTMLElement>('app-emote');
+    const air = source.closest('guess-table')?.querySelector('[data-air]');
+    const art = source.querySelector<HTMLElement>('guess-emote');
     if (!air || !art) return null;
     this.board?.grab(type);
     const size = art.offsetWidth;

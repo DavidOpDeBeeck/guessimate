@@ -50,10 +50,9 @@ In text people see, write about what they can do at the table, not about how it'
 ## Web app
 
 - Use standalone components with signals. State that outlives a component is in a store, such as `SessionStore`.
-- A look that's used in more than one place is a component or a directive, such as `guessTile`. New ones start with `guess`,
-  older ones still with `app`.
-- Style with Tailwind and the colours in [styles.css](guessimate-ui/src/styles.css). Buttons and actions in text take
-  their look from [looks.ts](guessimate-ui/src/app/shared/ui/looks.ts).
+- A look that's used in more than one place is a component or a directive, such as `guessButton`, `guessTextAction` or
+  `guess-switch`. Their names start with `guess`.
+- Style with Tailwind and the colours in [styles.css](guessimate-ui/src/styles.css).
 - It should feel like a quiet card game: show a change as a movement, and give every action a label.
 - Everything works by mouse, touch and keyboard, on a phone and a desktop, in light and dark. With reduced motion the
   result is the same without the movement.

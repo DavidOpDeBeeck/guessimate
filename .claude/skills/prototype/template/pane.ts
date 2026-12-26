@@ -42,7 +42,7 @@ export function startPane() {
     history.replaceState(null, '');
     const scene = prototype.scenes[to.scene]!;
     setServer(server = new InventedServer(scene));
-    document.body.replaceChildren(document.createElement('app-root'));
+    document.body.replaceChildren(document.createElement('guess-root'));
     app = await bootstrapApplication(App, mergeApplicationConfig(appConfig, {
       providers: [
         provideHttpClient(withInterceptors([invented])),

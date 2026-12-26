@@ -19,7 +19,7 @@ const paceFrom = (time: number, seconds: number) => {
 };
 
 @Component({
-  selector: 'app-deck',
+  selector: 'guess-deck',
   imports: [CardBackDirective, ReplayDirective],
   host: {class: 'block'},
   styles: `
@@ -46,7 +46,7 @@ const paceFrom = (time: number, seconds: number) => {
       <button type="button" (click)="press()" class="group flex cursor-pointer flex-col items-center gap-1 @4xl:gap-3">
         <span class="relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem]">
           @for (tilt of FRESH; track tilt; let i = $index) {
-            <span [appCardBack]="cardBack()" class="card drop absolute inset-0" [style.animation-delay]="i * 90 + 'ms'"
+            <span [guessCardBack]="cardBack()" class="card drop absolute inset-0" [style.animation-delay]="i * 90 + 'ms'"
                   [style]="'--y:' + -i * 3 + 'px;--r:' + tilt + 'deg;--fan:' + tilt * 4 + 'deg'"></span>
           }
           <span class="absolute inset-0 grid -translate-y-1 place-items-center @4xl:-translate-y-1.5">
@@ -76,10 +76,10 @@ const paceFrom = (time: number, seconds: number) => {
               }
             </span>
           }
-          <span [appReplay]="clock()" [class]="'pointer-events-none absolute -inset-x-20 -top-5 -bottom-8 ' + (clock() ? 'left' : '')" [style]="clock()" [style.--top.px]="16 - rise()" [style.--bottom.px]="stack().length ? 29 : 32">
+          <span [guessReplay]="clock()" [class]="'pointer-events-none absolute -inset-x-20 -top-5 -bottom-8 ' + (clock() ? 'left' : '')" [style]="clock()" [style.--top.px]="16 - rise()" [style.--bottom.px]="stack().length ? 29 : 32">
             <span class="absolute inset-x-20 top-5 bottom-8">
               @for (card of stack(); track card.id) {
-                <span [appCardBack]="card.back" class="card drop absolute inset-0" [style]="card.place"></span>
+                <span [guessCardBack]="card.back" class="card drop absolute inset-0" [style]="card.place"></span>
               } @empty {
                 @if (seconds !== null) {
                   <span class="absolute inset-0 rounded-xl bg-on-table-faint"></span>
@@ -91,13 +91,13 @@ const paceFrom = (time: number, seconds: number) => {
             <span class="absolute inset-0 grid -translate-y-1 place-items-center @4xl:-translate-y-1.5">
               <span [class]="'pop grid size-7 place-items-center rounded-full border-2 border-white font-bricolage text-base leading-none font-bold tabular-nums shadow-[0_3px_7px_-2px_rgba(0,0,0,.45)] transition-colors duration-300 @4xl:size-12 @4xl:border-3 @4xl:text-[1.65rem] ' +
                              (seconds <= HURRY ? 'bg-coral-text text-white' : 'bg-sunny text-stone-900')">
-                <span [appReplay]="seconds" [class]="seconds <= HURRY ? 'pop' : ''">{{ seconds }}</span>
+                <span [guessReplay]="seconds" [class]="seconds <= HURRY ? 'pop' : ''">{{ seconds }}</span>
               </span>
             </span>
           }
           @if (table.canReveal()) {
             @let left = table.revealing() ? 0 : table.votesRemaining();
-            <span [appReplay]="left" [style.top.px]="-rise() - 13"
+            <span [guessReplay]="left" [style.top.px]="-rise() - 13"
                   [class]="'tag absolute -right-3 z-10 rounded-md px-1.5 py-0.5 font-bricolage text-[11px] font-semibold whitespace-nowrap tabular-nums shadow-[0_2px_6px_-2px_rgba(0,0,0,.3)] @4xl:-right-7 ' +
                            (left ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-sunny text-stone-900')">{{ left ? left + ' left' : 'All in' }}</span>
           }

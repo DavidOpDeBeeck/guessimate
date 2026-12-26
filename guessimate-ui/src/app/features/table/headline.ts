@@ -1,4 +1,4 @@
-import {firstName} from '../../shared/ui/looks';
+import {firstName} from '../../shared/ui/names';
 import {hasVoted, Player, VotePile} from './table.store';
 
 export function votingHeadline(players: Player[]): string {

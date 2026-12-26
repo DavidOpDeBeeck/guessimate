@@ -1,37 +1,34 @@
 import {Component, computed, DestroyRef, inject, linkedSignal} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {ThemePreference, ThemeService} from '../../../core/services/theme.service';
-import {TEXT_ACTION} from '../../../shared/ui/looks';
+import {TextActionDirective} from '../../../shared/ui/text-action.directive';
+import {UnfoldComponent} from '../../../shared/ui/unfold.component';
 import {CardBackPickerComponent} from '../../card-backs/components/card-back-picker.component';
 import {DebugService} from '../../debug/services/debug.service';
 import {SessionStore} from '../../session/services/session.store';
 import {SoundsService} from '../../sounds/services/sounds.service';
 import {ChoiceComponent, Option} from '../components/choice.component';
-import {ROW, ROW_NAME} from '../components/looks';
+import {RowComponent} from '../components/row.component';
 import {SwitchComponent} from '../components/switch.component';
 
 @Component({
-  selector: 'app-preferences-page',
-  imports: [CardBackPickerComponent, ChoiceComponent, RouterLink, SwitchComponent],
+  selector: 'guess-preferences-page',
+  imports: [CardBackPickerComponent, ChoiceComponent, RouterLink, RowComponent, SwitchComponent, TextActionDirective, UnfoldComponent],
   host: {class: 'flex flex-col gap-2 @xl:gap-2.5'},
   template: `
-    <label [class]="row + ' flex-nowrap'">
-      <span [class]="rowName">Name</span>
+    <label guessRow="Name" class="flex-nowrap">
       <input #field type="text" maxlength="16" autocomplete="off" data-lpignore="true" data-1p-ignore
              [value]="name()" (input)="name.set(field.value)" (blur)="saveName(); field.value = name()" (keydown.enter)="field.blur()"
              class="mr-1.5 h-8 w-48 min-w-0 rounded-[10px] bg-stone-100 px-3 font-semibold outline-none focus:ring-2 focus:ring-coral @xl:w-64 dark:bg-stone-800"/>
     </label>
-    <app-card-back-picker class="my-3" [current]="store.cardBack()" (changed)="store.setCardBack($event)"/>
-    <app-choice label="Look" [options]="looks" [value]="themeService.theme()" (changed)="themeService.setTheme($event)"/>
-    <app-switch label="Sounds" [on]="soundsService.on()" (changed)="soundsService.turn($event)"/>
+    <guess-card-back-picker class="my-3" [current]="store.cardBack()" (changed)="store.setCardBack($event)"/>
+    <guess-choice label="Look" [options]="looks" [value]="themeService.theme()" (changed)="themeService.setTheme($event)"/>
+    <guess-switch label="Sounds" [on]="soundsService.on()" (changed)="soundsService.turn($event)"/>
     <div>
-      <app-switch label="Debug log" [on]="debugService.debugMode()" (changed)="debugService.setDebugMode($event)"/>
-      <div class="grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none"
-           [class]="debugService.debugMode() ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'" [inert]="!debugService.debugMode()">
-        <div class="min-h-0 overflow-hidden">
-          <a routerLink="../debug" replaceUrl [class]="textAction + ' mx-4 mt-3 mb-2'">Open the debug log</a>
-        </div>
-      </div>
+      <guess-switch label="Debug log" [on]="debugService.debugMode()" (changed)="debugService.setDebugMode($event)"/>
+      <guess-unfold [open]="debugService.debugMode()">
+        <a routerLink="../debug" replaceUrl guessTextAction class="mx-4 mt-3 mb-2">Open the debug log</a>
+      </guess-unfold>
     </div>
   `
 })
@@ -42,9 +39,6 @@ export class PreferencesPageComponent {
   protected readonly soundsService = inject(SoundsService);
   protected readonly debugService = inject(DebugService);
 
-  protected readonly row = ROW;
-  protected readonly rowName = ROW_NAME;
-  protected readonly textAction = TEXT_ACTION;
   protected readonly looks: Option<ThemePreference>[] = [
     {value: 'light', label: 'Light'},
     {value: 'dark', label: 'Dark'},

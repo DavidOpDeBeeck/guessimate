@@ -6,7 +6,7 @@ const EDGE = 136;
 const SMALLEST = {width: 896, height: 640};
 
 @Component({
-  selector: 'app-tabletop',
+  selector: 'guess-tabletop',
   host: {class: 'pointer-events-none absolute inset-0 -z-10 block', 'aria-hidden': 'true'},
   styles: `
     .layer, .overlay { background-size: 100% 100%; animation: lay .6s ease-in-out backwards; }

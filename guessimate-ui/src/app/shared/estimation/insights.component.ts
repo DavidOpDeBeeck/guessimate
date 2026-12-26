@@ -1,5 +1,6 @@
 import {afterRenderEffect, booleanAttribute, Component, effect, ElementRef, inject, input, linkedSignal} from '@angular/core';
-import {prefersReducedMotion, STICKER} from '../ui/looks';
+import {BadgeDirective} from '../ui/badge.directive';
+import {prefersReducedMotion} from '../ui/motion';
 import {InsightText} from './insights';
 
 const BESIDE = 8;
@@ -8,7 +9,8 @@ const UNFOLD = {duration: 240, easing: 'cubic-bezier(.3,1.2,.5,1)'};
 type Look = { margins: { marginLeft: string; marginBottom: string }; sizes: { width: string; height: string }[] };
 
 @Component({
-  selector: 'app-insights',
+  selector: 'guess-insights',
+  imports: [BadgeDirective],
   host: {class: 'flex flex-col', '[attr.data-open]': "open() ? '' : null"},
   styles: `
     .pop { animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
@@ -18,8 +20,8 @@ type Look = { margins: { marginLeft: string; marginBottom: string }; sizes: { wi
   template: `
     @for (insight of insights(); track insight.label; let i = $index) {
       @let unfolded = open() === insight.label;
-      <button type="button" [attr.aria-expanded]="unfolded" (click)="unfold(unfolded ? null : insight.label)" [style.animation-delay]="600 + i * 120 + 'ms'"
-              [class]="STICKER + ' relative cursor-pointer text-left transition-[rotate] duration-240 before:absolute before:-inset-x-3 before:-inset-y-1 motion-reduce:transition-none ' + (pops() ? 'pop ' : '') + (unfolded ? '' : tilts()[i])">
+      <button type="button" guessBadge [attr.aria-expanded]="unfolded" (click)="unfold(unfolded ? null : insight.label)" [style.animation-delay]="600 + i * 120 + 'ms'"
+              class="relative cursor-pointer text-left transition-[rotate] duration-240 before:absolute before:-inset-x-3 before:-inset-y-1 motion-reduce:transition-none" [class]="(pops() ? 'pop ' : '') + (unfolded ? '' : tilts()[i])">
         <span class="block">{{ insight.label }}</span>
         <span [class]="'w-max max-w-42 pb-1 font-inter text-xs leading-snug font-medium whitespace-normal transition-[display] transition-discrete duration-240 motion-reduce:transition-none ' + (unfolded ? 'block' : 'absolute hidden')">{{ insight.hint }}</span>
       </button>
@@ -34,7 +36,6 @@ export class InsightsComponent {
   on = input<unknown>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  protected readonly STICKER = STICKER;
   protected readonly open = linkedSignal<InsightText[], string | null>({source: this.insights, computation: () => null});
   private moving: Animation[] = [];
   private before: Look | null = null;
