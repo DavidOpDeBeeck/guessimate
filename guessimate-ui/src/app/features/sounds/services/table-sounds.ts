@@ -6,8 +6,7 @@ import {hasVoted, Player, TableStore} from '../../table/table.store';
 import type {Voices} from '../audio/voices';
 import {SoundsService} from './sounds.service';
 
-const AGREED = 620;
-const AGREED_STILL = 100;
+const AGREED_STILL = 60;
 
 @Injectable()
 export class TableSounds {
@@ -25,7 +24,7 @@ export class TableSounds {
       untracked(() => {
         if (now === 'UNKNOWN') this.silence();
         if (now === 'VOTING') this.stopWaiting();
-        if (last === 'REVEALED' && now === 'VOTING') this.play(voices => voices.deal());
+        if (last === 'REVEALED' && now === 'VOTING') this.newRound();
       });
       last = now;
     });
@@ -46,8 +45,8 @@ export class TableSounds {
     const players = untracked(this.table.players);
     const player = players.find(player => player.userId === userId);
     if (!player || !hasVoted(player)) return;
-    const left = players.filter(player => !this.isIn(player)).length;
-    this.play(voices => voices.land({mine: player.self, pan: seat ? sideOf(seat) : 0, trick, left}));
+    const last = players.every(player => this.isIn(player));
+    this.play(voices => voices.land({mine: player.self, pan: seat ? sideOf(seat) : 0, trick, last}));
   }
 
   myCardLanded(seat: HTMLElement, trick: Trick) {
@@ -67,12 +66,17 @@ export class TableSounds {
     });
   }
 
-  everyoneAgrees() {
-    this.playAfter(prefersReducedMotion() ? AGREED_STILL : AGREED, voices => voices.agree());
+  everyoneAgrees(stacked: number) {
+    this.playAfter(prefersReducedMotion() ? AGREED_STILL : stacked, voices => voices.agree());
   }
 
   stickerLanded(mine: boolean) {
     this.play(voices => voices.stick(mine));
+  }
+
+  private newRound() {
+    const cards = this.table.iWatch() ? 0 : this.table.deck().length;
+    this.play(voices => voices.newRound({cards, moves: !prefersReducedMotion()}));
   }
 
   private isIn(player: Player) {

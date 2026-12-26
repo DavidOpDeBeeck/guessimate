@@ -180,14 +180,15 @@ what it sounds like.
 
 - A browser keeps a page silent until someone taps, and complains about one that tries. So `SoundsService` first makes its
   `AudioContext` in a tap, and only then loads the voices and the recordings. With sounds off it does neither.
-- A landing is higher the more cards are in, and never depends on what someone voted. Nobody may hear a vote.
+- A landing never depends on what someone voted. Nobody may hear a vote.
 - Each sound goes with a movement and stops when that's cut short. A new round, a lost connection, another browser tab and
   leaving the table cancel what was still to come.
-- The compressor in `audio/instruments.ts` makes the first 150 milliseconds too soft, so the example you hear when you
-  turn sounds on waits for that.
+- The fan of a new round in `audio/voices.ts` follows the delays of `.place` in `hand.component.ts`. Change them together.
+- The limiter in `audio/instruments.ts` makes the first 100 milliseconds it hears too soft. So it's warmed up with something
+  inaudible, stays when the rest is silenced, and the example you hear when you turn sounds on waits for it.
 
-The recordings in `public/sounds` are trimmed from [Casino Audio](https://kenney.nl/assets/casino-audio) by Kenney, which
-is in the public domain (CC0).
+The recordings in `public/sounds` are trimmed from [Casino Audio](https://kenney.nl/assets/casino-audio) and
+[50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) by Kenney, both in the public domain (CC0).
 
 ## Metrics and traces
 

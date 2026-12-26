@@ -19,11 +19,13 @@ const course = Array.from({length: FRAMES + 1}, (_, i) => {
   const along = ease(GLIDES, time);
   return {along, over: ease(TURNS, Math.min(1, time / TURNED)), high: 1 + RISE * Math.sin(Math.PI * along)};
 });
+const ON_THE_PILE = course.findIndex(({along}) => along >= 0.9) / FRAMES;
 const EDGE_ON = course.findIndex(({over}) => over >= 0.5) / FRAMES;
 
 const delayOf = (index: number, cards: number) => index * Math.min(EVERY, SPREAD / Math.max(1, cards - 1));
 export const turnsAfter = (index: number, cards: number) => delayOf(index, cards) + GLIDE * EDGE_ON;
 export const openAfter = (cards: number) => turnsAfter(cards - 1, cards);
+export const stackedAfter = (index: number, cards: number) => delayOf(index, cards) + GLIDE * ON_THE_PILE;
 export const gatheredAfter = (cards: number) => delayOf(cards - 1, cards) + GLIDE;
 
 export function turnToPile(card: HTMLElement, from: Pose, to: Pose, side: Side, index: number, cards: number) {

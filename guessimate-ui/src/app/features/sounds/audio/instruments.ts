@@ -1,140 +1,139 @@
 import {Recording} from './recordings';
 
 export type Place = { at?: number; pan?: number; volume: number };
-type Tone = { from: number; to?: number; bend?: number; attack?: number; decay: number; echo?: number };
-type Flight = { ms: number; from: number; to: number; volume: number; loud: Course; high: Course };
-type Course = (t: number) => number;
-type Room = { front: GainNode; echo: GainNode; out: GainNode };
+type Colour = { rate?: number; lowest?: number; highest?: number };
+type Swish = { at?: number; seconds: number; from: number; to: number; volume: number; highest: number };
+type Room = { front: GainNode; echo: ConvolverNode };
 
-const LEVEL = 0.336;
-const BRIGHTEST = 2200;
-const STEPS = 300;
+const LEVEL = 0.79;
+const LOWEST = 60;
+const SOFT = -3;
+const STEPS = 65;
 const FADE = 0.012;
 const FADED = 100;
+const CAUGHT = 0.004;
+const SLOWEST = 0.55;
+const INAUDIBLE = 0.00001;
+const WARM = 0.12;
+const CELESTA = [
+  {times: 1, volume: 1, seconds: 0.55},
+  {times: 2, volume: 0.22, seconds: 0.34},
+  {times: 4.02, volume: 0.14, seconds: 0.14},
+  {times: 6.8, volume: 0.05, seconds: 0.05},
+];
 
 export class Instruments {
   private readonly reverb: AudioBuffer;
-  private readonly noise: AudioBuffer;
+  private readonly limiter: DynamicsCompressorNode;
   private room: Room;
 
   constructor(private readonly context: BaseAudioContext) {
     this.reverb = reverbIn(context);
-    this.noise = noiseIn(context);
+    this.limiter = new DynamicsCompressorNode(context, {threshold: -10, knee: 8, ratio: 6, attack: 0.002, release: 0.12});
+    this.limiter.connect(context.destination);
+    this.warmUp();
     this.room = this.newRoom();
   }
 
   silence() {
-    const {out} = this.room;
-    out.gain.setTargetAtTime(0, this.context.currentTime, FADE);
-    setTimeout(() => out.disconnect(), FADED);
+    const {front} = this.room;
+    front.gain.setTargetAtTime(0, this.context.currentTime, FADE);
+    setTimeout(() => front.disconnect(), FADED);
     this.room = this.newRoom();
   }
 
-  recording({buffer, volume}: Recording, place: Place, {rate = 1, brightest, echo = 0.25}: { rate?: number; brightest: number; echo?: number }) {
-    const {to, start} = this.output({...place, volume: place.volume * volume}, echo);
-    const source = new AudioBufferSourceNode(this.context, {buffer, playbackRate: rate * between(0.96, 1.04)});
-    source.connect(new BiquadFilterNode(this.context, {type: 'lowpass', frequency: brightest, Q: 0.4})).connect(to);
-    source.start(start);
+  recording({buffer, volume}: Recording, place: Place, {rate = 1, lowest = LOWEST, highest = 12000}: Colour) {
+    const source = new AudioBufferSourceNode(this.context, {buffer, playbackRate: rate * between(0.975, 1.025)});
+    source.connect(this.output({...place, volume: place.volume * volume}, {lowest, highest, echo: 0.25}));
+    source.start(this.after(place.at));
   }
 
-  tone({from, to: until = from, bend = 0.05, attack = 0.002, decay, echo = 0.4}: Tone, place: Place) {
-    const {to, start} = this.output(place, echo);
-    const wave = new OscillatorNode(this.context, {frequency: from});
-    wave.frequency.setValueAtTime(from, start);
-    wave.frequency.exponentialRampToValueAtTime(until, start + bend);
-    wave.connect(this.struck(start, attack, decay)).connect(to);
-    wave.start(start);
-    wave.stop(start + attack + decay * 2);
+  slip({buffer, volume}: Recording, place: Place, {rate, lowest, highest, from, seconds}: Required<Colour> & { from: number; seconds: number }) {
+    const start = this.after(place.at);
+    const source = new AudioBufferSourceNode(this.context, {buffer, playbackRate: rate});
+    const shape = new GainNode(this.context, {gain: 0});
+    shape.gain.setValueAtTime(0, start);
+    shape.gain.linearRampToValueAtTime(1, start + 0.02);
+    shape.gain.setValueAtTime(1, start + seconds * 0.55);
+    shape.gain.linearRampToValueAtTime(0, start + seconds);
+    source.connect(shape).connect(this.output({...place, volume: place.volume * volume}, {lowest, highest, echo: 0.25}));
+    source.start(start, from, seconds * rate);
   }
 
-  woodenBlock(note: number, {volume, ...place}: Place, long = 1) {
-    this.thump(note, 0.1 * long, {...place, volume});
-    this.tone({from: note * 2.32, decay: 0.045 * long, attack: 0.003, echo: 0.35}, {...place, volume: volume * 0.42});
-    this.tone({from: note * 4.1, decay: 0.018, attack: 0.003, echo: 0.2}, {...place, volume: volume * 0.2 / 3});
-  }
-
-  air({ms, from, to: until, volume, loud, high}: Flight): () => void {
-    const {to, start} = this.output({volume}, 0.18);
-    const seconds = ms / 1000;
-    const source = new AudioBufferSourceNode(this.context, {buffer: this.noise, loop: true});
-    const band = new BiquadFilterNode(this.context, {type: 'bandpass', Q: 0.8});
-    const soft = new BiquadFilterNode(this.context, {type: 'lowpass', Q: 0.3});
+  swish({buffer, volume}: Recording, {at, seconds, from, to, volume: loud, highest}: Swish): () => void {
+    const start = this.after(at);
+    const source = new AudioBufferSourceNode(this.context, {buffer, playbackRate: Math.max(SLOWEST, buffer.duration / seconds)});
     const shape = new GainNode(this.context, {gain: 0});
     const caught = new GainNode(this.context);
     const side = new StereoPannerNode(this.context, {pan: from});
-    band.frequency.setValueCurveAtTime(curveOf(high), start, seconds);
-    soft.frequency.setValueCurveAtTime(curveOf(t => high(t) * 1.5), start, seconds);
-    shape.gain.setValueCurveAtTime(curveOf(loud), start, seconds);
-    side.pan.setValueCurveAtTime(curveOf(t => from + (until - from) * t), start, seconds);
-    source.connect(band).connect(soft).connect(shape).connect(caught).connect(side).connect(to);
-    source.start(start, Math.random() * 0.5);
-    source.stop(start + seconds + 0.02);
-    return () => caught.gain.setTargetAtTime(0, this.context.currentTime, FADE);
+    shape.gain.setValueCurveAtTime(Float32Array.from({length: STEPS}, (_, i) => loud * volume * swell(i / (STEPS - 1))), start, seconds);
+    side.pan.setValueAtTime(from, start);
+    side.pan.linearRampToValueAtTime(to, start + seconds);
+    source.connect(this.above(500)).connect(this.below(highest)).connect(shape).connect(caught).connect(side).connect(this.room.front);
+    source.start(start);
+    source.stop(start + seconds);
+    return () => caught.gain.setTargetAtTime(0, this.context.currentTime, CAUGHT);
   }
 
-  private thump(note: number, decay: number, place: Place) {
-    const {to, start} = this.output(place, 0.12);
-    const wave = new OscillatorNode(this.context, {frequency: note * 1.25});
-    wave.frequency.setValueAtTime(note * 1.25, start);
-    wave.frequency.exponentialRampToValueAtTime(note, start + decay * 0.45);
-    wave.connect(this.struck(start, 0.009, decay))
-      .connect(new WaveShaperNode(this.context, {curve: DRIVEN}))
-      .connect(new BiquadFilterNode(this.context, {type: 'lowpass', frequency: 900, Q: 0.3}))
-      .connect(to);
-    wave.start(start);
-    wave.stop(start + decay * 2);
+  celesta(note: number, place: Place, ring: number) {
+    const start = this.after(place.at);
+    const to = this.output(place, {lowest: LOWEST, highest: 9000, echo: 0.4});
+    for (const {times, volume, seconds} of CELESTA) {
+      const fall = seconds * ring * (440 / note) ** 0.4;
+      const wave = new OscillatorNode(this.context, {frequency: note * times});
+      const shape = new GainNode(this.context, {gain: 0});
+      shape.gain.setValueAtTime(0, start);
+      shape.gain.linearRampToValueAtTime(volume, start + 0.003);
+      shape.gain.setTargetAtTime(0, start + 0.003, fall / 3);
+      wave.connect(shape).connect(to);
+      wave.start(start);
+      wave.stop(start + fall * 2.6);
+    }
   }
 
-  private struck(start: number, attack: number, decay: number) {
-    const shape = new GainNode(this.context, {gain: 0});
-    shape.gain.setValueAtTime(0, start);
-    shape.gain.linearRampToValueAtTime(1, start + attack);
-    shape.gain.setTargetAtTime(0, start + attack, decay / 4);
-    return shape;
-  }
-
-  private output({at = 0, pan = 0, volume}: Place, echo: number) {
-    const to = new GainNode(this.context, {gain: volume});
-    const side = new StereoPannerNode(this.context, {pan});
-    to.connect(side).connect(this.room.front);
-    side.connect(new GainNode(this.context, {gain: echo})).connect(this.room.echo);
-    return {to, start: this.context.currentTime + at};
+  private output({pan = 0, volume}: Place, {lowest, highest, echo}: { lowest: number; highest: number; echo: number }) {
+    const to = this.below(highest);
+    const level = new GainNode(this.context, {gain: volume});
+    to.connect(this.above(lowest)).connect(level);
+    level.connect(new StereoPannerNode(this.context, {pan})).connect(this.room.front);
+    level.connect(new GainNode(this.context, {gain: echo})).connect(this.room.echo);
+    return to;
   }
 
   private newRoom(): Room {
     const front = new GainNode(this.context, {gain: LEVEL});
-    const echo = new GainNode(this.context, {gain: 0.5});
-    const out = new GainNode(this.context);
-    echo.connect(new ConvolverNode(this.context, {buffer: this.reverb})).connect(front);
-    front
-      .connect(new BiquadFilterNode(this.context, {type: 'lowpass', frequency: BRIGHTEST, Q: 0.1}))
-      .connect(new DynamicsCompressorNode(this.context, {threshold: -14, knee: 10, ratio: 5, attack: 0.002, release: 0.12}))
-      .connect(out)
-      .connect(this.context.destination);
-    return {front, echo, out};
+    const echo = new ConvolverNode(this.context, {buffer: this.reverb});
+    echo.connect(front).connect(this.limiter);
+    return {front, echo};
   }
+
+  private warmUp() {
+    const hum = new ConstantSourceNode(this.context, {offset: INAUDIBLE});
+    hum.connect(this.limiter);
+    hum.start();
+    hum.stop(this.context.currentTime + WARM);
+  }
+
+  private readonly after = (seconds = 0) => this.context.currentTime + seconds;
+  private readonly below = (frequency: number) => new BiquadFilterNode(this.context, {type: 'lowpass', frequency, Q: SOFT});
+  private readonly above = (frequency: number) => new BiquadFilterNode(this.context, {type: 'highpass', frequency, Q: SOFT});
 }
 
-const DRIVEN = Float32Array.from({length: 257}, (_, i) => Math.tanh((i / 128 - 1) * 1.4) / Math.tanh(1.4));
+const between = (low: number, high: number) => low + Math.random() * (high - low);
 
-export const between = (low: number, high: number) => low + Math.random() * (high - low);
-
-const curveOf = (course: Course) => Float32Array.from({length: STEPS}, (_, i) => course(i / (STEPS - 1)));
+const swell = (t: number) => Math.sin(Math.PI * t ** 1.35) ** 1.5;
 
 function reverbIn(context: BaseAudioContext) {
-  const length = context.sampleRate * 0.35;
-  const buffer = context.createBuffer(2, length, context.sampleRate);
+  const {sampleRate} = context;
+  const buffer = context.createBuffer(2, Math.round(sampleRate * 0.32), sampleRate);
   for (let side = 0; side < 2; side++) {
     const data = buffer.getChannelData(side);
     let last = 0;
-    for (let i = 0; i < length; i++) data[i] = last += (between(-1, 1) * (1 - i / length) ** 4 - last) * 0.35;
+    for (let i = Math.round(sampleRate * 0.006); i < data.length; i++) {
+      const t = i / data.length;
+      last += (between(-1, 1) - last) * (0.45 - 0.3 * t);
+      data[i] = last * Math.exp(-6 * t) * (1 - t);
+    }
   }
-  return buffer;
-}
-
-function noiseIn(context: BaseAudioContext) {
-  const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = between(-1, 1);
   return buffer;
 }

@@ -1,71 +1,76 @@
 import {Trick} from '../../session/models/session.model';
-import {between, Instruments} from './instruments';
+import {Instruments} from './instruments';
 import {Recording, Recordings} from './recordings';
 
-export type Landing = { mine: boolean; pan: number; trick: Trick; left: number };
+export type Landing = { mine: boolean; pan: number; trick: Trick; last: boolean };
+export type Hand = { cards: number; moves: boolean };
 
-const C4 = 261.625;
-const DOWN = [0, -3, -5, -8, -10, -12, -15, -17, -20];
-const CHORD = [0, 4, 7, 12];
-const WEIGHTS: Partial<Record<Trick, number>> = {SLAM: 1.35, DROP: 1.5, SLINGSHOT: 1.15, FLOAT: 0.65};
+const G5 = 783.99;
+const C6 = 1046.5;
+const FAN = {starts: 0.325, every: 0.025};
+const FAN_AT_ONCE = {starts: 0, every: 0.014};
 
 export class Voices {
   private readonly instruments: Instruments;
-  private readonly landing: () => Recording;
-  private readonly flipping: () => Recording;
+  private readonly card: () => Recording;
+  private readonly thud: () => Recording;
+  private readonly tick: () => Recording;
+  private readonly swish: () => Recording;
+  private readonly slip: Recording;
 
-  constructor(context: BaseAudioContext, private readonly recordings: Recordings) {
+  constructor(context: BaseAudioContext, {cards, thuds, ticks, swishes}: Recordings) {
     this.instruments = new Instruments(context);
-    this.landing = neverTwice(recordings.landings);
-    this.flipping = neverTwice(recordings.flips);
+    this.card = neverTwice(cards);
+    this.thud = neverTwice(thuds);
+    this.tick = neverTwice(ticks);
+    this.swish = oneOf(swishes);
+    this.slip = swishes.at(-1)!;
   }
 
-  land({mine, pan, trick, left}: Landing) {
-    const weight = WEIGHTS[trick] ?? 1;
-    const volume = (mine ? 1.25 : 0.39) * weight;
-    const note = higher(C4, DOWN[Math.min(left, DOWN.length - 1)]!);
-    this.instruments.recording(this.landing(), {pan, volume: 0.15 * volume}, {rate: 1 / weight ** 0.4, brightest: 3200, echo: 0.1});
-    this.instruments.woodenBlock(note, {pan, volume: 0.36 * volume});
-    this.instruments.tone({from: note * 2, decay: 0.2, attack: 0.003, echo: 0.5}, {pan, volume: 0.07 * volume});
-    if (!left) this.instruments.woodenBlock(note * 1.5, {at: 0.07, pan, volume: 0.12 * volume}, 1.4);
+  land({mine, pan, trick, last}: Landing) {
+    const volume = mine ? 1 : 0.34;
+    const slammed = trick === 'SLAM';
+    const weight = 0.3 + (slammed ? 0.4 : 0) + (last ? 0.3 : 0);
+    this.instruments.recording(this.card(), {pan, volume}, {rate: slammed ? 0.92 : 1.06, lowest: 110, highest: mine ? 11000 : 4200});
+    this.instruments.recording(this.thud(), {at: 0.002, pan, volume: volume * weight}, {rate: 0.92, highest: 900});
   }
 
   fly(ms: number, from: number, to: number): () => void {
-    const hard = Math.min(1.3, Math.max(0.75, (480 / ms) ** 0.6));
-    const bright = hard * between(0.92, 1.08);
-    return this.instruments.air({
-      ms, from, to,
-      volume: 0.15 * hard,
-      loud: t => swell(t, 0.4),
-      high: t => bright * (420 + 620 * swell(t, 0.45)),
-    });
+    return this.instruments.swish(this.swish(), {seconds: Math.max(0.05, ms / 1000), from, to, volume: 0.5, highest: 6500});
   }
 
   takeBack() {
-    this.instruments.woodenBlock(147, {volume: 0.2});
+    this.instruments.recording(this.tick(), {volume: 0.22}, {highest: 5000});
+    this.instruments.slip(this.slip, {at: 0.012, volume: 0.22}, {rate: 1.5, lowest: 500, highest: 5000, from: 0.02, seconds: 0.13});
   }
 
   turnOver(along: number, pan: number) {
-    this.instruments.recording(this.flipping(), {pan, volume: 0.14}, {brightest: 3000});
-    this.instruments.woodenBlock(higher(294, along * 10), {pan, volume: 0.17}, 0.6);
+    this.instruments.recording(this.card(), {pan, volume: 0.26}, {rate: 1.2 + along * 0.18, lowest: 260, highest: 5500});
+    this.instruments.recording(this.tick(), {pan, volume: 0.1}, {highest: 7000});
   }
 
-  deal() {
-    this.instruments.recording(this.recordings.deal, {volume: 0.2}, {rate: 1.05, brightest: 6000});
-    this.instruments.woodenBlock(175, {at: 0.42, volume: 0.12});
+  newRound({cards, moves}: Hand) {
+    this.instruments.recording(this.card(), {volume: 0.17}, {rate: 1.2, lowest: 300, highest: 4200});
+    if (moves) this.instruments.swish(this.swish(), {at: 0.008, seconds: 0.23, from: 0.05, to: -0.3, volume: 0.6, highest: 7000});
+    const {starts, every} = moves ? FAN : FAN_AT_ONCE;
+    for (let i = 0; i < cards; i++) {
+      const along = cards > 1 ? i / (cards - 1) : 0.5;
+      const place = {at: starts + i * every + Math.random() * 0.004, pan: (along - 0.5) * 0.6};
+      this.instruments.recording(this.card(), {...place, volume: 0.14 + 0.07 * along}, {rate: 1.22 + 0.24 * along, lowest: 320, highest: 5500});
+      this.instruments.recording(this.tick(), {...place, volume: 0.07}, {rate: 1 + 0.15 * along, lowest: 500, highest: 7000});
+    }
   }
 
   agree() {
-    CHORD.forEach((step, i) => {
-      const note = higher(C4, step);
-      const at = i * 0.085;
-      this.instruments.woodenBlock(note, {at, pan: (i - 1.5) * 0.15, volume: 0.1}, 1.3);
-      this.instruments.tone({from: note * 2, decay: 0.4, attack: 0.004, echo: 0.6}, {at, volume: 0.03});
-    });
+    this.instruments.recording(this.card(), {volume: 0.5}, {lowest: 130, highest: 9000});
+    this.instruments.recording(this.thud(), {at: 0.002, volume: 0.3}, {rate: 0.95, highest: 1000});
+    this.instruments.celesta(G5, {at: 0.004, volume: 0.112}, 0.5);
+    this.instruments.celesta(C6, {at: 0.095, volume: 0.158}, 0.95);
   }
 
   stick(mine: boolean) {
-    this.instruments.tone({from: 360, to: 780, bend: 0.045, attack: 0.004, decay: 0.07, echo: 0.3}, {volume: mine ? 0.3 : 0.16});
+    this.instruments.recording(this.thud(), {volume: mine ? 0.42 : 0.22}, {rate: 1.5, highest: 2200});
+    this.instruments.recording(this.tick(), {at: 0.008, volume: mine ? 0.12 : 0.05}, {highest: 5000});
   }
 
   silence() {
@@ -73,14 +78,9 @@ export class Voices {
   }
 }
 
-const higher = (note: number, steps: number) => note * 2 ** (steps / 12);
-
-const swell = (t: number, top: number) => Math.sin(Math.PI * (t < top ? t / top / 2 : 0.5 + (t - top) / (1 - top) / 2)) ** 2;
+const oneOf = (recordings: Recording[]) => () => recordings[Math.floor(Math.random() * recordings.length)]!;
 
 function neverTwice(recordings: Recording[]) {
   let last: Recording | undefined;
-  return () => {
-    const others = recordings.filter(recording => recording !== last);
-    return last = others[Math.floor(Math.random() * others.length)]!;
-  };
+  return () => last = oneOf(recordings.filter(recording => recording !== last))();
 }

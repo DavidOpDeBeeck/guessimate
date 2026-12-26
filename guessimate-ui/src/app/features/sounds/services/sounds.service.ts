@@ -34,7 +34,7 @@ export class SoundsService {
     if (!on) return this.rest();
     await this.wake();
     clearTimeout(this.example);
-    this.example = window.setTimeout(() => this.play(voices => voices.land({mine: true, pan: 0, trick: 'GLIDE', left: 2})), SETTLED);
+    this.example = window.setTimeout(() => this.play(voices => voices.land({mine: true, pan: 0, trick: 'GLIDE', last: false})), SETTLED);
   }
 
   play<T>(sound: (voices: Voices) => T): T | undefined {
