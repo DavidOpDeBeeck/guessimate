@@ -1,5 +1,6 @@
 import {Component, computed, inject, input} from '@angular/core';
 import {LogoComponent} from '../../shared/ui/logo.component';
+import {TableSounds} from '../sounds/services/table-sounds';
 import {TabletopComponent} from '../tabletops/components/tabletop.component';
 import {TabletopAnimations} from '../tabletops/services/tabletop-animations';
 import {TabletopStore} from '../tabletops/services/tabletop.store';
@@ -16,7 +17,7 @@ import {TableStore} from './table.store';
 @Component({
   selector: 'app-table',
   imports: [CornerComponent, DockComponent, FieldComponent, LogoComponent, StickerSheetComponent, TabletopComponent, WatchersComponent],
-  providers: [TableStore, StickersStore, StickerDrag, TabletopStore, TabletopAnimations],
+  providers: [TableStore, StickersStore, StickerDrag, TabletopStore, TabletopAnimations, TableSounds],
   host: {
     class: 'relative isolate flex min-h-0 flex-1 flex-col text-stone-900 dark:text-stone-100',
     '[class.aside]': 'aside()',

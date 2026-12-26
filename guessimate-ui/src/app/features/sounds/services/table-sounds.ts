@@ -1,0 +1,110 @@
+import {DestroyRef, effect, inject, Injectable, untracked} from '@angular/core';
+import {prefersReducedMotion} from '../../../shared/ui/looks';
+import {Trick} from '../../session/models/session.model';
+import {SessionStore} from '../../session/services/session.store';
+import {hasVoted, Player, TableStore} from '../../table/table.store';
+import type {Voices} from '../audio/voices';
+import {SoundsService} from './sounds.service';
+
+const AGREED = 620;
+const AGREED_STILL = 100;
+
+@Injectable()
+export class TableSounds {
+  private readonly table = inject(TableStore);
+  private readonly session = inject(SessionStore);
+  private readonly sounds = inject(SoundsService);
+
+  private readonly coming = new Set<string>();
+  private readonly waiting = new Set<number>();
+
+  constructor() {
+    let last: 'VOTING' | 'REVEALED' | 'UNKNOWN' = 'UNKNOWN';
+    effect(() => {
+      const now = this.session.disconnected() ? 'UNKNOWN' : this.table.completed() ? 'REVEALED' : 'VOTING';
+      untracked(() => {
+        if (now === 'UNKNOWN') this.silence();
+        if (now === 'VOTING') this.stopWaiting();
+        if (last === 'REVEALED' && now === 'VOTING') this.play(voices => voices.deal());
+      });
+      last = now;
+    });
+    inject(DestroyRef).onDestroy(() => this.silence());
+  }
+
+  myCardFlies(from: number, seat: HTMLElement, ms: number): () => void {
+    const stop = this.play(voices => voices.fly(ms, sideAt(from), sideOf(seat)));
+    return () => stop?.();
+  }
+
+  cardComes(userId: string) {
+    this.coming.add(userId);
+  }
+
+  cardLanded(userId: string, seat: HTMLElement | null, trick: Trick) {
+    this.coming.delete(userId);
+    const players = untracked(this.table.players);
+    const player = players.find(player => player.userId === userId);
+    if (!player || !hasVoted(player)) return;
+    const left = players.filter(player => !this.isIn(player)).length;
+    this.play(voices => voices.land({mine: player.self, pan: seat ? sideOf(seat) : 0, trick, left}));
+  }
+
+  myCardLanded(seat: HTMLElement, trick: Trick) {
+    const me = untracked(this.table.players).find(player => player.self);
+    if (me) this.cardLanded(me.userId, seat, trick);
+  }
+
+  cardTakenBack() {
+    this.play(voices => voices.takeBack());
+  }
+
+  cardsTurnOver(delays: number[]) {
+    delays.forEach((delay, i) => {
+      const along = delays.length > 1 ? i / (delays.length - 1) : 0;
+      const pan = delays.length > 1 ? (along - 0.5) * 0.5 : 0;
+      this.playAfter(delay, voices => voices.turnOver(along, pan));
+    });
+  }
+
+  everyoneAgrees() {
+    this.playAfter(prefersReducedMotion() ? AGREED_STILL : AGREED, voices => voices.agree());
+  }
+
+  stickerLanded(mine: boolean) {
+    this.play(voices => voices.stick(mine));
+  }
+
+  private isIn(player: Player) {
+    return hasVoted(player) && !this.coming.has(player.userId);
+  }
+
+  private play<T>(sound: (voices: Voices) => T) {
+    return untracked(this.session.disconnected) ? undefined : this.sounds.play(sound);
+  }
+
+  private playAfter(ms: number, sound: (voices: Voices) => void) {
+    const timer = window.setTimeout(() => {
+      this.waiting.delete(timer);
+      this.play(sound);
+    }, ms);
+    this.waiting.add(timer);
+  }
+
+  private stopWaiting() {
+    this.waiting.forEach(timer => clearTimeout(timer));
+    this.waiting.clear();
+  }
+
+  private silence() {
+    this.stopWaiting();
+    this.sounds.silence();
+  }
+}
+
+const sideAt = (x: number) => (x / innerWidth - 0.5) * 0.8;
+
+function sideOf(element: HTMLElement) {
+  const {left, width} = element.getBoundingClientRect();
+  return sideAt(left + width / 2);
+}
