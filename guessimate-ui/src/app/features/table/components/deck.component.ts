@@ -1,4 +1,4 @@
-import {Component, computed, effect, inject} from '@angular/core';
+import {Component, computed, effect, inject, signal} from '@angular/core';
 import {CardBackDirective} from '../../../shared/ui/card-back.directive';
 import {SessionStore} from '../../session/services/session.store';
 import {TableStore} from '../table.store';
@@ -9,6 +9,7 @@ const TILTS = [-6, 5, -2, 8, -7, 3, 6, -4];
 const SHIFTS = [-4, 3, -1, 5, -5, 2, 4, -3];
 const HURRY = 5;
 const DOUBLE_TAP = 500;
+const SETTLES = 500;
 const EMPTY = '--from:1;--ms:0ms;--pace:linear';
 
 const gone = (time: number, seconds: number) => .7 * time + .3 * time ** (seconds * .6);
@@ -18,13 +19,15 @@ const paceFrom = (time: number, seconds: number) => {
   return `linear(${steps.map(step => step.toFixed(4)).join()})`;
 };
 
+type NewRound = 'SETTLING' | 'READY';
+
 @Component({
   selector: 'guess-deck',
   imports: [CardBackDirective, ReplayDirective],
   host: {class: 'block'},
   styles: `
     .card { transform-origin: 50% 120%; transition: transform .35s cubic-bezier(.3,1.5,.5,1); transform: translate(var(--x, 0px), var(--y)) rotate(var(--r)); }
-    button:not(:disabled):hover .card { transform: translateY(calc(var(--y) - 6px)) rotate(var(--fan)); }
+    button:not(:disabled, [aria-disabled]):hover .card { transform: translateY(calc(var(--y) - 6px)) rotate(var(--fan)); }
     .drop { animation: drop .45s cubic-bezier(.3,1.5,.5,1) both; }
     @keyframes drop { from { translate: 0 var(--fall, -40px); opacity: 0; scale: 1.15; } to { translate: 0 0; opacity: 1; scale: 1; } }
     .ready { animation: ready 1.8s ease-in-out infinite; }
@@ -37,29 +40,37 @@ const paceFrom = (time: number, seconds: number) => {
     @keyframes pop { from { scale: 1.3; } }
     .tag { animation: tag .35s cubic-bezier(.3,1.7,.5,1) both; }
     @keyframes tag { from { transform: scale(.4) rotate(8deg); } to { transform: rotate(8deg); } }
-    .sticker { animation: sticker .35s .3s cubic-bezier(.3,1.7,.5,1) both; }
+    .sticker { animation: sticker .35s cubic-bezier(.3,1.7,.5,1) both; }
     @keyframes sticker { from { scale: .4; opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .drop, .ready, .tag, .sticker, .pop, .faded { animation: none; } }
   `,
   template: `
     @if (table.revealed()) {
-      <button type="button" (click)="press()" class="group flex cursor-pointer flex-col items-center gap-1 @4xl:gap-3">
+      @let ready = newRound() === 'READY';
+      <button type="button" (click)="press()" [attr.aria-disabled]="ready ? null : true" class="group flex cursor-pointer flex-col items-center gap-1 aria-disabled:cursor-default @4xl:gap-3">
         <span class="relative block h-14 w-10 @4xl:h-24 @4xl:w-[4.3rem]">
           @for (tilt of FRESH; track tilt; let i = $index) {
             <span [guessCardBack]="cardBack()" class="card drop absolute inset-0" [style.animation-delay]="i * 90 + 'ms'"
                   [style]="'--y:' + -i * 3 + 'px;--r:' + tilt + 'deg;--fan:' + tilt * 4 + 'deg'"></span>
           }
-          <span class="absolute inset-0 grid -translate-y-1 place-items-center @4xl:-translate-y-1.5">
-            <span class="sticker grid size-8 -rotate-8 place-items-center rounded-full border-2 border-white bg-sunny text-stone-900 shadow-[0_3px_7px_-2px_rgba(0,0,0,.45)] @4xl:size-12 @4xl:border-3">
-              <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                   class="size-[1.45rem] transition-transform duration-500 group-hover:rotate-360 motion-reduce:transition-none @4xl:size-[2.1rem]">
-                <path d="M18.6 15.2A7.3 7.3 0 1 1 16.2 6" fill="none" stroke-width="4"/>
-                <path d="M20.6 2.6v8.2h-8.2z" stroke-width="2"/>
-              </svg>
+          @if (ready) {
+            <span class="absolute inset-0 grid -translate-y-1 place-items-center @4xl:-translate-y-1.5">
+              <span class="sticker grid size-8 -rotate-8 place-items-center rounded-full border-2 border-white bg-sunny text-stone-900 shadow-[0_3px_7px_-2px_rgba(0,0,0,.45)] @4xl:size-12 @4xl:border-3">
+                <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                     class="size-[1.45rem] transition-transform duration-500 group-hover:rotate-360 motion-reduce:transition-none @4xl:size-[2.1rem]">
+                  <path d="M18.6 15.2A7.3 7.3 0 1 1 16.2 6" fill="none" stroke-width="4"/>
+                  <path d="M20.6 2.6v8.2h-8.2z" stroke-width="2"/>
+                </svg>
+              </span>
             </span>
-          </span>
+          }
         </span>
-        <span class="font-bricolage text-sm font-semibold whitespace-nowrap">New round</span>
+        <span class="relative font-bricolage text-sm font-semibold whitespace-nowrap">
+          <span [class]="ready ? 'faded' : 'invisible'">New round</span>
+          @if (!ready) {
+            <span class="absolute inset-0 text-center">Revealing</span>
+          }
+        </span>
       </button>
     } @else {
       <button type="button" (click)="press()" [disabled]="!table.canReveal()" [attr.aria-label]="'Reveal, ' + table.votesRemaining() + ' left'"
@@ -145,19 +156,23 @@ export class DeckComponent {
     return `--from:${from};--ms:${left}ms;--pace:${paceFrom(time, seconds)}`;
   });
 
-  private changed = 0;
+  protected readonly newRound = signal<NewRound>('SETTLING');
+  private pressed = 0;
 
   constructor() {
-    effect(() => {
-      this.table.revealed();
-      this.changed = performance.now();
+    effect(onCleanup => {
+      this.newRound.set(this.table.revealed() && !this.table.sawReveal() ? 'READY' : 'SETTLING');
+      if (!this.table.revealed() || !this.table.sawReveal()) return;
+      const settling = window.setTimeout(() => this.newRound.set('READY'), SETTLES);
+      onCleanup(() => clearTimeout(settling));
     });
   }
 
   protected press() {
-    if (performance.now() - this.changed < DOUBLE_TAP) return;
-    this.changed = performance.now();
-    if (this.table.revealed()) this.table.startRound();
-    else this.table.revealCards();
+    if (performance.now() - this.pressed < DOUBLE_TAP) return;
+    if (!this.table.revealed()) this.table.revealCards();
+    else if (this.newRound() === 'READY') this.table.startRound();
+    else return;
+    this.pressed = performance.now();
   }
 }

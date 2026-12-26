@@ -31,6 +31,7 @@ What people can do in Guessimate. Keep it to one line per promise, and update it
 
 - The cards turn over above their seat and glide into piles, the most votes first. The title and History show the result
   once every card is open.
+- "New round" comes once its cards have dropped, so a tap meant to reveal never skips the result.
 - Who didn't vote stays visible: their empty places slide together into a last pile, "No vote", with the names below.
 - A round gets at most two badges: one about the votes, such as Consensus or Outlier, and one about the session, such as
   On fire. Tapping a badge says what it means.
