@@ -2,7 +2,8 @@ import {afterNextRender, Component, DestroyRef, ElementRef, EnvironmentInjector,
 import {Location} from '@angular/common';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationStart, Router, RouterOutlet} from '@angular/router';
-import {PRIMARY, SCROLLED, SCROLLER} from '../../shared/ui/looks';
+import {PRIMARY} from '../../shared/ui/looks';
+import {ScrollerComponent} from '../../shared/ui/scroller.component';
 import {close, comeIn, cover, open, swap} from './screen-motion';
 
 export type ScreenData = {
@@ -12,7 +13,7 @@ export type ScreenData = {
 
 @Component({
   selector: 'app-screen',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, ScrollerComponent],
   host: {
     role: 'dialog',
     'aria-modal': 'true',
@@ -27,11 +28,9 @@ export type ScreenData = {
           <h2 class="shrink-0 pt-4 font-bricolage text-3xl font-semibold tracking-tight @xl:pt-2 @xl:text-4xl">{{ screen.title }}</h2>
         }
       }
-      <div #page tabindex="-1" [class]="scroller + ' pt-4 pb-5 outline-none [mask-image:linear-gradient(to_bottom,transparent,#000_16px,#000_calc(100%-20px),transparent)]'">
-        <div [class]="scrolled">
-          <router-outlet #outlet="outlet" (activate)="opened(outlet.activatedRoute)"/>
-        </div>
-      </div>
+      <guess-scroller #page tabindex="-1" class="pt-4 pb-5 outline-none [mask-image:linear-gradient(to_bottom,transparent,#000_16px,#000_calc(100%-20px),transparent)]">
+        <router-outlet #outlet="outlet" (activate)="opened(outlet.activatedRoute)"/>
+      </guess-scroller>
 
       <div class="shrink-0 pt-2 pb-5 @xl:pb-8">
         <button type="button" (click)="close()" [class]="primary + ' w-full [--tilt:0deg]'">
@@ -48,12 +47,10 @@ export class ScreenComponent {
   private readonly location = inject(Location);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(EnvironmentInjector);
-  private readonly page = viewChild.required<ElementRef<HTMLElement>>('page');
+  private readonly page = viewChild.required<string, ElementRef<HTMLElement>>('page', {read: ElementRef});
   private readonly table = this.router.createUrlTree(['.'], {relativeTo: inject(ActivatedRoute).parent});
 
   protected readonly primary = PRIMARY;
-  protected readonly scroller = SCROLLER;
-  protected readonly scrolled = SCROLLED;
   protected readonly screen = signal<ScreenData | null>(null);
 
   private readonly tableIsPreviousStep = this.openedFromTable() || !!history.state?.tableIsPreviousStep;

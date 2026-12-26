@@ -13,19 +13,6 @@ export const TEXT_ACTION =
 export const STICKER =
   'inline-block whitespace-nowrap rounded-md bg-sunny px-2 py-0.5 font-bricolage text-[11px] font-semibold text-stone-900 shadow-[0_2px_6px_-2px_rgba(0,0,0,.3)]';
 
-export const TILE =
-  'group relative cursor-pointer rounded-2xl border transition duration-200 hover:border-stone-400 active:scale-[.98] aria-pressed:border-coral aria-pressed:ring-2 aria-pressed:ring-coral dark:aria-pressed:border-coral';
-
-export const TILE_CORNER = 'top-[3.33px] right-[3.33px]';
-
-export const TILE_INSIDE = 'absolute inset-0 overflow-hidden rounded-[.95rem]';
-
-export const SCROLLER =
-  '-mx-5 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pl-5 @xl:-mx-8 @xl:pl-8';
-
-export const SCROLLED =
-  'flex w-[calc(min(100cqw,var(--container-2xl))-2.5rem)] grow flex-col @xl:w-[calc(min(100cqw,var(--container-2xl))-4rem)]';
-
 export const firstName = (name: string) => name.split(' ')[0]!;
 
 export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
