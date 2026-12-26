@@ -10,7 +10,7 @@ import {BARE, fitSeats, pileShapes, pilesWidth, SEAT, Size, WITH_PLACEMATS} from
 import {airFrames, flightOf, Pose, RUSH, touchdown} from '../motion/flight';
 import {land} from '../motion/landing';
 import {Leave, leaveOf} from '../motion/leave';
-import {LIFT, openAfter, Side, stackedAfter, turnsAfter, turnToPile} from '../motion/reveal';
+import {LIFT, openAfter, printsOf, Side, stackedAfter, turnsAfter, turnToPile} from '../motion/reveal';
 import {trail} from '../motion/trail';
 import {hasVoted, Player, TableStore} from '../table.store';
 import {PilesComponent} from './piles.component';
@@ -52,9 +52,9 @@ type Start = { place: Pose; width: number; side: Side };
               @if (vote.type === 'VOTED') {
                 <div data-card [class]="'relative size-full ' + (player.self ? '' : 'motion-safe:animate-deal')">
                   @if (player.self) {
-                    <div class="absolute inset-0 grid place-items-center rounded-[calc(var(--card)*.14)] border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.42)] font-semibold dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900">
-                      <span class="absolute top-[6%] left-[9%] text-[max(9px,calc(var(--card)*.15))] leading-none text-stone-400">{{ vote.estimate }}</span>
-                      {{ vote.estimate }}
+                    <div class="absolute inset-0 grid place-items-center rounded-[calc(var(--card)*.14)] border border-stone-200 bg-white font-bricolage text-[calc(var(--card)*.42)] font-semibold shadow-[0_4px_10px_-6px_rgba(0,0,0,.45)] dark:border-stone-300 dark:bg-paper-dark dark:text-stone-900">
+                      <span data-print="corner" class="absolute top-[6%] left-[9%] text-[max(9px,calc(var(--card)*.15))] leading-none text-stone-400">{{ vote.estimate }}</span>
+                      <span data-print="face">{{ vote.estimate }}</span>
                     </div>
                   } @else {
                     <div class="absolute inset-0" [guessCardBack]="player.cardBack"></div>
@@ -65,7 +65,7 @@ type Start = { place: Pose; width: number; side: Side };
               } @else {
                 <div [class]="'grid size-full place-items-center rounded-[calc(var(--card)*.14)] border-2 border-dashed ' + (onPlacemat() && !table.revealed() ? 'border-transparent' : player.self ? 'border-on-table-coral/60 bg-coral/5' : 'border-on-table-line')">
                   @if (table.revealed()) {
-                    <span class="text-lg text-on-table-line">–</span>
+                    <span data-print="face" class="text-lg text-on-table-line">–</span>
                   } @else {
                     <span class="text-center text-[max(10px,calc(var(--card)*.14))] leading-tight font-semibold text-on-table-coral">Your<br>turn</span>
                   }
@@ -227,7 +227,7 @@ export class FieldComponent {
       starts.set(userId, {
         place: poseOf(card ?? seat, seat),
         width: seat.offsetWidth * lift,
-        side: vote.type === 'VOTED' && !self ? {type: 'FACE_DOWN', cardBack} : {type: 'FACE_UP'},
+        side: vote.type === 'VOTED' && !self ? {type: 'FACE_DOWN', cardBack} : {type: 'FACE_UP', prints: printsOf(seat)},
       });
     }
     return starts;
