@@ -4,6 +4,7 @@ import {prefersReducedMotion} from '../../../shared/ui/motion';
 import {Trick} from '../../session/models/session.model';
 import {isVoteFor} from '../../session/models/votes';
 import {SessionStore} from '../../session/services/session.store';
+import {TableSounds} from '../../sounds/services/table-sounds';
 import {TabletopAnimations} from '../../tabletops/services/tabletop-animations';
 import {Air, airShadow, airTransform, bend, clamp, flightOf, isTurnedOver, Point, Pose, RUSH, touchdown} from '../motion/flight';
 import {DRAG, Gesture, isFree, LONG_PRESS, Sample, trickOf, velocityOf} from '../motion/gesture';
@@ -95,6 +96,7 @@ export class HandComponent {
   protected readonly table = inject(TableStore);
   private readonly session = inject(SessionStore);
   private readonly tabletopAnimations = inject(TabletopAnimations);
+  private readonly sounds = inject(TableSounds);
   private readonly app = inject(ApplicationRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -132,7 +134,10 @@ export class HandComponent {
     if (vote.type === 'NOT_VOTED' || !this.table.canPlay()) return;
     const card = vote.estimate;
     if (this.out().has(card) && this.gone() !== card) return;
-    if (this.gone() !== card) this.flyHome(card);
+    if (this.gone() !== card) {
+      this.sounds.cardTakenBack();
+      this.flyHome(card);
+    }
     this.table.takeBack();
   }
 
@@ -330,6 +335,7 @@ export class HandComponent {
       this.remove(element);
       this.putBack(card);
       this.table.vote(card, trick);
+      this.sounds.myCardLanded(seat, trick);
       return;
     }
     const mine = this.table.myVote();
@@ -367,6 +373,7 @@ export class HandComponent {
     const show = (it: HTMLElement, air: Air) => it.style.transform = airOf(it, air, size);
     show(element, flight.at(0));
     const endTrail = trail(element, this.air(), flight.duration, trick, width);
+    const endSound = this.sounds.myCardFlies(from.x, seat, flight.duration);
 
     let course = {from: 0, since: performance.now(), duration: flight.duration};
     const step = (now: number) => {
@@ -380,6 +387,7 @@ export class HandComponent {
       if (leave && course.since + course.duration - now <= leave.before) makeWay();
       if (!this.table.isMyVote(card)) {
         endTrail();
+        endSound();
         if (twin) this.remove(twin);
         this.inAir--;
         this.comeBack(seat);
@@ -399,10 +407,12 @@ export class HandComponent {
         return;
       }
       endTrail();
+      endSound();
       this.inAir--;
       makeWay();
       this.putBack(card);
       this.table.landed(card);
+      this.sounds.myCardLanded(seat, trick);
       this.showSeat(seat);
       this.app.tick();
       this.remove(element);

@@ -6,6 +6,7 @@ import {UnfoldComponent} from '../../../shared/ui/unfold.component';
 import {CardBackPickerComponent} from '../../card-backs/components/card-back-picker.component';
 import {DebugService} from '../../debug/services/debug.service';
 import {SessionStore} from '../../session/services/session.store';
+import {SoundsService} from '../../sounds/services/sounds.service';
 import {ChoiceComponent, Option} from '../components/choice.component';
 import {RowComponent} from '../components/row.component';
 import {SwitchComponent} from '../components/switch.component';
@@ -22,6 +23,7 @@ import {SwitchComponent} from '../components/switch.component';
     </label>
     <guess-card-back-picker class="my-3" [current]="store.cardBack()" (changed)="store.setCardBack($event)"/>
     <guess-choice label="Look" [options]="looks" [value]="themeService.theme()" (changed)="themeService.setTheme($event)"/>
+    <guess-switch label="Sounds" [on]="soundsService.on()" (changed)="soundsService.turn($event)"/>
     <div>
       <guess-switch label="Debug log" [on]="debugService.debugMode()" (changed)="debugService.setDebugMode($event)"/>
       <guess-unfold [open]="debugService.debugMode()">
@@ -34,6 +36,7 @@ export class PreferencesPageComponent {
 
   protected readonly store = inject(SessionStore);
   protected readonly themeService = inject(ThemeService);
+  protected readonly soundsService = inject(SoundsService);
   protected readonly debugService = inject(DebugService);
 
   protected readonly looks: Option<ThemePreference>[] = [

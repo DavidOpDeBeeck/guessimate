@@ -49,6 +49,7 @@ Anyone can change these, and everyone sees the change at once.
 ## Your own settings
 
 - Your name, the back of your cards, and a light, dark or system look.
+- Soft sounds for what the cards do, off until you turn them on. The browser remembers it.
 - A debug log of what your browser sent and received.
 
 ## Connection

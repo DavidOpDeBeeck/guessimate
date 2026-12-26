@@ -3,13 +3,14 @@ import {CardBackDirective, cardBackLook} from '../../../shared/ui/card-back.dire
 import {prefersReducedMotion} from '../../../shared/ui/motion';
 import {Trick, Vote} from '../../session/models/session.model';
 import {isVoteFor} from '../../session/models/votes';
+import {TableSounds} from '../../sounds/services/table-sounds';
 import {PlacematComponent} from '../../tabletops/components/placemat.component';
 import {TabletopStore} from '../../tabletops/services/tabletop.store';
 import {BARE, fitSeats, pileShapes, pilesWidth, SEAT, Size, WITH_PLACEMATS} from '../fit';
 import {airFrames, flightOf, Pose, RUSH, touchdown} from '../motion/flight';
 import {land} from '../motion/landing';
 import {Leave, leaveOf} from '../motion/leave';
-import {LIFT, openAfter, Side, turnToPile} from '../motion/reveal';
+import {LIFT, openAfter, Side, stackedAfter, turnsAfter, turnToPile} from '../motion/reveal';
 import {trail} from '../motion/trail';
 import {hasVoted, Player, TableStore} from '../table.store';
 import {PilesComponent} from './piles.component';
@@ -91,6 +92,7 @@ export class FieldComponent {
 
   protected readonly table = inject(TableStore);
   private readonly tabletop = inject(TabletopStore);
+  private readonly sounds = inject(TableSounds);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
 
@@ -165,14 +167,22 @@ export class FieldComponent {
       const revealed = this.table.revealed();
       untracked(() => {
         if (!revealed) this.toSeats();
-        else if (first || !this.table.sawReveal() || prefersReducedMotion()) this.toPiles();
-        else if (this.phase() === 'seats') this.gathering = window.setTimeout(() => this.gather(), Math.max(0, this.liftedAt + LIFT - performance.now()));
+        else if (first || !this.table.sawReveal()) this.toPiles();
+        else if (prefersReducedMotion()) {
+          this.toPiles();
+          this.sounds.cardsTurnOver([0]);
+          this.celebrate();
+        } else if (this.phase() === 'seats') this.gathering = window.setTimeout(() => this.gather(), Math.max(0, this.liftedAt + LIFT - performance.now()));
         first = false;
       });
     });
   }
 
   readonly mySeat = () => this.host.querySelector<HTMLElement>('[data-my-slot]');
+
+  private seatOf(userId: string) {
+    return this.host.querySelector<HTMLElement>(`[data-seat="${userId}"] .seat`);
+  }
 
   private toSeats() {
     this.stopReveal();
@@ -182,6 +192,7 @@ export class FieldComponent {
   private toPiles() {
     this.stopReveal();
     this.phase.set('piles');
+    this.sounds.cardsGathered();
     this.table.openCards();
   }
 
@@ -194,20 +205,28 @@ export class FieldComponent {
     const starts = this.starts();
     this.phase.set('piles');
     afterNextRender(() => {
+      this.sounds.cardsGathered();
       const cards = [...this.host.querySelectorAll<HTMLElement>('[data-pile-card]')];
       const places = cards.map(card => poseOf(card, card));
       cards.forEach((card, i) => {
         const start = starts.get(card.dataset['pileCard']!);
         if (start) turnToPile(card, {...start.place, scale: start.width / card.offsetWidth}, places[i]!, start.side, i, cards.length);
       });
+      this.sounds.cardsTurnOver(cards.flatMap((card, i) => card.dataset['estimate'] ? [turnsAfter(i, cards.length)] : []));
+      this.celebrate();
       this.opening = window.setTimeout(() => this.table.openCards(), openAfter(cards.length));
     }, {injector: this.injector});
+  }
+
+  private celebrate() {
+    const [agreed, ...others] = this.table.votePiles();
+    if (agreed && agreed.cards.length > 1 && !others.length) this.sounds.everyoneAgrees(stackedAfter(agreed.cards.length - 1, this.table.inRound().length));
   }
 
   private starts() {
     const starts = new Map<string, Start>();
     for (const {userId, self, vote, cardBack} of this.table.players()) {
-      const seat = this.host.querySelector<HTMLElement>(`[data-seat="${userId}"] .seat`);
+      const seat = this.seatOf(userId);
       if (!seat) continue;
       const card = seat.querySelector<HTMLElement>('[data-card]');
       const lift = card ? Number.parseFloat(getComputedStyle(card).scale) || 1 : 1;
@@ -248,10 +267,14 @@ export class FieldComponent {
   }
 
   private flyIn(userId: string, thrown: Trick, again: boolean) {
-    if (prefersReducedMotion() || document.hidden) return;
+    if (prefersReducedMotion()) {
+      this.sounds.cardComes(userId);
+      return queueMicrotask(() => this.sounds.cardLanded(userId, this.seatOf(userId), thrown));
+    }
+    if (document.hidden) return;
     const arrives = this.table.arriving();
     afterNextRender(() => {
-      const seat = this.host.querySelector<HTMLElement>(`[data-seat="${userId}"] .seat`);
+      const seat = this.seatOf(userId);
       const card = seat?.querySelector<HTMLElement>('[data-card]');
       const table = this.host.closest<HTMLElement>('guess-table');
       const felt = this.host.closest<HTMLElement>('[data-felt]');
@@ -299,6 +322,7 @@ export class FieldComponent {
         }
       }
       arrives(duration);
+      this.sounds.cardComes(userId);
 
       const rush = () => {
         const left = duration - Number(inAir.currentTime ?? 0);
@@ -315,7 +339,10 @@ export class FieldComponent {
         endTwin?.();
         this.rushes.delete(rush);
       };
-      inAir.finished.then(landed, () => {
+      inAir.finished.then(() => {
+        landed();
+        this.sounds.cardLanded(userId, seat, trick);
+      }, () => {
         landed();
         arrives(0);
       });

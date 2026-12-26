@@ -1,6 +1,7 @@
 import {afterNextRender, computed, DestroyRef, effect, ElementRef, inject, Injector, linkedSignal, Signal, signal, untracked} from '@angular/core';
 import {prefersReducedMotion} from '../../../shared/ui/motion';
 import {Emoji} from '../../session/models/session.model';
+import {TableSounds} from '../../sounds/services/table-sounds';
 import {gatheredAfter} from '../motion/reveal';
 import {TableStore} from '../table.store';
 import {act} from './acts';
@@ -17,11 +18,13 @@ const SLIDE = 0.6;
 const REACH = 220;
 const NEAR = 20;
 const TOWARDS = 0.68;
+const LANDS = 40;
 
 export class PlacedStickers implements Board {
   private readonly table = inject(TableStore);
   private readonly stickers = inject(StickersStore);
   private readonly drag = inject(StickerDrag);
+  private readonly sounds = inject(TableSounds);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -221,7 +224,7 @@ export class PlacedStickers implements Board {
     const element = this.elementOf(sticker);
     const to = this.placeOn(sticker);
     if (!element || !to) return;
-    if (calm) return;
+    if (calm) return this.sounds.stickerLanded(sticker.self);
     const from = launch?.from ?? this.catchUp(sticker) ?? (sticker.self ? pointOf(this.placeOnSheet(sticker.type), this.origin()) : this.nameOf(sticker));
     const there = !!from && Math.hypot(from.x - to.x, from.y - to.y) < 3;
     const travel = !from || there ? 0 : this.send(sticker, launch && Math.hypot(launch.velocity.x, launch.velocity.y) >= FLICK
@@ -237,6 +240,7 @@ export class PlacedStickers implements Board {
     if (travel) element.animate([{opacity: 0}, {opacity: 0}], {duration: travel});
     replay(element, contact + 190);
     setTimeout(() => element.isConnected && this.answer(sticker), contact);
+    setTimeout(() => element.isConnected && this.sounds.stickerLanded(sticker.self), travel + LANDS);
   }
 
   private answer(sticker: Placed) {

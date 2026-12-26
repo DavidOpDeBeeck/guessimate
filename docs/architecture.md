@@ -160,6 +160,7 @@ Each folder in `guessimate-ui/src/app/features` is one part of the app.
 | `session/services/session.store.ts` | The connection, joining, and the lobby as the server last sent it |
 | `session/services/lobby-events.ts` | The lobby after each event |
 | `table/table.store.ts` | The lobby as the table shows it: your card is there before the server says so, and the reveal waits for cards in the air |
+| `sounds/services/table-sounds.ts` | Which [sound](#sounds) goes with what happens at the table |
 | `app.routes.ts` | The pages. Settings, Profile, History and the debug log are screens over the table. |
 
 `index.html` picks light or dark before the app has loaded, by the same rule as `ThemeService`. Change them together.
@@ -177,6 +178,24 @@ Safari needs some care with what flies over the table:
 
 On a touch screen, `:hover` stays on what was tapped last. The cards in your hand look at the kind of pointer instead: a
 mouse or a pencil raises a card, a finger doesn't.
+
+### Sounds
+
+The table only tells `TableSounds` what happened. `SoundsService` knows whether you want to hear it, and `audio/voices.ts`
+what it sounds like.
+
+- A browser keeps a page silent until someone taps, and complains about one that tries. So `SoundsService` first makes its
+  `AudioContext` in a tap, and only then loads the voices and the recordings. With sounds off it does neither.
+- A landing never depends on what someone voted. Nobody may hear a vote.
+- Each sound goes with a movement and stops when that's cut short. A new round, a lost connection, another browser tab and
+  leaving the table cancel what was still to come.
+- Everyone agreeing is read from the cards on the table, so its notes don't wait for the badges from the server.
+- The fan of a new round in `audio/voices.ts` follows the delays of `.place` in `hand.component.ts`. Change them together.
+- The limiter in `audio/instruments.ts` makes the first 100 milliseconds it hears too soft. So it's warmed up with something
+  inaudible, stays when the rest is silenced, and the example you hear when you turn sounds on waits for it.
+
+The recordings in `public/sounds` are trimmed from [Casino Audio](https://kenney.nl/assets/casino-audio) and
+[50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) by Kenney, both in the public domain (CC0).
 
 ## Metrics and traces
 
