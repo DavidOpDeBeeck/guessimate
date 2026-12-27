@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+  <g class="bit" style="--x:1.5px;--y:-4px">
+    <path data-outline="" d="M32.500 9h.1" fill="white" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M32.500 9h.1" stroke="var(--color-coral, #ff5a3c)" stroke-width="5.5" stroke-linecap="round"/>
+  </g>
+  <g class="bit" style="--x:4px;--y:-1px">
+    <path data-outline="" d="M40.500 20.500h.1" fill="white" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M40.500 20.500h.1" stroke="var(--color-coral, #ff5a3c)" stroke-width="5.5" stroke-linecap="round"/>
+  </g>
+  <g class="bit" style="--x:-1px;--y:-4px">
+    <path data-outline="" d="M22.500 9.300h.1" fill="white" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M22.500 9.300h.1" stroke="#ffbe1a" stroke-width="5.5" stroke-linecap="round"/>
+  </g>
+  <g class="bit" style="--x:4px;--y:1.5px">
+    <path data-outline="" d="M39 32h.1" fill="white" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M39 32h.1" stroke="#ffbe1a" stroke-width="5.5" stroke-linecap="round"/>
+  </g>
+  <g class="cone" style="transform-origin:8px 41px">
+    <path data-outline="" d="M7.500 41 16.500 19 29 31.500Z" fill="white" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M7.500 41 16.500 19 29 31.500Z" fill="var(--color-coral, #ff5a3c)" stroke="var(--color-coral, #ff5a3c)" stroke-width="3" stroke-linejoin="round"/>
+    <path d="m13 28 7 7" stroke="#ffbe1a" stroke-width="4"/>
+    <path d="M27 21.500c1.500-4 5-3 6.500-6.500" stroke="#ffbe1a" stroke-width="3.2" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -123,8 +123,9 @@ Every 15 seconds the server removes who is no longer connected, and tells the re
 ## Adding a design
 
 The web app owns the artwork, names and animations. The lobby saves and shares IDs. The two builds are independent,
-so **register the same ID in both lists**. Keep the first entry in each pair the same. It is the default when a
-player joins or a session starts. Keep existing IDs stable for saved games and browser preferences.
+so **register the same ID in both**. Keep existing IDs stable for saved games and browser preferences.
+For card backs and tables, keep the first entry in both lists the same. It is the default when a player joins or a
+session starts. For stickers, follow [Adding a sticker](#adding-a-sticker).
 
 | Design | Web app, under `guessimate-ui/src/app/features` | Lobby, under `drivenadapter` |
 |---|---|---|
@@ -167,6 +168,22 @@ In `tabletop.ts`, give the table an ID, a name, its themes and its animations. U
   table without a placemat counts as plain. New ones are only for something none of these five can do.
 - The settings show the middle of the surface, with the table's name at the bottom left: white on a dark table, dark on any
   other. Check that you can read it there.
+
+## Adding a sticker
+
+Use [Heart](../guessimate-ui/src/app/features/stickers/heart/sticker.ts) as an example. Each sticker has a folder
+under `guessimate-ui/src/app/features/stickers`.
+
+- In `sticker.ts`, give the sticker its ID, accessible name, imported drawing and animations. Register it in
+  [stickers.ts](../guessimate-ui/src/app/features/stickers/stickers.ts) in sheet order.
+- Use the existing ID for a change of artwork. For a new reaction, add the same ID to the
+  [web app's Emoji type](../guessimate-ui/src/app/features/session/models/session.model.ts) and the
+  [lobby's Emoji enum](../guessimate-lobby/api/src/main/java/app/dodb/guessimate/lobby/api/event/Emoji.java).
+- In `drawing.svg`, use a 48 by 48 view box and mark the white outline paths with `data-outline`. Those paths
+  also draw the gap left on the sheet. The first reveal with reactions enabled loads the drawings. The sheet,
+  moving stickers and cards reuse inline copies so the parts can move independently.
+- In `animations.ts`, define `idle` for hovering and replaying the drawing, and `landed` for the effect on the card.
+  Check tapping, dragging, replaying and taking the sticker back with two players and with reduced motion.
 
 ## Database
 

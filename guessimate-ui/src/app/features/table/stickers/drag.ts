@@ -1,9 +1,9 @@
 import {afterNextRender, DestroyRef, effect, EnvironmentInjector, inject, Injectable, signal, untracked} from '@angular/core';
 import {prefersReducedMotion} from '../../../shared/ui/motion';
 import {Emoji} from '../../session/models/session.model';
+import {stickerDrawing} from '../../stickers/drawing';
 import {clamp} from '../motion/flight';
 import {DRAG, LONG_PRESS, Sample, velocityOf} from '../motion/gesture';
-import {emoteSvg} from './drawings';
 import {Launch} from './flights';
 import {StickersStore} from './stickers.store';
 
@@ -103,10 +103,13 @@ export class StickerDrag {
     const around = air.getBoundingClientRect();
     const element = document.createElement('span');
     element.style.cssText = `position:absolute;left:${-size / 2}px;top:${-size / 2}px;width:${size}px;height:${size}px;will-change:transform`;
-    element.innerHTML = `<span style="display:block;width:100%;height:100%">${emoteSvg(type, true)}</span>`;
+    const held = document.createElement('span');
+    held.style.cssText = 'display:block;width:100%;height:100%';
+    held.append(stickerDrawing(type) ?? art.innerText);
+    element.append(held);
     air.appendChild(element);
     const hand: Held = {
-      element, size, art: element.firstElementChild as HTMLElement,
+      element, size, art: held,
       x: box.left + box.width / 2 - around.left, y: box.top + box.height / 2 - around.top,
       turn: -7, scale: 1, to: {x: 0, y: 0}, samples: [{x, y, t}], frame: 0,
     };

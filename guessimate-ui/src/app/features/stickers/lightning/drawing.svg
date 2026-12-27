@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+  <g class="bolt" style="transform-origin:24px 24px">
+    <path data-outline="" d="M28.500 5.500 11.500 27H22l-3.500 15.500L37 20.500H26Z" fill="white" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M28.500 5.500 11.500 27H22l-3.500 15.500L37 20.500H26Z" fill="#ffbe1a" stroke="#ffbe1a" stroke-width="3" stroke-linejoin="round"/>
+    <path class="flash" opacity="0" d="M28.500 5.500 11.500 27H22l-3.500 15.500L37 20.500H26Z" fill="#fff6c9" stroke="#fff6c9" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+</svg>

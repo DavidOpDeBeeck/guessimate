@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+  <path data-outline="" d="M24.500 4.500C26.500 12.500 38 17.500 38 29.800a14 14 0 0 1-28 0c0-6.300 3.300-10.300 6.800-13.600.4 3.500 1.900 5.600 3.900 5.600 3.300-4.300 1.300-10.800 3.800-17.300Z" fill="white" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+  <path class="flame" style="transform-origin:24px 42px" d="M24.500 4.500C26.500 12.500 38 17.500 38 29.800a14 14 0 0 1-28 0c0-6.300 3.300-10.300 6.800-13.600.4 3.500 1.900 5.600 3.900 5.600 3.300-4.300 1.300-10.800 3.800-17.300Z" fill="var(--color-coral, #ff5a3c)"/>
+  <path class="ember" style="transform-origin:24px 42px" d="M24 25.500c3.800 3.800 6.500 6.500 6.500 10.500a6.500 6.500 0 0 1-13 0c0-4 2.700-6.700 6.500-10.500Z" fill="#ffbe1a"/>
+</svg>
