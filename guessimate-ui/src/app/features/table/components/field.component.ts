@@ -39,12 +39,11 @@ type Start = { place: Pose; width: number; side: Side };
       <ul class="absolute inset-0 m-auto flex flex-wrap content-center justify-center pt-(--around)" [class.lifted]="lifted()" [style]="fit()" [style.--lift.ms]="LIFT">
         @for (player of table.players(); track player.userId) {
           @let vote = player.vote;
-          @let mat = placemat();
           @let canTakeBack = player.self && vote.type === 'VOTED' && table.canPlay();
           <li [attr.data-seat]="player.userId" class="relative flex w-[calc(var(--card)+var(--pad))] flex-col items-center gap-[calc(var(--around)+4px)]">
             <guess-placemat [gone]="lifted()" [style.transform]="'rotate(' + tilt(player) + 'deg)'"/>
             <div [class]="'seat relative h-[calc(var(--card)*1.4)] w-(--card) ' + (canTakeBack ? 'cursor-pointer' : '')"
-                 [attr.data-ink]="mat.type === 'LAID' && mat.lightText && !table.revealed() ? 'placemat' : null"
+                 [attr.data-placemat-text]="table.revealed() ? null : placemat()?.textColor"
                  [attr.data-my-slot]="player.self ? '' : null"
                  [attr.title]="canTakeBack ? 'Take it back' : null"
                  (click)="player.self && takenBack.emit()"
@@ -101,7 +100,7 @@ export class FieldComponent {
 
   protected readonly LIFT = LIFT;
   protected readonly placemat = this.tabletop.placemat;
-  protected readonly onPlacemat = computed(() => this.placemat().type === 'LAID');
+  protected readonly onPlacemat = computed(() => !!this.placemat());
   protected readonly size = signal<Size>({width: 0, height: 0});
   private readonly seats = computed(() => {
     const spacing = this.onPlacemat() ? WITH_PLACEMATS : BARE;

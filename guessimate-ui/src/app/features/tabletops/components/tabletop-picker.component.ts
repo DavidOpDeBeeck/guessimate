@@ -13,7 +13,7 @@ import {TabletopService} from '../services/tabletop.service';
       <button guessTile [chosen]="tabletop.id === shown()" (click)="changed.emit(tabletop.id)"
               class="h-16 border-stone-900/12 @xl:h-18 dark:border-white/12 dark:hover:border-stone-500">
         <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true" class="absolute inset-0 size-full">
-          <image [attr.href]="look.surface" y="-370" width="1000" height="700" preserveAspectRatio="none"/>
+          <image [attr.href]="look.theme.surface" y="-370" width="1000" height="700" preserveAspectRatio="none"/>
         </svg>
         <span [class]="'absolute bottom-1.5 left-2.5 font-bricolage text-sm leading-5 font-semibold @xl:bottom-2 @xl:left-3.5 @xl:text-base ' + (look.dark ? 'text-white' : 'text-stone-900')">{{ tabletop.name }}</span>
       </button>

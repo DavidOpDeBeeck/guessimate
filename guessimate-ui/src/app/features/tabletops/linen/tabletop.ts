@@ -1,17 +1,28 @@
 import type {TabletopDefinition} from '../tabletop-definition';
+import {ladybird, clothRipple, ladybirds} from './animations';
+import lightSurface from './surface-light.svg';
+import lightPlacemat from './placemat-light.svg';
+import darkSurface from './surface-dark.svg';
+import darkPlacemat from './placemat-dark.svg';
 
 export const linen = {
   id: 'linen',
   name: 'Linen',
-  theme: 'DAY_AND_NIGHT',
-  placemat: {type: 'LAID', text: 'LIKE_THE_TABLE'},
-  overlay: 'NONE',
+
+  themes: {
+    light: {
+      surface: lightSurface,
+      placemat: {drawing: lightPlacemat, textColor: 'DARK'}
+    },
+    dark: {
+      surface: darkSurface,
+      placemat: {drawing: darkPlacemat, textColor: 'LIGHT'}
+    }
+  },
+
   animations: {
-    type: 'PLAYING',
-    ambient: [
-      () => import('./ladybird').then(module => module.ladybird)
-    ],
-    cardLanded: () => import('../animations/ripples').then(module => module.clothRipple),
-    consensus: () => import('./ladybird').then(module => module.ladybirds)
+    ambient: ladybird,
+    cardLanded: clothRipple,
+    consensus: ladybirds
   }
 } satisfies TabletopDefinition;

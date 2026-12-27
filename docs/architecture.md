@@ -132,30 +132,36 @@ player joins or a session starts. Keep existing IDs stable for saved games and b
 | Table | [tabletops/tabletops.ts](../guessimate-ui/src/app/features/tabletops/tabletops.ts) | [FixedTabletopRepository](../guessimate-lobby/application/src/main/java/app/dodb/guessimate/lobby/drivenadapter/tabletop/FixedTabletopRepository.java) |
 
 1. Add a folder named after the ID next to the web app list. For a card back, add a `card-back.ts` that satisfies
-   `CardBackDefinition` and a `drawing.svg`. For a table, follow [Adding a table](#adding-a-table).
+   `CardBackDefinition` and import `drawing.svg` as `drawing`. For a table, follow [Adding a table](#adding-a-table).
 2. Import the definition into the web app list where it should appear in the picker. Add the ID to the lobby list.
    The lobby ignores unknown changes and gives someone joining with an unknown card back the default.
-3. Check both pickers and play a round in two browsers. Check the other player sees your choice. The web app serves
-   the SVGs as separate files under `/card-backs/` and `/tabletops/`. Nginx lets browsers cache them for a day.
+3. Check both pickers and play a round in two browsers. Check the other player sees your choice.
+
+Import each SVG beside its definition. The build checks that the file exists and gives the import the type
+[`SvgUrl`](../guessimate-ui/src/app/shared/svg-url.ts). Angular writes the drawing to `/media/` with a hash of its
+contents in the filename. Nginx lets browsers cache that file for a year. Editing the drawing gives it a new URL.
 
 ## Adding a table
 
 Follow [Adding a design](#adding-a-design). See [Pond](../guessimate-ui/src/app/features/tabletops/pond/tabletop.ts)
 for a table with all the parts.
 
-| File | What it is |
-|---|---|
-| `tabletop.ts` | A `TabletopDefinition` with the ID, name, theme, placemat, overlay and animation loaders. Use `text: 'LIGHT'` for light text on a placemat. |
-| `surface-light.svg`, `surface-dark.svg` | The table itself. For `ALWAYS_DARK`, supply only the dark version of each drawing. |
-| `placemat-light.svg`, `placemat-dark.svg` | What a card goes on. The web app reads the path with ID `outline` for the moving line around a seat. |
-| `overlay-light.svg`, `overlay-dark.svg` | Optional scenery at the left and right edge, over anything that moves |
+In `tabletop.ts`, give the table an ID, a name, its themes and its animations. Use
+[`TabletopDefinition`](../guessimate-ui/src/app/features/tabletops/tabletop-definition.ts) to check the definition.
 
-- Every table but Plain has a surface, a placemat, at least one `ambient` animation (now and then) and one for
-  `consensus` (everyone picked the same card). `cardLanded` (your own card landed) and the overlay are optional.
+- Supply `themes.dark`. Add `themes.light` if the table has a light version. With only a dark version, as on
+  [Felt](../guessimate-ui/src/app/features/tabletops/felt/tabletop.ts), everyone sees that version.
+- Each theme needs a `surface`. Omit `placemat` or `overlay` when there is no drawing for it.
+- A placemat has a `drawing` and a `textColor` of `LIGHT` or `DARK`. Give its outline path the ID `outline`
+  for the moving line around a seat.
 - An overlay stays within 136 pixels of the left and right edge, and 108 of the top. It only shows when the cards leave
   that much free. Place things at a fixed distance from the top or the bottom, not at a share of the height.
-- Put animations in the table's folder and shared ones in `tabletops/animations`. Use `import()` in the definition
-  so only the current table loads its animations. Check the drawings in both themes and with reduced motion.
+- Set a loader for `ambient` (now and then), `cardLanded` (your own card landed) and `consensus` (everyone chose
+  the same card). Use `noAnimation` for any that should do nothing. Use `shuffle` to vary an effect without
+  repeating it twice in a row.
+- Put the loaders in [animations.ts](../guessimate-ui/src/app/features/tabletops/pond/animations.ts) beside the
+  definition. Use `import()` so only the current table loads its animations. Shared effects go in
+  `tabletops/animations`. Check the drawings in both themes and with reduced motion.
 - Text and lines on a table use the `on-table` colours from `styles.css`: `soft`, `name`, `coral`, `line` and `off`. Their
   values follow the table: darker on a light drawing, light on a table that's always dark, the usual ones on any other. A
   table without a placemat counts as plain. New ones are only for something none of these five can do.

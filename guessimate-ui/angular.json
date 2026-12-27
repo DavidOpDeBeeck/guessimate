@@ -19,21 +19,14 @@
               {
                 "glob": "**/*",
                 "input": "public"
-              },
-              {
-                "glob": "*/*.svg",
-                "input": "src/app/features/card-backs",
-                "output": "card-backs"
-              },
-              {
-                "glob": "*/*.svg",
-                "input": "src/app/features/tabletops",
-                "output": "tabletops"
               }
             ],
             "styles": [
               "src/styles.css"
-            ]
+            ],
+            "loader": {
+              ".svg": "file"
+            }
           },
           "configurations": {
             "production": {
@@ -60,7 +53,8 @@
                   "replace": "src/environments/environment.ts",
                   "with": "src/environments/environment.development.ts"
                 }
-              ]
+              ],
+              "outputHashing": "media"
             }
           },
           "defaultConfiguration": "production"
@@ -91,16 +85,6 @@
               {
                 "glob": "**/*",
                 "input": "public"
-              },
-              {
-                "glob": "*/*.svg",
-                "input": "src/app/features/card-backs",
-                "output": "card-backs"
-              },
-              {
-                "glob": "*/*.svg",
-                "input": "src/app/features/tabletops",
-                "output": "tabletops"
               }
             ],
             "styles": [

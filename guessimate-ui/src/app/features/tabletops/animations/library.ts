@@ -1,34 +1,28 @@
-import type {AnimationLoader} from '../tabletop-definition';
 import type {TabletopLook} from '../services/tabletop.service';
-import {oneOf, Stage, TableAnimation} from './stage';
-
-const load = (animation: AnimationLoader) => animation().catch(() => undefined);
+import {load} from './loaders';
+import type {Stage, TableAnimation} from './stage';
 
 export type Animations = {
-  ambient?: () => TableAnimation;
+  ambient?: TableAnimation;
   cardLanded?: TableAnimation;
   consensus?: TableAnimation;
   newStage: (host: HTMLElement, seat?: HTMLElement) => Stage;
 };
 
 export async function animationsOf(look: TabletopLook): Promise<Animations | undefined> {
-  if (look.animations.type === 'NONE') return undefined;
-  const {ambient, cardLanded, consensus} = look.animations;
-  const [now, landed, agreed] = await Promise.all([
-    Promise.all(ambient.map(load)),
-    cardLanded === 'NONE' ? undefined : load(cardLanded),
-    load(consensus)
+  const loaders = look.tabletop.animations;
+  const [ambient, cardLanded, consensus] = await Promise.all([
+    load(loaders.ambient),
+    load(loaders.cardLanded),
+    load(loaders.consensus)
   ]);
+  if (!ambient && !cardLanded && !consensus) return undefined;
+
+  const {Stage} = await import('./stage');
   return {
-    ambient: shuffled(now.filter(animation => !!animation)),
-    cardLanded: landed,
-    consensus: agreed,
+    ambient,
+    cardLanded,
+    consensus,
     newStage: (host, seat) => new Stage(host, look, seat),
   };
-}
-
-function shuffled(all: TableAnimation[]) {
-  if (!all.length) return undefined;
-  let last: TableAnimation | undefined;
-  return () => last = oneOf(all.length > 1 ? all.filter(each => each !== last) : all);
 }

@@ -10,7 +10,7 @@ const DRAWING =
 const CORAL = `url("data:image/svg+xml,${encodeURIComponent(DRAWING)}")`;
 
 export const cardBackLook = (id: string | null) => ({
-  backgroundImage: id ? `url("/card-backs/${cardBackFor(id).id}/drawing.svg"), ${CORAL}` : CORAL,
+  backgroundImage: id ? `url("${cardBackFor(id).drawing}"), ${CORAL}` : CORAL,
   backgroundSize: '100% 100%',
   borderRadius: '14% / 10%',
   overflow: 'hidden',

@@ -1,68 +1,63 @@
 import {inject, Injectable} from '@angular/core';
 import {ThemeService} from '../../../core/services/theme.service';
-import type {TabletopDefinition} from '../tabletop-definition';
+import type {PlacematDefinition, TabletopDefinition, TabletopTheme} from '../tabletop-definition';
 
-export type PlacematLook = {type: 'NONE'} | {type: 'LAID'; background: string; outline: string; lightText: boolean};
-
-type Preview = {
+export type Preview = {
   tabletop: TabletopDefinition;
-  surface: string;
+  theme: TabletopTheme;
   dark: boolean;
 };
 
-export type TabletopLook = {
-  surface: string;
-  placemat: PlacematLook;
-  overlay: {type: 'NONE'} | {type: 'SHOWN'; drawing: string};
-  animations: TabletopDefinition['animations'];
-  dark: boolean;
+type Placemat = {
+  background: string;
+  outline: string;
+  textColor: PlacematDefinition['textColor'];
+};
+
+export type TabletopLook = Preview & {
+  placemat?: Placemat;
   ink: 'theme' | 'day' | 'deep';
 };
-
-const drawing = (id: string, part: 'surface' | 'placemat' | 'overlay', dark: boolean) =>
-  `/tabletops/${id}/${part}-${dark ? 'dark' : 'light'}.svg`;
 
 @Injectable({providedIn: 'root'})
 export class TabletopService {
   private readonly theme = inject(ThemeService);
 
   preview(tabletop: TabletopDefinition): Preview {
-    const dark = tabletop.theme === 'ALWAYS_DARK' || this.theme.dark();
-    return {tabletop, dark, surface: drawing(tabletop.id, 'surface', dark)};
+    const {light, dark} = tabletop.themes;
+    return light && !this.theme.dark()
+      ? {tabletop, theme: light, dark: false}
+      : {tabletop, theme: dark, dark: true};
   }
 
-  async load({tabletop, surface, dark}: Preview): Promise<TabletopLook> {
-    const {id, theme, animations} = tabletop;
-    const overlay: TabletopLook['overlay'] = tabletop.overlay === 'SHOWN'
-      ? {type: 'SHOWN', drawing: drawing(id, 'overlay', dark)}
-      : {type: 'NONE'};
+  async load(preview: Preview): Promise<TabletopLook> {
+    const {tabletop, theme, dark} = preview;
     const [placemat] = await Promise.all([
-      loadPlacemat(tabletop, dark),
-      drawn(surface),
-      overlay.type === 'SHOWN' && drawn(overlay.drawing)
+      theme.placemat && loadPlacemat(theme.placemat),
+      drawn(theme.surface),
+      theme.overlay && drawn(theme.overlay)
     ]);
     return {
-      surface, placemat, overlay, animations, dark,
-      ink: theme === 'ALWAYS_DARK' ? 'deep' : dark || placemat.type === 'NONE' ? 'theme' : 'day'
+      ...preview,
+      placemat,
+      ink: !tabletop.themes.light ? 'deep' : dark || !placemat ? 'theme' : 'day'
     };
   }
 }
 
-async function loadPlacemat({id, placemat}: TabletopDefinition, dark: boolean): Promise<PlacematLook> {
-  if (placemat.type === 'NONE') return placemat;
-  const url = drawing(id, 'placemat', dark);
+async function loadPlacemat({drawing, textColor}: PlacematDefinition): Promise<Placemat | undefined> {
   try {
-    const response = await fetch(url);
-    if (!response.ok) return {type: 'NONE'};
+    const response = await fetch(drawing);
+    if (!response.ok) return undefined;
     const source = await response.text();
     const svg = new DOMParser().parseFromString(source, 'image/svg+xml');
     const outline = svg.querySelector('path#outline')?.getAttribute('d');
-    if (!outline) return {type: 'NONE'};
+    if (!outline) return undefined;
     const image = `data:image/svg+xml,${encodeURIComponent(source)}`;
     await drawn(image);
-    return {type: 'LAID', background: `url("${image}")`, outline, lightText: placemat.text === 'LIGHT'};
+    return {background: `url("${image}")`, outline, textColor};
   } catch {
-    return {type: 'NONE'};
+    return undefined;
   }
 }
 

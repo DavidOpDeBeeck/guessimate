@@ -1,17 +1,27 @@
-import type {TableAnimation} from './animations/stage';
-
-export type AnimationLoader = () => Promise<TableAnimation>;
+import type {SvgUrl} from '../../shared/svg-url';
+import type {AnimationLoader} from './animations/loaders';
 
 export type TabletopDefinition = {
   id: string;
   name: string;
-  theme: 'DAY_AND_NIGHT' | 'ALWAYS_DARK';
-  placemat: {type: 'NONE'} | {type: 'LAID'; text: 'LIGHT' | 'LIKE_THE_TABLE'};
-  overlay: 'NONE' | 'SHOWN';
-  animations: {type: 'NONE'} | {
-    type: 'PLAYING';
-    ambient: readonly [AnimationLoader, ...AnimationLoader[]];
-    cardLanded: AnimationLoader | 'NONE';
+  themes: {
+    light?: TabletopTheme;
+    dark: TabletopTheme;
+  };
+  animations: {
+    ambient: AnimationLoader;
+    cardLanded: AnimationLoader;
     consensus: AnimationLoader;
   };
+};
+
+export type TabletopTheme = {
+  surface: SvgUrl;
+  placemat?: PlacematDefinition;
+  overlay?: SvgUrl;
+};
+
+export type PlacematDefinition = {
+  drawing: SvgUrl;
+  textColor: 'LIGHT' | 'DARK';
 };

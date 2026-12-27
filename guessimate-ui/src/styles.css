@@ -78,7 +78,12 @@
     --on-table-off: rgb(255 255 255 / .55);
   }
 
-  [data-ink=placemat] {
+  [data-placemat-text=DARK] {
+    --on-table-name: var(--color-stone-600);
+    --on-table-coral: #b8321a;
+  }
+
+  [data-placemat-text=LIGHT] {
     --on-table-name: var(--color-stone-100);
     --on-table-coral: #ffc2b2;
   }

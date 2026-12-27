@@ -2,7 +2,7 @@ import {DestroyRef, effect, inject, Injectable, signal, untracked} from '@angula
 import {fromEvent} from 'rxjs';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TableStore} from '../../table/table.store';
-import type {Animations} from '../animations/library';
+import {Animations, animationsOf} from '../animations/library';
 import type {Stage, TableAnimation} from '../animations/stage';
 import {TabletopStore} from './tabletop.store';
 
@@ -32,14 +32,14 @@ export class TabletopAnimations {
 
     effect(onCleanup => {
       const look = this.tabletop.look();
-      if (!look || look.animations.type === 'NONE' || !this.watched()) return;
+      if (!look || !this.watched()) return;
       let gone = false;
       onCleanup(() => {
         gone = true;
         untracked(() => this.stop());
       });
-      import('../animations/library').then(({animationsOf}) => animationsOf(look)).then(animations => {
-        if (gone) return;
+      animationsOf(look).then(animations => {
+        if (gone || !animations) return;
         this.current = animations;
         this.wait(FIRST);
       }).catch(() => {
@@ -71,7 +71,7 @@ export class TabletopAnimations {
     if (!ambient) return;
     this.timer = window.setTimeout(() => {
       const busy = this.table.moving() || this.table.revealing() || this.table.secondsLeft() !== null || this.stages.size;
-      this.wait(busy || !this.play(ambient()) ? LATER : NEXT);
+      this.wait(busy || !this.play(ambient) ? LATER : NEXT);
     }, low + Math.random() * (high - low));
   }
 

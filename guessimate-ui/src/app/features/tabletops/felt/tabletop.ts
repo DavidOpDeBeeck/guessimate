@@ -1,18 +1,25 @@
 import type {TabletopDefinition} from '../tabletop-definition';
+import {noAnimation, shuffle} from '../animations/loaders';
+import {loneBall, ballsCollide, billiards} from './animations';
+import darkSurface from './surface-dark.svg';
+import darkPlacemat from './placemat-dark.svg';
+import darkOverlay from './overlay-dark.svg';
 
 export const felt = {
   id: 'felt',
   name: 'Felt',
-  theme: 'ALWAYS_DARK',
-  placemat: {type: 'LAID', text: 'LIKE_THE_TABLE'},
-  overlay: 'SHOWN',
+
+  themes: {
+    dark: {
+      surface: darkSurface,
+      placemat: {drawing: darkPlacemat, textColor: 'LIGHT'},
+      overlay: darkOverlay
+    }
+  },
+
   animations: {
-    type: 'PLAYING',
-    ambient: [
-      () => import('./lone-ball').then(module => module.loneBall),
-      () => import('./lone-ball').then(module => module.ballsCollide)
-    ],
-    cardLanded: 'NONE',
-    consensus: () => import('./billiards').then(module => module.billiards)
+    ambient: shuffle(loneBall, ballsCollide),
+    cardLanded: noAnimation,
+    consensus: billiards
   }
 } satisfies TabletopDefinition;
