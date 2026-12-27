@@ -25,11 +25,6 @@ spring:
   jpa:
     open-in-view: false
 
-server:
-  compression:
-    enabled: true
-    mime-types: image/svg+xml
-
 otel:
   trace:
     enabled: ${OTEL_TRACE_ENABLED:false}

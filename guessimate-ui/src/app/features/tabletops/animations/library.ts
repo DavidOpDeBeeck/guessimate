@@ -1,34 +1,8 @@
-import {TabletopAnimation} from '../../session/models/session.model';
-import {TabletopLook} from '../services/tabletop.service';
+import type {AnimationLoader} from '../tabletop-definition';
+import type {TabletopLook} from '../services/tabletop.service';
 import {oneOf, Stage, TableAnimation} from './stage';
 
-const ANIMATIONS: Record<string, () => Promise<TableAnimation>> = {
-  'autumn-leaf': () => import('./autumn-leaf').then(({autumnLeaf}) => autumnLeaf),
-  'balls-collide': () => import('./lone-ball').then(({ballsCollide}) => ballsCollide),
-  'billiards': () => import('./billiards').then(({billiards}) => billiards),
-  'cloth-ripple': () => import('./ripples').then(({clothRipple}) => clothRipple),
-  'dragonfly': () => import('./dragonfly').then(({dragonfly}) => dragonfly),
-  'dust': () => import('./dust').then(({dust}) => dust),
-  'koi': () => import('./koi').then(({koi}) => koi),
-  'koi-school': () => import('./koi').then(({koiSchool}) => koiSchool),
-  'ladybird': () => import('./ladybird').then(({ladybird}) => ladybird),
-  'ladybirds': () => import('./ladybird').then(({ladybirds}) => ladybirds),
-  'lone-ball': () => import('./lone-ball').then(({loneBall}) => loneBall),
-  'rain': () => import('./rain').then(({rain}) => rain),
-  'water-ripple': () => import('./ripples').then(({waterRipple}) => waterRipple),
-  'window-light': () => import('./window-light').then(({windowLight}) => windowLight),
-  'window-light-wide': () => import('./window-light').then(({windowLightWide}) => windowLightWide),
-};
-
-const load = async (name: string) => {
-  try {
-    return await ANIMATIONS[name]?.();
-  } catch {
-    return undefined;
-  }
-};
-
-const loadOne = async (animation: TabletopAnimation) => animation.type === 'PLAYING' ? load(animation.name) : undefined;
+const load = (animation: AnimationLoader) => animation().catch(() => undefined);
 
 export type Animations = {
   ambient?: () => TableAnimation;
@@ -37,9 +11,14 @@ export type Animations = {
   newStage: (host: HTMLElement, seat?: HTMLElement) => Stage;
 };
 
-export async function animationsOf(look: TabletopLook): Promise<Animations> {
+export async function animationsOf(look: TabletopLook): Promise<Animations | undefined> {
+  if (look.animations.type === 'NONE') return undefined;
   const {ambient, cardLanded, consensus} = look.animations;
-  const [now, landed, agreed] = await Promise.all([Promise.all(ambient.map(load)), loadOne(cardLanded), loadOne(consensus)]);
+  const [now, landed, agreed] = await Promise.all([
+    Promise.all(ambient.map(load)),
+    cardLanded === 'NONE' ? undefined : load(cardLanded),
+    load(consensus)
+  ]);
   return {
     ambient: shuffled(now.filter(animation => !!animation)),
     cardLanded: landed,

@@ -32,7 +32,7 @@ export class TabletopAnimations {
 
     effect(onCleanup => {
       const look = this.tabletop.look();
-      if (!look || !this.watched()) return;
+      if (!look || look.animations.type === 'NONE' || !this.watched()) return;
       let gone = false;
       onCleanup(() => {
         gone = true;

@@ -19,6 +19,16 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "*/*.svg",
+                "input": "src/app/features/card-backs",
+                "output": "card-backs"
+              },
+              {
+                "glob": "*/*.svg",
+                "input": "src/app/features/tabletops",
+                "output": "tabletops"
               }
             ],
             "styles": [
@@ -81,6 +91,16 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "*/*.svg",
+                "input": "src/app/features/card-backs",
+                "output": "card-backs"
+              },
+              {
+                "glob": "*/*.svg",
+                "input": "src/app/features/tabletops",
+                "output": "tabletops"
               }
             ],
             "styles": [

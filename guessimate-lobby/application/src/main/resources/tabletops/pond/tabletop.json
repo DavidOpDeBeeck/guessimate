@@ -1,9 +1,0 @@
-{
-  "name": "Pond",
-  "placematText": "LIGHT",
-  "animations": {
-    "ambient": ["koi", "dragonfly", "rain"],
-    "cardLanded": "water-ripple",
-    "consensus": "koi-school"
-  }
-}

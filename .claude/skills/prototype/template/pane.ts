@@ -9,7 +9,7 @@ import {appConfig} from '../app/app.config';
 import {SessionStore} from '../app/features/session/services/session.store';
 import {installClock, nextFrame, pause, setClock} from './clock';
 import {prototype} from './options';
-import {InventedServer, InventedSocket, invented, loadOffered, setServer} from './server';
+import {InventedServer, InventedSocket, invented, setServer} from './server';
 import {shown, Shown} from './shown';
 
 export type Pane = { prepare: (to: Shown) => Promise<void>; play: () => void };
@@ -29,7 +29,6 @@ export function startPane() {
   let server: InventedServer | undefined;
 
   const start = async (to: Shown) => {
-    await (offered ??= loadOffered());
     server?.stop();
     // The page first: an open screen still needs the app to put things back
     app?.components.slice().forEach(component => component.destroy());
@@ -55,7 +54,6 @@ export function startPane() {
     await Promise.race([app.whenStable(), pause(300)]);
     await nextFrame();
   };
-  let offered: Promise<void> | undefined;
   let last: Promise<void> = Promise.resolve();
   let asked = 0;
 

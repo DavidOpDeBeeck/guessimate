@@ -34,7 +34,7 @@ public class LobbyCreationEventHandler {
         var sessionId = new SessionId(event.sessionId());
         var defaultDeck = queryGateway.send(new FindDefaultDeckQuery());
 
-        var lobby = new Lobby(sessionId, defaultDeck, tabletopRepository.getDefault().id());
+        var lobby = new Lobby(sessionId, defaultDeck, tabletopRepository.getDefault());
         lobby.consumeEvents().forEach(eventPublisher::publish);
     }
 }

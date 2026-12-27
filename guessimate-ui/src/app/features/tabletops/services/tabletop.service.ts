@@ -1,55 +1,73 @@
-import {inject, Injectable, signal} from '@angular/core';
-import {HttpClient} from '@angular/common/http';
-import {catchError, Observable, of, tap, timeout} from 'rxjs';
+import {inject, Injectable} from '@angular/core';
 import {ThemeService} from '../../../core/services/theme.service';
-import {Drawing, Tabletop} from '../../session/models/session.model';
+import type {TabletopDefinition} from '../tabletop-definition';
 
-export type PlacematLook = { type: 'NONE' } | { type: 'LAID'; drawing: string; outline: string; lightText: boolean };
+export type PlacematLook = {type: 'NONE'} | {type: 'LAID'; background: string; outline: string; lightText: boolean};
+
+type Preview = {
+  tabletop: TabletopDefinition;
+  surface: string;
+  dark: boolean;
+};
 
 export type TabletopLook = {
-  id: string;
   surface: string;
   placemat: PlacematLook;
-  overlay: { type: 'NONE' } | { type: 'SHOWN'; drawing: string };
-  animations: Tabletop['animations'];
+  overlay: {type: 'NONE'} | {type: 'SHOWN'; drawing: string};
+  animations: TabletopDefinition['animations'];
   dark: boolean;
   ink: 'theme' | 'day' | 'deep';
 };
 
-@Injectable({
-  providedIn: 'root'
-})
+const drawing = (id: string, part: 'surface' | 'placemat' | 'overlay', dark: boolean) =>
+  `/tabletops/${id}/${part}-${dark ? 'dark' : 'light'}.svg`;
+
+@Injectable({providedIn: 'root'})
 export class TabletopService {
-  private readonly http = inject(HttpClient);
   private readonly theme = inject(ThemeService);
 
-  readonly tabletops = signal<Tabletop[]>([]);
-
-  load(): Observable<Tabletop[]> {
-    if (this.tabletops().length) return of(this.tabletops());
-    return this.http.get<Tabletop[]>('/api/tabletops').pipe(
-      timeout(5000),
-      tap(tabletops => this.tabletops.set(tabletops)),
-      catchError(() => of([]))
-    );
+  preview(tabletop: TabletopDefinition): Preview {
+    const dark = tabletop.theme === 'ALWAYS_DARK' || this.theme.dark();
+    return {tabletop, dark, surface: drawing(tabletop.id, 'surface', dark)};
   }
 
-  find(id: string): Tabletop | undefined {
-    return this.tabletops().find(tabletop => tabletop.id === id) ?? this.tabletops()[0];
-  }
-
-  lookOf({id, surface, placemat, overlay, animations}: Tabletop): TabletopLook {
-    const alwaysDark = surface.type === 'ALWAYS_DARK';
-    const dark = alwaysDark || this.theme.dark();
-    const address = (drawing: Drawing) => `/api${drawing.type === 'DAY_AND_NIGHT' && !dark ? drawing.light : drawing.dark}`;
+  async load({tabletop, surface, dark}: Preview): Promise<TabletopLook> {
+    const {id, theme, animations} = tabletop;
+    const overlay: TabletopLook['overlay'] = tabletop.overlay === 'SHOWN'
+      ? {type: 'SHOWN', drawing: drawing(id, 'overlay', dark)}
+      : {type: 'NONE'};
+    const [placemat] = await Promise.all([
+      loadPlacemat(tabletop, dark),
+      drawn(surface),
+      overlay.type === 'SHOWN' && drawn(overlay.drawing)
+    ]);
     return {
-      id,
-      surface: address(surface),
-      placemat: placemat.type === 'NONE' ? placemat : {type: 'LAID', drawing: address(placemat.drawing), outline: placemat.outline, lightText: placemat.text === 'LIGHT'},
-      overlay: overlay.type === 'NONE' ? overlay : {type: 'SHOWN', drawing: address(overlay.drawing)},
-      animations,
-      dark,
-      ink: alwaysDark ? 'deep' : dark || placemat.type === 'NONE' ? 'theme' : 'day',
+      surface, placemat, overlay, animations, dark,
+      ink: theme === 'ALWAYS_DARK' ? 'deep' : dark || placemat.type === 'NONE' ? 'theme' : 'day'
     };
   }
+}
+
+async function loadPlacemat({id, placemat}: TabletopDefinition, dark: boolean): Promise<PlacematLook> {
+  if (placemat.type === 'NONE') return placemat;
+  const url = drawing(id, 'placemat', dark);
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return {type: 'NONE'};
+    const source = await response.text();
+    const svg = new DOMParser().parseFromString(source, 'image/svg+xml');
+    const outline = svg.querySelector('path#outline')?.getAttribute('d');
+    if (!outline) return {type: 'NONE'};
+    const image = `data:image/svg+xml,${encodeURIComponent(source)}`;
+    await drawn(image);
+    return {type: 'LAID', background: `url("${image}")`, outline, lightText: placemat.text === 'LIGHT'};
+  } catch {
+    return {type: 'NONE'};
+  }
+}
+
+async function drawn(url: string) {
+  const image = new Image();
+  image.src = url;
+  await image.decode().catch(() => undefined);
 }

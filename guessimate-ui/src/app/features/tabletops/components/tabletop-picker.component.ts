@@ -1,5 +1,6 @@
 import {Component, computed, inject, input, output} from '@angular/core';
 import {TileComponent} from '../../../shared/ui/tile.component';
+import {tabletopFor, tabletops} from '../tabletops';
 import {TabletopService} from '../services/tabletop.service';
 
 @Component({
@@ -7,8 +8,8 @@ import {TabletopService} from '../services/tabletop.service';
   imports: [TileComponent],
   host: {role: 'group', 'aria-label': 'Table', class: 'grid grid-cols-3 gap-x-2.5 gap-y-3 @xl:gap-x-3'},
   template: `
-    @for (tabletop of tabletops(); track tabletop.id) {
-      @let look = service.lookOf(tabletop);
+    @for (tabletop of tabletops; track tabletop.id) {
+      @let look = service.preview(tabletop);
       <button guessTile [chosen]="tabletop.id === shown()" (click)="changed.emit(tabletop.id)"
               class="h-16 border-stone-900/12 @xl:h-18 dark:border-white/12 dark:hover:border-stone-500">
         <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true" class="absolute inset-0 size-full">
@@ -24,6 +25,6 @@ export class TabletopPickerComponent {
   readonly changed = output<string>();
 
   protected readonly service = inject(TabletopService);
-  protected readonly tabletops = this.service.tabletops;
-  protected readonly shown = computed(() => this.service.find(this.current())?.id);
+  protected readonly tabletops = tabletops;
+  protected readonly shown = computed(() => tabletopFor(this.current()).id);
 }
