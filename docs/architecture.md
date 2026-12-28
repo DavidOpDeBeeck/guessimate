@@ -182,8 +182,8 @@ under `guessimate-ui/src/app/features/stickers`.
   [lobby's Emoji enum](../guessimate-lobby/api/src/main/java/app/dodb/guessimate/lobby/api/event/Emoji.java).
 - In `drawing.svg`, use a 48 by 48 view box and mark the white outline paths with `data-outline`. Those paths
   also draw the gap left on the sheet. The first reveal with reactions enabled loads the drawings. The sheet,
-  moving stickers and cards reuse inline copies so the parts can move independently. The sticker name appears
-  while the drawing loads. The next reveal retries any failed drawings.
+  moving stickers and cards reuse inline copies so the parts can move independently. Only loaded stickers appear on the
+  sheet and on cards. If none load, the sheet stays hidden. The next reveal retries any failed drawings.
 - In `animations.ts`, define `idle` for hovering and replaying the drawing, and `landed` for the effect on the card.
   Check tapping, dragging, replaying and taking the sticker back with two players and with reduced motion.
 

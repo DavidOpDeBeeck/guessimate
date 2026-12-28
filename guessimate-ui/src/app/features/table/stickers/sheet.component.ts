@@ -1,8 +1,7 @@
-import {Component, effect, inject, input} from '@angular/core';
+import {Component, inject, input} from '@angular/core';
 import {ReplayDirective} from '../../../shared/ui/replay.directive';
-import {prepareStickers} from '../../stickers/drawing';
+import {stickerReady} from '../../stickers/drawing';
 import {stickers} from '../../stickers/stickers';
-import {TableStore} from '../table.store';
 import {StickerDrag} from './drag';
 import {EmoteComponent} from './emote.component';
 import {StickersStore} from './stickers.store';
@@ -32,18 +31,20 @@ import {StickersStore} from './stickers.store';
           <span class="absolute top-0 right-0 size-(--fold) rounded-bl-[45%] bg-[linear-gradient(45deg,#fff_20%,#f1ece2_48%,transparent_50%)] dark:bg-[linear-gradient(45deg,#6a645c_20%,#57514a_48%,transparent_50%)]"></span>
         </span>
         @for (design of designs; track design.id; let i = $index) {
-          @let out = stickers.isMine(design.id);
-          @let total = stickers.totals().get(design.id);
           <span class="rise relative block shrink-0">
-            <button type="button" class="place grid size-[calc(var(--st)*1.2)] rotate-(--r) cursor-grab touch-none place-items-center rounded-[26%] active:cursor-grabbing disabled:cursor-default" [style.--r]="TILTS[i]" [disabled]="!stickers.canReact()" [attr.data-react]="design.id"
-                    [attr.aria-label]="design.name + (total ? ', ' + total : '')" [attr.aria-pressed]="out" [title]="out ? 'Take it back' : 'Tap it or throw it'"
-                    (mouseenter)="emote.hover()" (mouseleave)="emote.stop()"
-                    (pointerdown)="drag.press($event, design.id, out ? 'gap' : 'sheet')" (click)="drag.isTap($event) && stickers.tap(design.id)" (contextmenu)="$event.preventDefault()">
-              @let gap = out || drag.held()?.type === design.id;
-              <guess-emote #emote class="w-(--st) text-[#d8d0c1] dark:text-[#292623]" [class.gap]="gap" [mode]="gap ? 'gap' : 'sheet'" [type]="design.id"/>
-            </button>
-            @if (total) {
-              <span class="total pointer-events-none absolute right-0 bottom-0 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-md bg-white px-1 font-bricolage text-[11px] font-semibold text-stone-900 tabular-nums shadow-[0_1px_3px_rgba(40,25,10,.3)] @4xl:h-6 @4xl:min-w-6 @4xl:text-sm" aria-hidden="true" [guessReplay]="total">{{ total }}</span>
+            @if (ready(design.id)) {
+              @let out = stickers.isMine(design.id);
+              @let total = stickers.totals().get(design.id);
+              <button type="button" class="place grid size-[calc(var(--st)*1.2)] rotate-(--r) cursor-grab touch-none place-items-center rounded-[26%] active:cursor-grabbing disabled:cursor-default" [style.--r]="TILTS[i]" [disabled]="!stickers.canReact()" [attr.data-react]="design.id"
+                      [attr.aria-label]="design.name + (total ? ', ' + total : '')" [attr.aria-pressed]="out" [title]="out ? 'Take it back' : 'Tap it or throw it'"
+                      (mouseenter)="emote.hover()" (mouseleave)="emote.stop()"
+                      (pointerdown)="drag.press($event, design.id, out ? 'gap' : 'sheet')" (click)="drag.isTap($event) && stickers.tap(design.id)" (contextmenu)="$event.preventDefault()">
+                @let gap = out || drag.held()?.type === design.id;
+                <guess-emote #emote class="w-(--st) text-[#d8d0c1] dark:text-[#292623]" [class.gap]="gap" [mode]="gap ? 'gap' : 'sheet'" [type]="design.id"/>
+              </button>
+              @if (total) {
+                <span class="total pointer-events-none absolute right-0 bottom-0 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-md bg-white px-1 font-bricolage text-[11px] font-semibold text-stone-900 tabular-nums shadow-[0_1px_3px_rgba(40,25,10,.3)] @4xl:h-6 @4xl:min-w-6 @4xl:text-sm" aria-hidden="true" [guessReplay]="total">{{ total }}</span>
+              }
             }
           </span>
         }
@@ -57,12 +58,6 @@ export class StickerSheetComponent {
   protected readonly stickers = inject(StickersStore);
   protected readonly drag = inject(StickerDrag);
   protected readonly designs = stickers;
+  protected readonly ready = stickerReady;
   protected readonly TILTS = ['-7deg', '5deg', '-3deg', '6deg', '-5deg'];
-
-  constructor() {
-    const table = inject(TableStore);
-    effect(() => {
-      if (table.completed() && this.stickers.enabled()) prepareStickers();
-    });
-  }
 }

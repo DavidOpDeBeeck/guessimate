@@ -19,8 +19,9 @@ export class EmoteComponent {
     effect(() => {
       const mode = this.mode();
       const drawing = stickerDrawing(this.type(), mode === 'gap');
+      if (!drawing) return this.element.replaceChildren();
       this.element.replaceChildren(drawing);
-      if (drawing instanceof SVGSVGElement && mode === 'card') playIdle(drawing, this.type(), this.delay());
+      if (mode === 'card') playIdle(drawing, this.type(), this.delay());
     });
   }
 

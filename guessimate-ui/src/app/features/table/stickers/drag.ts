@@ -96,7 +96,8 @@ export class StickerDrag {
     clearTimeout(this.longPress);
     const air = source.closest('guess-table')?.querySelector('[data-air]');
     const art = source.querySelector<HTMLElement>('guess-emote');
-    if (!air || !art) return null;
+    const drawing = stickerDrawing(type);
+    if (!air || !art || !drawing) return null;
     this.board?.grab(type);
     const size = art.offsetWidth;
     const box = art.getBoundingClientRect();
@@ -105,7 +106,7 @@ export class StickerDrag {
     element.style.cssText = `position:absolute;left:${-size / 2}px;top:${-size / 2}px;width:${size}px;height:${size}px;will-change:transform`;
     const held = document.createElement('span');
     held.style.cssText = 'display:block;width:100%;height:100%';
-    held.append(stickerDrawing(type));
+    held.append(drawing);
     element.append(held);
     air.appendChild(element);
     const hand: Held = {

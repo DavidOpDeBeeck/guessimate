@@ -1,7 +1,7 @@
 import {signal, untracked} from '@angular/core';
 import type {SvgUrl} from '../../shared/svg-url';
 import type {Emoji} from '../session/models/session.model';
-import {stickerFor, stickers} from './stickers';
+import {stickers} from './stickers';
 
 type Drawing = {type: 'IDLE'} | {type: 'LOADING'} | {type: 'READY'; svg: SVGSVGElement} | {type: 'FAILED'};
 
@@ -30,16 +30,13 @@ async function load(url: SvgUrl) {
   return svg;
 }
 
+export function stickerReady(id: Emoji) {
+  return drawings.get(id)?.().type === 'READY';
+}
+
 export function stickerDrawing(id: Emoji, gap = false) {
-  const source = drawings.get(id)!();
-  if (source.type !== 'READY') {
-    const label = document.createElement('span');
-    label.className = gap
-      ? 'block size-full rounded-full border-2 border-dashed border-stone-500'
-      : 'grid size-full place-items-center rounded-xl bg-white px-0.5 text-center text-[clamp(9px,calc(var(--st,3rem)*.18),14px)]/tight font-semibold text-stone-900 shadow-sm';
-    if (!gap) label.textContent = stickerFor(id).name;
-    return label;
-  }
+  const source = drawings.get(id)?.();
+  if (source?.type !== 'READY') return undefined;
   const svg = document.importNode(source.svg, true);
   if (gap) {
     const outlines = [...svg.querySelectorAll('path[data-outline]')];
