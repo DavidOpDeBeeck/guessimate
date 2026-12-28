@@ -1,17 +1,23 @@
-import {Signal, signal} from '@angular/core';
+import {signal, untracked} from '@angular/core';
 import type {SvgUrl} from '../../shared/svg-url';
 import type {Emoji} from '../session/models/session.model';
-import {stickerFor} from './stickers';
+import {stickerFor, stickers} from './stickers';
 
-const drawings = new Map<SvgUrl, Signal<SVGSVGElement | undefined>>();
+type Drawing = {type: 'IDLE'} | {type: 'LOADING'} | {type: 'READY'; svg: SVGSVGElement} | {type: 'FAILED'};
 
-function drawingFor(url: SvgUrl) {
-  const cached = drawings.get(url);
-  if (cached) return cached;
-  const drawing = signal<SVGSVGElement | undefined>(undefined);
-  drawings.set(url, drawing);
-  load(url).then(drawing.set, () => drawings.delete(url));
-  return drawing;
+const drawings = new Map(stickers.map(({id}) => [id, signal<Drawing>({type: 'IDLE'})]));
+
+export function prepareStickers() {
+  for (const {id, drawing} of stickers) {
+    const state = drawings.get(id)!;
+    const {type} = untracked(state);
+    if (type !== 'IDLE' && type !== 'FAILED') continue;
+    state.set({type: 'LOADING'});
+    load(drawing).then(
+      svg => state.set({type: 'READY', svg}),
+      () => state.set({type: 'FAILED'})
+    );
+  }
 }
 
 async function load(url: SvgUrl) {
@@ -25,9 +31,16 @@ async function load(url: SvgUrl) {
 }
 
 export function stickerDrawing(id: Emoji, gap = false) {
-  const source = drawingFor(stickerFor(id).drawing)();
-  if (!source) return undefined;
-  const svg = document.importNode(source, true);
+  const source = drawings.get(id)!();
+  if (source.type !== 'READY') {
+    const label = document.createElement('span');
+    label.className = gap
+      ? 'block size-full rounded-full border-2 border-dashed border-stone-500'
+      : 'grid size-full place-items-center rounded-xl bg-white px-0.5 text-center text-[clamp(9px,calc(var(--st,3rem)*.18),14px)]/tight font-semibold text-stone-900 shadow-sm';
+    if (!gap) label.textContent = stickerFor(id).name;
+    return label;
+  }
+  const svg = document.importNode(source.svg, true);
   if (gap) {
     const outlines = [...svg.querySelectorAll('path[data-outline]')];
     for (const outline of outlines) {

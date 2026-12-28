@@ -154,7 +154,8 @@ In `tabletop.ts`, give the table an ID, a name, its themes and its animations. U
   [Felt](../guessimate-ui/src/app/features/tabletops/felt/tabletop.ts), everyone sees that version.
 - Each theme needs a `surface`. Omit `placemat` or `overlay` when there is no drawing for it.
 - A placemat has a `drawing` and a `textColor` of `LIGHT` or `DARK`. Give its outline path the ID `outline`
-  for the moving line around a seat.
+  for the moving line around a seat. If the drawing fails to load, the table keeps its colours and tries
+  again when the next round starts.
 - An overlay stays within 136 pixels of the left and right edge, and 108 of the top. It only shows when the cards leave
   that much free. Place things at a fixed distance from the top or the bottom, not at a share of the height.
 - Set a loader for `ambient` (now and then), `cardLanded` (your own card landed) and `consensus` (everyone chose
@@ -181,7 +182,8 @@ under `guessimate-ui/src/app/features/stickers`.
   [lobby's Emoji enum](../guessimate-lobby/api/src/main/java/app/dodb/guessimate/lobby/api/event/Emoji.java).
 - In `drawing.svg`, use a 48 by 48 view box and mark the white outline paths with `data-outline`. Those paths
   also draw the gap left on the sheet. The first reveal with reactions enabled loads the drawings. The sheet,
-  moving stickers and cards reuse inline copies so the parts can move independently.
+  moving stickers and cards reuse inline copies so the parts can move independently. The sticker name appears
+  while the drawing loads. The next reveal retries any failed drawings.
 - In `animations.ts`, define `idle` for hovering and replaying the drawing, and `landed` for the effect on the card.
   Check tapping, dragging, replaying and taking the sticker back with two players and with reduced motion.
 

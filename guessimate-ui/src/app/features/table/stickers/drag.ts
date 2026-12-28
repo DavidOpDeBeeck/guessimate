@@ -105,7 +105,7 @@ export class StickerDrag {
     element.style.cssText = `position:absolute;left:${-size / 2}px;top:${-size / 2}px;width:${size}px;height:${size}px;will-change:transform`;
     const held = document.createElement('span');
     held.style.cssText = 'display:block;width:100%;height:100%';
-    held.append(stickerDrawing(type) ?? art.innerText);
+    held.append(stickerDrawing(type));
     element.append(held);
     air.appendChild(element);
     const hand: Held = {

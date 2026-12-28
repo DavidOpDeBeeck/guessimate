@@ -22,6 +22,8 @@ Lessons from earlier reviews, grouped by the change that can bring them back.
 ## Web app
 
 - Check empty, loading and failed states. Show a failed list with a way to try again.
+- After a retry, check that already mounted views show the result.
+- Enable an animated feature while its screen is open and check that all its parts move together.
 - When old data stays up while new data loads, name what's shown, not what was asked for.
 - Try links on a page that's already open as well as on a fresh load.
 - Cleaning a field when it's left must change nothing the second time, or wrong input turns valid.

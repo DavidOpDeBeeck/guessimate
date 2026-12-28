@@ -1,6 +1,6 @@
-import {Component, effect, inject, input, signal} from '@angular/core';
+import {Component, effect, inject, input} from '@angular/core';
 import {ReplayDirective} from '../../../shared/ui/replay.directive';
-import type {StickerDefinition} from '../../stickers/sticker-definition';
+import {prepareStickers} from '../../stickers/drawing';
 import {stickers} from '../../stickers/stickers';
 import {TableStore} from '../table.store';
 import {StickerDrag} from './drag';
@@ -31,7 +31,7 @@ import {StickersStore} from './stickers.store';
           <span class="absolute inset-0 rounded-[calc(var(--st)*.2)] bg-[#e9e3d7] [clip-path:polygon(0_0,calc(100%-var(--fold))_0,100%_var(--fold),100%_100%,0_100%)] dark:bg-[#3a3632]"></span>
           <span class="absolute top-0 right-0 size-(--fold) rounded-bl-[45%] bg-[linear-gradient(45deg,#fff_20%,#f1ece2_48%,transparent_50%)] dark:bg-[linear-gradient(45deg,#6a645c_20%,#57514a_48%,transparent_50%)]"></span>
         </span>
-        @for (design of designs(); track design.id; let i = $index) {
+        @for (design of designs; track design.id; let i = $index) {
           @let out = stickers.isMine(design.id);
           @let total = stickers.totals().get(design.id);
           <span class="rise relative block shrink-0">
@@ -56,13 +56,13 @@ export class StickerSheetComponent {
 
   protected readonly stickers = inject(StickersStore);
   protected readonly drag = inject(StickerDrag);
-  protected readonly designs = signal<readonly StickerDefinition[]>([]);
+  protected readonly designs = stickers;
   protected readonly TILTS = ['-7deg', '5deg', '-3deg', '6deg', '-5deg'];
 
   constructor() {
     const table = inject(TableStore);
     effect(() => {
-      if (table.completed() && this.stickers.enabled()) this.designs.set(stickers);
+      if (table.completed() && this.stickers.enabled()) prepareStickers();
     });
   }
 }

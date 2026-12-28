@@ -1,7 +1,7 @@
 import {Component, effect, ElementRef, inject, input} from '@angular/core';
 import type {Emoji} from '../../session/models/session.model';
 import {stickerDrawing} from '../../stickers/drawing';
-import {playIdle, stickerFor} from '../../stickers/stickers';
+import {playIdle} from '../../stickers/stickers';
 
 @Component({
   selector: 'guess-emote',
@@ -18,9 +18,9 @@ export class EmoteComponent {
   constructor() {
     effect(() => {
       const mode = this.mode();
-      const svg = stickerDrawing(this.type(), mode === 'gap');
-      this.element.replaceChildren(svg ?? stickerFor(this.type()).name);
-      if (svg && mode === 'card') playIdle(svg, this.type(), this.delay());
+      const drawing = stickerDrawing(this.type(), mode === 'gap');
+      this.element.replaceChildren(drawing);
+      if (drawing instanceof SVGSVGElement && mode === 'card') playIdle(drawing, this.type(), this.delay());
     });
   }
 

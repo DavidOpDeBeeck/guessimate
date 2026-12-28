@@ -8,7 +8,8 @@ export type Preview = {
   dark: boolean;
 };
 
-type Placemat = {
+type Placemat = {type: 'FAILED'} | {
+  type: 'READY';
   background: string;
   outline: string;
   textColor: PlacematDefinition['textColor'];
@@ -40,24 +41,24 @@ export class TabletopService {
     return {
       ...preview,
       placemat,
-      ink: !tabletop.themes.light ? 'deep' : dark || !placemat ? 'theme' : 'day'
+      ink: !tabletop.themes.light ? 'deep' : dark || !theme.placemat ? 'theme' : 'day'
     };
   }
 }
 
-async function loadPlacemat({drawing, textColor}: PlacematDefinition): Promise<Placemat | undefined> {
+async function loadPlacemat({drawing, textColor}: PlacematDefinition): Promise<Placemat> {
   try {
     const response = await fetch(drawing);
-    if (!response.ok) return undefined;
+    if (!response.ok) return {type: 'FAILED'};
     const source = await response.text();
     const svg = new DOMParser().parseFromString(source, 'image/svg+xml');
     const outline = svg.querySelector('path#outline')?.getAttribute('d');
-    if (!outline) return undefined;
+    if (!outline) return {type: 'FAILED'};
     const image = `data:image/svg+xml,${encodeURIComponent(source)}`;
     await drawn(image);
-    return {background: `url("${image}")`, outline, textColor};
+    return {type: 'READY', background: `url("${image}")`, outline, textColor};
   } catch {
-    return undefined;
+    return {type: 'FAILED'};
   }
 }
 

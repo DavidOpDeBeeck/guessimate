@@ -14,7 +14,12 @@ export class TabletopStore {
 
   readonly layers = signal<Layer[]>([]);
   readonly look = computed(() => this.layers().at(-1)?.look);
-  readonly placemat = computed(() => this.look()?.placemat);
+  readonly placemat = computed(() => {
+    const placemat = this.look()?.placemat;
+    return placemat?.type === 'READY' ? placemat : undefined;
+  });
+
+  private readonly voting = computed(() => this.session.lobby()?.round.type === 'VOTING');
 
   private readonly wanted = computed(() => {
     const lobby = this.session.lobby();
@@ -25,7 +30,10 @@ export class TabletopStore {
   constructor() {
     effect(onCleanup => {
       const preview = this.wanted();
-      if (!preview || sameTable(preview, untracked(this.look))) return;
+      if (!preview) return;
+      const current = untracked(this.look);
+      const retry = this.voting() && current?.placemat?.type === 'FAILED';
+      if (sameTable(preview, current) && !retry) return;
       let replaced = false;
       onCleanup(() => replaced = true);
       this.tabletops.load(preview).then(look => {
