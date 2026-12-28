@@ -1,4 +1,5 @@
 import {computed, Directive, input} from '@angular/core';
+import {cardBackFor} from '../../features/card-backs/card-backs';
 
 const DRAWING =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140" preserveAspectRatio="none">' +
@@ -8,10 +9,8 @@ const DRAWING =
 
 const CORAL = `url("data:image/svg+xml,${encodeURIComponent(DRAWING)}")`;
 
-export const cardBackDrawing = (id: string) => `/api/card-backs/${encodeURIComponent(id)}.svg`;
-
 export const cardBackLook = (id: string | null) => ({
-  backgroundImage: id ? `url("${cardBackDrawing(id)}"), ${CORAL}` : CORAL,
+  backgroundImage: id ? `url("${cardBackFor(id).drawing}"), ${CORAL}` : CORAL,
   backgroundSize: '100% 100%',
   borderRadius: '14% / 10%',
   overflow: 'hidden',

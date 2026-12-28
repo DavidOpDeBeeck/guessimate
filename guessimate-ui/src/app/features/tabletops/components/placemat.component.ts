@@ -7,8 +7,8 @@ import {TabletopStore} from '../services/tabletop.store';
   template: `
     @for (layer of tabletop.layers(); track layer.id) {
       @let placemat = layer.look.placemat;
-      @if (placemat.type === 'LAID') {
-        <div class="absolute inset-0 bg-size-[100%_100%] transition-opacity duration-600 ease-[ease-in-out] motion-safe:animate-lay motion-reduce:transition-none" [class.opacity-0]="gone() || !$last" [style.background-image]="'url(' + placemat.drawing + ')'"></div>
+      @if (placemat && placemat.type === 'READY') {
+        <div class="absolute inset-0 bg-size-[100%_100%] transition-opacity duration-600 ease-[ease-in-out] motion-safe:animate-lay motion-reduce:transition-none" [class.opacity-0]="gone() || !$last" [style.background-image]="placemat.background"></div>
       }
     }
   `

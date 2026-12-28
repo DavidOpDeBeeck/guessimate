@@ -5,9 +5,8 @@ import {catchError, EMPTY, filter, forkJoin, Observable, retry, Subject, Subscri
 import {environment} from '../../../../environments/environment';
 import {Retry} from '../../../websocket/services/retry';
 import {WebSocketConnection} from '../../../websocket/services/websocket-connection';
-import {CardBackService} from '../../card-backs/services/card-back.service';
+import {cardBackFor} from '../../card-backs/card-backs';
 import {DebugService} from '../../debug/services/debug.service';
-import {TabletopService} from '../../tabletops/services/tabletop.service';
 import {
   AutoJoin,
   Emoji,
@@ -31,14 +30,12 @@ export class SessionStore {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly debugService = inject(DebugService);
-  private readonly cardBackService = inject(CardBackService);
-  private readonly tabletopService = inject(TabletopService);
 
   readonly lobby = signal<LobbyInfo | null>(null);
   readonly estimations = signal<Estimation[]>([]);
 
   private readonly chosenCardBack = signal(localStorage.getItem('cardBack'));
-  readonly cardBack = computed(() => this.lobby()?.users.find(user => user.self)?.cardBack ?? this.cardBackService.find(this.chosenCardBack())?.id ?? null);
+  readonly cardBack = computed(() => this.lobby()?.users.find(user => user.self)?.cardBack ?? cardBackFor(this.chosenCardBack()).id);
 
   private readonly phase = signal<Phase>('loading');
   readonly unreachable = computed(() => this.phase() === 'unreachable');
@@ -172,9 +169,7 @@ export class SessionStore {
     this.loading?.unsubscribe();
     this.loading = forkJoin([
       this.http.get<Session>(`/api/sessions/${encodeURIComponent(this.sessionId)}`),
-      this.fetchHistory(),
-      this.cardBackService.load(),
-      this.tabletopService.load()
+      this.fetchHistory()
     ]).pipe(timeout(10_000)).subscribe({
       next: ([, estimations]) => {
         this.retry.stop();
@@ -205,8 +200,8 @@ export class SessionStore {
 
   private connect(): void {
     const username = this.lobby()?.users.find(user => user.self)?.username || this.chosen.username;
-    const cardBack = this.chosenCardBack();
-    const query = new URLSearchParams({...(username && {username}), ...(cardBack && {cardBack})});
+    const cardBack = cardBackFor(this.chosenCardBack()).id;
+    const query = new URLSearchParams({...(username && {username}), cardBack});
     this.connection.open(`${environment.webSocketBaseUrl}/ws/lobby/${encodeURIComponent(this.sessionId)}?${query}`);
   }
 

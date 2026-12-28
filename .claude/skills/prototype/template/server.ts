@@ -1,7 +1,9 @@
 // The server, invented and in the browser: it answers the app as the real one does, and a scene can make the others do things.
 import {HttpInterceptorFn, HttpResponse} from '@angular/common/http';
 import {delay, of} from 'rxjs';
-import {Actor, CardBack, Deck, Estimation, LobbyInfo, SentEvent, SessionWebSocketCommands, SessionWebSocketEvents, RoundTimer, Tabletop, Trick, UserInfo} from '../app/features/session/models/session.model';
+import {Actor, Deck, Estimation, LobbyInfo, SentEvent, SessionWebSocketCommands, SessionWebSocketEvents, RoundTimer, Trick, UserInfo} from '../app/features/session/models/session.model';
+import {cardBacks} from '../app/features/card-backs/card-backs';
+import {tabletops} from '../app/features/tabletops/tabletops';
 import {NO_REACTION, NOT_VOTED, voteOf} from '../app/features/session/models/votes';
 import {applyEvent} from '../app/features/session/services/lobby-events';
 import {Person, Scene} from './types';
@@ -20,14 +22,6 @@ const DECKS: Deck[] = [
   {name: 'Risk Level', cards: ['L', 'M', 'H']},
 ];
 
-/** The backs and tables this branch has, from the drawings that proxy.conf.mjs serves. */
-let offered: { cardBacks: CardBack[]; tabletops: Tabletop[] };
-export async function loadOffered() {
-  const get = (path: string) => fetch(path).then(response => response.json());
-  const [cardBacks, tabletops] = await Promise.all([get('/api/card-backs'), get('/api/tabletops')]);
-  offered = {cardBacks, tabletops};
-}
-
 let current: InventedServer;
 export const setServer = (server: InventedServer) => current = server;
 
@@ -36,8 +30,6 @@ export const invented: HttpInterceptorFn = request => {
   const {pathname} = new URL(request.url, location.origin);
   const answers: Record<string, unknown> = {
     '/api/decks': DECKS,
-    '/api/card-backs': offered.cardBacks,
-    '/api/tabletops': offered.tabletops,
     '/api/metrics': {activeLobbies: 3, connectedUsers: 14, completedEstimations: 256, choosingLobbies: 2, newLobbiesPerWeek: [4, 6, 3, 7, 9, 8, 11, 12]},
   };
   const body = answers[pathname] ?? (pathname.endsWith('/estimations') ? current.history : {sessionId: 'table'});
@@ -81,7 +73,7 @@ export class InventedServer {
     ];
     this.lobby = {
       sessionId: 'table',
-      configuration: {deck: DECKS[0]!, tabletop: offered.tabletops[0]?.id ?? 'plain', autoReveal: true, autoJoin: 'DISABLED', timerDuration: 'DISABLED', reactionsEnabled: true, trickThrows: true, ...scene.configuration},
+      configuration: {deck: DECKS[0]!, tabletop: tabletops[0].id, autoReveal: true, autoJoin: 'DISABLED', timerDuration: 'DISABLED', reactionsEnabled: true, trickThrows: true, ...scene.configuration},
       round: {type: 'VOTING', timer: {type: 'OFF'}, countdown: {type: 'NOT_STARTED'}},
       users,
     };
@@ -315,7 +307,7 @@ const idOf = (name: string) => name === 'You' ? YOU : name;
 const user = ({name, watches, card, trick, cardBack}: Person, self = false): UserInfo => ({
   userId: self ? YOU : name,
   username: name,
-  cardBack: cardBack ?? offered.cardBacks[0]?.id ?? 'classic',
+  cardBack: cardBack ?? cardBacks[0].id,
   seat: watches ? {type: 'WATCHING'} : {type: 'PLAYING', vote: card ? {type: 'VOTED', estimate: card, trick} : NOT_VOTED},
   reaction: NO_REACTION,
   self,

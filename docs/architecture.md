@@ -22,7 +22,7 @@ the records those carry, and an `application` project:
 | `domain` | `Lobby`, `Session`, their state and values, and the rules. No gateways, storage or clock: the handler passes in what they need to know. | `usecase`, `port`, `drivenadapter` |
 | `usecase` | Command and query handlers | |
 | `port` | What the use cases need from outside | `usecase`, `drivenadapter` |
-| `drivenadapter` | The database, the views, drawings from the classpath, and sending to browsers | |
+| `drivenadapter` | The database, the views, allowed card back and table IDs, and sending to browsers | |
 | `drivingadapter` | HTTP controllers, the WebSocket, timers and jobs | `drivenadapter` |
 
 `ArchitectureTest` checks this. Each layer has one configuration class. With `@EnableSMD` it finds its
@@ -120,30 +120,72 @@ Every 15 seconds the server removes who is no longer connected, and tells the re
 4. Add it to `session.model.ts`, `lobby-events.ts` and `session.store.ts` in the web app, and to `server.ts` in the
    prototype skill.
 
+## Adding a design
+
+The web app owns the artwork, names and animations. The lobby saves and shares IDs. The two builds are independent,
+so **register the same ID in both**. Keep existing IDs stable for saved games and browser preferences.
+For card backs and tables, keep the first entry in both lists the same. It is the default when a player joins or a
+session starts. For stickers, follow [Adding a sticker](#adding-a-sticker).
+
+| Design | Web app, under `guessimate-ui/src/app/features` | Lobby, under `drivenadapter` |
+|---|---|---|
+| Card back | [card-backs/card-backs.ts](../guessimate-ui/src/app/features/card-backs/card-backs.ts) | [FixedCardBackRepository](../guessimate-lobby/application/src/main/java/app/dodb/guessimate/lobby/drivenadapter/cardback/FixedCardBackRepository.java) |
+| Table | [tabletops/tabletops.ts](../guessimate-ui/src/app/features/tabletops/tabletops.ts) | [FixedTabletopRepository](../guessimate-lobby/application/src/main/java/app/dodb/guessimate/lobby/drivenadapter/tabletop/FixedTabletopRepository.java) |
+
+1. Add a folder named after the ID next to the web app list. For a card back, add a `card-back.ts` that satisfies
+   `CardBackDefinition` and import `drawing.svg` as `drawing`. For a table, follow [Adding a table](#adding-a-table).
+2. Import the definition into the web app list where it should appear in the picker. Add the ID to the lobby list.
+   The lobby ignores unknown changes and gives someone joining with an unknown card back the default.
+3. Check both pickers and play a round in two browsers. Check the other player sees your choice.
+
+Import each SVG beside its definition. The build checks that the file exists and gives the import the type
+[`SvgUrl`](../guessimate-ui/src/app/shared/svg-url.ts). Angular writes the drawing to `/media/` with a hash of its
+contents in the filename. Nginx lets browsers cache that file for a year. Editing the drawing gives it a new URL.
+
 ## Adding a table
 
-A table is a folder in `guessimate-lobby/application/src/main/resources/tabletops`, and its ID in the list in
-`ClasspathTabletopRepository`.
+Follow [Adding a design](#adding-a-design). See [Pond](../guessimate-ui/src/app/features/tabletops/pond/tabletop.ts)
+for a table with all the parts.
 
-| File | What it is |
-|---|---|
-| `tabletop.json` | Its name and the names of its `animations`. `"placematText": "LIGHT"` when the text on a placemat is always light. Leave out what it doesn't have. |
-| `surface-light.svg`, `surface-dark.svg` | The table itself. Only a dark one means everyone sees that. |
-| `placemat-light.svg`, `placemat-dark.svg` | What a card goes on. The path with the ID `outline` is its edge. |
-| `overlay-light.svg`, `overlay-dark.svg` | Optional scenery at the left and right edge, over anything that moves |
+In `tabletop.ts`, give the table an ID, a name, its themes and its animations. Use
+[`TabletopDefinition`](../guessimate-ui/src/app/features/tabletops/tabletop-definition.ts) to check the definition.
 
-- Every table but Plain has a surface, a placemat, at least one `ambient` animation (now and then) and one for
-  `consensus` (everyone picked the same card). `cardLanded` (your own card landed) and the overlay are optional.
+- Supply `themes.dark`. Add `themes.light` if the table has a light version. With only a dark version, as on
+  [Felt](../guessimate-ui/src/app/features/tabletops/felt/tabletop.ts), everyone sees that version.
+- Each theme needs a `surface`. Omit `placemat` or `overlay` when there is no drawing for it.
+- A placemat has a `drawing` and a `textColor` of `LIGHT` or `DARK`. Give its outline path the ID `outline`
+  for the moving line around a seat. If the drawing fails to load, the table keeps its colours and tries
+  again when the next round starts.
 - An overlay stays within 136 pixels of the left and right edge, and 108 of the top. It only shows when the cards leave
   that much free. Place things at a fixed distance from the top or the bottom, not at a share of the height.
-- The animations are in `tabletops/animations` in the web app, one file per kind, named in `library.ts`. Tables can share them.
+- Set a loader for `ambient` (now and then), `cardLanded` (your own card landed) and `consensus` (everyone chose
+  the same card). Use `noAnimation` for any that should do nothing. Use `shuffle` to vary an effect without
+  repeating it twice in a row.
+- Put the loaders in [animations.ts](../guessimate-ui/src/app/features/tabletops/pond/animations.ts) beside the
+  definition. Use `import()` so only the current table loads its animations. Shared effects go in
+  `tabletops/animations`. Check the drawings in both themes and with reduced motion.
 - Text and lines on a table use the `on-table` colours from `styles.css`: `soft`, `name`, `coral`, `line` and `off`. Their
   values follow the table: darker on a light drawing, light on a table that's always dark, the usual ones on any other. A
   table without a placemat counts as plain. New ones are only for something none of these five can do.
 - The settings show the middle of the surface, with the table's name at the bottom left: white on a dark table, dark on any
   other. Check that you can read it there.
-- The server doesn't start when a table has other light drawings than dark ones, and `TabletopTest` loads them all. Nothing
-  checks the animations, and a name the web app doesn't know plays nothing, so look at a new table in the browser.
+
+## Adding a sticker
+
+Use [Heart](../guessimate-ui/src/app/features/stickers/heart/sticker.ts) as an example. Each sticker has a folder
+under `guessimate-ui/src/app/features/stickers`.
+
+- In `sticker.ts`, give the sticker its ID, accessible name, imported drawing and animations. Register it in
+  [stickers.ts](../guessimate-ui/src/app/features/stickers/stickers.ts) in sheet order.
+- Use the existing ID for a change of artwork. For a new reaction, add the same ID to the
+  [web app's Emoji type](../guessimate-ui/src/app/features/session/models/session.model.ts) and the
+  [lobby's Emoji enum](../guessimate-lobby/api/src/main/java/app/dodb/guessimate/lobby/api/event/Emoji.java).
+- In `drawing.svg`, use a 48 by 48 view box and mark the white outline paths with `data-outline`. Those paths
+  also draw the gap left on the sheet. The first reveal with reactions enabled loads the drawings. The sheet,
+  moving stickers and cards reuse inline copies so the parts can move independently. Only loaded stickers appear on the
+  sheet and on cards. If none load, the sheet stays hidden. The next reveal retries any failed drawings.
+- In `animations.ts`, define `idle` for hovering and replaying the drawing, and `landed` for the effect on the card.
+  Check tapping, dragging, replaying and taking the sticker back with two players and with reduced motion.
 
 ## Database
 

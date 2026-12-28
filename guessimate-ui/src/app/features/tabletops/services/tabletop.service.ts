@@ -1,55 +1,69 @@
-import {inject, Injectable, signal} from '@angular/core';
-import {HttpClient} from '@angular/common/http';
-import {catchError, Observable, of, tap, timeout} from 'rxjs';
+import {inject, Injectable} from '@angular/core';
 import {ThemeService} from '../../../core/services/theme.service';
-import {Drawing, Tabletop} from '../../session/models/session.model';
+import type {PlacematDefinition, TabletopDefinition, TabletopTheme} from '../tabletop-definition';
 
-export type PlacematLook = { type: 'NONE' } | { type: 'LAID'; drawing: string; outline: string; lightText: boolean };
-
-export type TabletopLook = {
-  id: string;
-  surface: string;
-  placemat: PlacematLook;
-  overlay: { type: 'NONE' } | { type: 'SHOWN'; drawing: string };
-  animations: Tabletop['animations'];
+export type Preview = {
+  tabletop: TabletopDefinition;
+  theme: TabletopTheme;
   dark: boolean;
+};
+
+type Placemat = {type: 'FAILED'} | {
+  type: 'READY';
+  background: string;
+  outline: string;
+  textColor: PlacematDefinition['textColor'];
+};
+
+export type TabletopLook = Preview & {
+  placemat?: Placemat;
   ink: 'theme' | 'day' | 'deep';
 };
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({providedIn: 'root'})
 export class TabletopService {
-  private readonly http = inject(HttpClient);
   private readonly theme = inject(ThemeService);
 
-  readonly tabletops = signal<Tabletop[]>([]);
-
-  load(): Observable<Tabletop[]> {
-    if (this.tabletops().length) return of(this.tabletops());
-    return this.http.get<Tabletop[]>('/api/tabletops').pipe(
-      timeout(5000),
-      tap(tabletops => this.tabletops.set(tabletops)),
-      catchError(() => of([]))
-    );
+  preview(tabletop: TabletopDefinition): Preview {
+    const {light, dark} = tabletop.themes;
+    return light && !this.theme.dark()
+      ? {tabletop, theme: light, dark: false}
+      : {tabletop, theme: dark, dark: true};
   }
 
-  find(id: string): Tabletop | undefined {
-    return this.tabletops().find(tabletop => tabletop.id === id) ?? this.tabletops()[0];
-  }
-
-  lookOf({id, surface, placemat, overlay, animations}: Tabletop): TabletopLook {
-    const alwaysDark = surface.type === 'ALWAYS_DARK';
-    const dark = alwaysDark || this.theme.dark();
-    const address = (drawing: Drawing) => `/api${drawing.type === 'DAY_AND_NIGHT' && !dark ? drawing.light : drawing.dark}`;
+  async load(preview: Preview): Promise<TabletopLook> {
+    const {tabletop, theme, dark} = preview;
+    const [placemat] = await Promise.all([
+      theme.placemat && loadPlacemat(theme.placemat),
+      drawn(theme.surface),
+      theme.overlay && drawn(theme.overlay)
+    ]);
     return {
-      id,
-      surface: address(surface),
-      placemat: placemat.type === 'NONE' ? placemat : {type: 'LAID', drawing: address(placemat.drawing), outline: placemat.outline, lightText: placemat.text === 'LIGHT'},
-      overlay: overlay.type === 'NONE' ? overlay : {type: 'SHOWN', drawing: address(overlay.drawing)},
-      animations,
-      dark,
-      ink: alwaysDark ? 'deep' : dark || placemat.type === 'NONE' ? 'theme' : 'day',
+      ...preview,
+      placemat,
+      ink: !tabletop.themes.light ? 'deep' : dark || !theme.placemat ? 'theme' : 'day'
     };
   }
+}
+
+async function loadPlacemat({drawing, textColor}: PlacematDefinition): Promise<Placemat> {
+  try {
+    const response = await fetch(drawing);
+    if (!response.ok) return {type: 'FAILED'};
+    const source = await response.text();
+    const svg = new DOMParser().parseFromString(source, 'image/svg+xml');
+    const outline = svg.querySelector('path#outline')?.getAttribute('d');
+    if (!outline) return {type: 'FAILED'};
+    const image = `data:image/svg+xml,${encodeURIComponent(source)}`;
+    await drawn(image);
+    return {type: 'READY', background: `url("${image}")`, outline, textColor};
+  } catch {
+    return {type: 'FAILED'};
+  }
+}
+
+async function drawn(url: string) {
+  const image = new Image();
+  image.src = url;
+  await image.decode().catch(() => undefined);
 }

@@ -50,6 +50,26 @@ class SettingsTest {
     }
 
     @Test
+    void changeDesigns_outsideTheirOwnLists_isIgnored(Game game, Person anna, Person ben) {
+        game.given(anna.joins(), ben.joins())
+            .when(anna.sends("""
+                {"type": "SetCardBackCommand", "cardBack": "oak"}"""))
+            .when(anna.sends("""
+                {"type": "SetTabletopCommand", "tabletop": "koi"}"""))
+            .when(anna.sends("""
+                {"type": "SetCardBackCommand", "cardBack": "unlisted-design"}"""))
+            .when(anna.sends("""
+                {"type": "SetTabletopCommand", "tabletop": "<script>"}"""))
+            .when(anna.sends("""
+                {"type": "SetTabletopCommand", "tabletop": "pond"}"""))
+            .expectEveryone("""
+                {
+                  "by": {"type": "PERSON", "userId": "anna"},
+                  "event": {"type": "TabletopSetEvent", "sessionId": "<table>", "tabletop": "pond"}
+                }""");
+    }
+
+    @Test
     void changeTheTimer_duringARound_startsItForEveryone(Game game, Person anna, Person ben) {
         game.given(anna.joins(), ben.joins())
             .when(anna.setsTheTimer("THIRTY_SECONDS"))

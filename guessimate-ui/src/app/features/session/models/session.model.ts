@@ -9,28 +9,6 @@ export type Deck = {
   cards: string[];
 }
 
-export type CardBack = {
-  id: string;
-  name: string;
-}
-
-export type Drawing = { type: 'DAY_AND_NIGHT'; light: string; dark: string } | { type: 'ALWAYS_DARK'; dark: string };
-
-export type Placemat = { type: 'NONE' } | { type: 'LAID'; drawing: Drawing; outline: string; text: 'LIGHT' | 'LIKE_THE_TABLE' };
-
-export type Overlay = { type: 'NONE' } | { type: 'SHOWN'; drawing: Drawing };
-
-export type TabletopAnimation = { type: 'NONE' } | { type: 'PLAYING'; name: string };
-
-export type Tabletop = {
-  id: string;
-  name: string;
-  surface: Drawing;
-  placemat: Placemat;
-  overlay: Overlay;
-  animations: { ambient: string[]; cardLanded: TabletopAnimation; consensus: TabletopAnimation };
-}
-
 export type TimerDuration = 'DISABLED' | 'FIVE_SECONDS' | 'TEN_SECONDS' | 'THIRTY_SECONDS';
 
 export type Emoji = 'THUMBS_UP' | 'CONFETTI' | 'HEART' | 'FIRE' | 'LIGHTNING';

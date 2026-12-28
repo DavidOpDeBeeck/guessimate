@@ -10,13 +10,12 @@ const SMALLEST = {width: 896, height: 640};
   host: {class: 'pointer-events-none absolute inset-0 -z-10 block', 'aria-hidden': 'true'},
   template: `
     @for (layer of tabletop.layers(); track layer.id) {
-      <div [class]="'absolute inset-0 animate-lay bg-size-[100%_100%] motion-reduce:[animation-duration:1ms] ' + (layer.look.dark ? 'bg-table-dark' : 'bg-table')" [style.background-image]="'url(' + layer.look.surface + ')'" (animationend)="tabletop.covered(layer)"></div>
+      <div [class]="'absolute inset-0 animate-lay bg-size-[100%_100%] motion-reduce:[animation-duration:1ms] ' + (layer.look.dark ? 'bg-table-dark' : 'bg-table')" [style.background-image]="'url(' + layer.look.theme.surface + ')'" (animationend)="tabletop.covered(layer)"></div>
     }
     <div #moving class="absolute inset-0 overflow-clip"></div>
     @for (layer of tabletop.layers(); track layer.id) {
-      @let overlay = layer.look.overlay;
-      @if (overlay.type === 'SHOWN') {
-        <div class="absolute inset-0 bg-size-[100%_100%] transition-opacity duration-600 ease-[ease-in-out] motion-safe:animate-lay motion-reduce:transition-none" [class.opacity-0]="!$last || !roomy()" [style.background-image]="'url(' + overlay.drawing + ')'"></div>
+      @if (layer.look.theme.overlay; as overlay) {
+        <div class="absolute inset-0 bg-size-[100%_100%] transition-opacity duration-600 ease-[ease-in-out] motion-safe:animate-lay motion-reduce:transition-none" [class.opacity-0]="!$last || !roomy()" [style.background-image]="'url(' + overlay + ')'"></div>
       }
     }
   `

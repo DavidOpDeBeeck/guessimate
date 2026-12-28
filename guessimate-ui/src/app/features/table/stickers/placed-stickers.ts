@@ -2,11 +2,11 @@ import {afterNextRender, computed, DestroyRef, effect, ElementRef, inject, Injec
 import {prefersReducedMotion} from '../../../shared/ui/motion';
 import {Emoji} from '../../session/models/session.model';
 import {TableSounds} from '../../sounds/services/table-sounds';
+import {playIdle, stickerFor} from '../../stickers/stickers';
 import {gatheredAfter} from '../motion/reveal';
 import {TableStore} from '../table.store';
-import {act} from './acts';
 import {Board, Dropped, StickerDrag} from './drag';
-import {fly, Launch, peel, Point, replay, toss} from './flights';
+import {fly, Launch, peel, Point, toss} from './flights';
 import {Fan, findSpot, nearSpot, Spot, stickerSize} from './spots';
 import {StickersStore} from './stickers.store';
 
@@ -90,7 +90,8 @@ export class PlacedStickers implements Board {
     const element = this.elementOf(sticker);
     if (!element) return;
     if (prefersReducedMotion()) return;
-    replay(element, 0);
+    const svg = element.querySelector('svg');
+    if (svg) playIdle(svg, sticker.type, 0);
     this.answer(sticker);
   }
 
@@ -238,7 +239,8 @@ export class PlacedStickers implements Board {
       {transform: 'none'},
     ], {duration: 370, delay: travel, easing: 'ease-out'});
     if (travel) element.animate([{opacity: 0}, {opacity: 0}], {duration: travel});
-    replay(element, contact + 190);
+    const svg = element.querySelector('svg');
+    if (svg) playIdle(svg, sticker.type, contact + 190);
     setTimeout(() => element.isConnected && this.answer(sticker), contact);
     setTimeout(() => element.isConnected && this.sounds.stickerLanded(sticker.self), travel + LANDS);
   }
@@ -247,7 +249,8 @@ export class PlacedStickers implements Board {
     const at = this.placeOn(sticker);
     const parts = [...this.host.querySelectorAll<HTMLElement>('[data-pile-card], [data-stickers-on]')]
       .filter(part => (part.dataset['pileCard'] ?? part.dataset['stickersOn']) === sticker.on);
-    if (at) act(sticker.type, {layer: this.air(), parts, ...at});
+    const drawing = this.elementOf(sticker)?.querySelector('svg');
+    if (at && drawing) stickerFor(sticker.type).animations.landed({layer: this.air(), parts, drawing, ...at});
   }
 
   private send(sticker: Which, flight: ReturnType<typeof fly>) {

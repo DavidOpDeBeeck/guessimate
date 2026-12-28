@@ -105,11 +105,19 @@ public class LobbyCommandHandler {
             switch (command.command()) {
                 case SetUserRoleCommand(var role) -> lobby.setUserRole(userId, role);
                 case SetUsernameCommand(var username) -> Username.limitedFrom(username).ifPresent(name -> lobby.setUserName(userId, name));
-                case SetCardBackCommand(var cardBack) -> cardBackRepository.findById(cardBack).ifPresent(found -> lobby.setCardBack(userId, found.id()));
+                case SetCardBackCommand(var cardBack) -> {
+                    if (cardBackRepository.exists(cardBack)) {
+                        lobby.setCardBack(userId, cardBack);
+                    }
+                }
                 case SetEstimateCommand(var estimate, var trick) -> lobby.setEstimate(userId, estimate, trick, now);
                 case ClearEstimateCommand() -> lobby.clearEstimate(userId);
                 case SetDeckCommand(var name) -> queryGateway.send(new FindDeckByNameQuery(name)).ifPresent(lobby::setDeck);
-                case SetTabletopCommand(var tabletop) -> tabletopRepository.findById(tabletop).ifPresent(found -> lobby.setTabletop(found.id()));
+                case SetTabletopCommand(var tabletop) -> {
+                    if (tabletopRepository.exists(tabletop)) {
+                        lobby.setTabletop(tabletop);
+                    }
+                }
                 case SetAutoRevealCommand(var enabled) -> lobby.setAutoReveal(enabled);
                 case SetAutoJoinCommand(var autoJoin) -> lobby.setAutoJoin(autoJoin);
                 case SetTimerDurationCommand(var timerDuration) -> lobby.setTimerDuration(timerDuration, now);
@@ -170,8 +178,7 @@ public class LobbyCommandHandler {
 
     private String determineCardBack(ConnectUserToLobbyCommand command) {
         return command.cardBack()
-            .flatMap(cardBackRepository::findById)
-            .orElseGet(cardBackRepository::getDefault)
-            .id();
+            .filter(cardBackRepository::exists)
+            .orElseGet(cardBackRepository::getDefault);
     }
 }

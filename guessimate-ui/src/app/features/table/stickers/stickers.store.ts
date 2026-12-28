@@ -2,6 +2,8 @@ import {computed, effect, inject, Injectable, signal, untracked} from '@angular/
 import {Emoji, Reaction, Round} from '../../session/models/session.model';
 import {isSameReaction, NO_REACTION} from '../../session/models/votes';
 import {SessionStore} from '../../session/services/session.store';
+import {prepareStickers, stickerReady} from '../../stickers/drawing';
+import {stickers} from '../../stickers/stickers';
 import {TableStore} from '../table.store';
 import {Spot} from './spots';
 
@@ -14,7 +16,8 @@ export class StickersStore {
   private readonly session = inject(SessionStore);
   private readonly table = inject(TableStore);
 
-  readonly enabled = computed(() => this.table.lobby().configuration.reactionsEnabled);
+  private readonly reactionsEnabled = computed(() => this.table.lobby().configuration.reactionsEnabled);
+  readonly enabled = computed(() => this.reactionsEnabled() && stickers.some(({id}) => stickerReady(id)));
   readonly canReact = computed(() => this.enabled() && this.table.revealed() && this.decided() && !this.session.disconnected());
 
   private readonly answered = computed(() => this.table.me()?.reaction ?? NO_REACTION);
@@ -32,7 +35,7 @@ export class StickersStore {
     if (!this.table.revealed()) return [];
     return this.table.lobby().users.flatMap(({userId, self, reaction}) => {
       const shown = self ? this.mine() : reaction;
-      return shown.type === 'GIVEN' ? [{by: userId, self, type: shown.emoji}] : [];
+      return shown.type === 'GIVEN' && stickerReady(shown.emoji) ? [{by: userId, self, type: shown.emoji}] : [];
     });
   });
   readonly totals = computed(() => {
@@ -47,6 +50,10 @@ export class StickersStore {
   });
 
   constructor() {
+    effect(() => {
+      if (this.table.completed() && this.reactionsEnabled()) prepareStickers();
+    });
+
     effect(() => {
       const question = this.question();
       if (question.type === 'NONE') return;

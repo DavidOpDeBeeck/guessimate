@@ -11,8 +11,7 @@ import {TabletopStore} from '../../tabletops/services/tabletop.store';
     @media (prefers-reduced-motion: reduce) { .runner { animation: none; } }
   `,
   template: `
-    @let mat = placemat();
-    @if (mat.type === 'LAID') {
+    @if (placemat(); as mat) {
       <svg fill="none" aria-hidden="true" viewBox="0 0 100 140" class="absolute inset-0 size-full overflow-visible">
         <path #runner [attr.d]="mat.outline" stroke-width="1.8" stroke-linecap="round" pathLength="1" class="runner stroke-on-table-name"/>
       </svg>
