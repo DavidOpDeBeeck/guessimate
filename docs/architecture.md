@@ -120,6 +120,13 @@ Every 15 seconds the server removes who is no longer connected, and tells the re
 4. Add it to `session.model.ts`, `lobby-events.ts` and `session.store.ts` in the web app, and to `server.ts` in the
    prototype skill.
 
+## Caching web assets
+
+Angular gives JavaScript, CSS, fonts, imported drawings and recordings a content hash in the filename.
+Changing a file gives it a new URL. [Nginx](../guessimate-ui/nginx.conf) lets browsers reuse those files for a year
+without checking for changes. The favicon and app icons keep their names and stay fresh for a day. Browsers
+revalidate the HTML and app manifest before reusing them so they can pick up a new release.
+
 ## Adding a design
 
 The web app owns the artwork, names and animations. The lobby saves and shares IDs. The two builds are independent,
@@ -139,8 +146,7 @@ session starts. For stickers, follow [Adding a sticker](#adding-a-sticker).
 3. Check both pickers and play a round in two browsers. Check the other player sees your choice.
 
 Import each SVG beside its definition. The build checks that the file exists and gives the import the type
-[`SvgUrl`](../guessimate-ui/src/app/shared/svg-url.ts). Angular writes the drawing to `/media/` with a hash of its
-contents in the filename. Nginx lets browsers cache that file for a year. Editing the drawing gives it a new URL.
+[`SvgUrl`](../guessimate-ui/src/app/shared/svg-url.ts). Angular writes the drawing to [a versioned URL](#caching-web-assets) under `/media/`.
 
 ## Adding a table
 
@@ -239,7 +245,11 @@ what it sounds like.
 - The limiter in `audio/instruments.ts` makes the first 100 milliseconds it hears too soft. So it's warmed up with something
   inaudible, stays when the rest is silenced, and the example you hear when you turn sounds on waits for it.
 
-The recordings in `public/sounds` are trimmed from [Casino Audio](https://kenney.nl/assets/casino-audio) and
+Import each WAV from `audio/recordings/` in [recordings.ts](../guessimate-ui/src/app/features/sounds/audio/recordings.ts)
+and add it to its group. The import gives you a [SoundUrl](../guessimate-ui/src/app/shared/sound-url.ts) with the
+same [caching rules](#caching-web-assets) as a drawing.
+
+The recordings are trimmed from [Casino Audio](https://kenney.nl/assets/casino-audio) and
 [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) by Kenney, both in the public domain (CC0).
 
 ## Metrics and traces
