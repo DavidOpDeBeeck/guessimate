@@ -25,7 +25,8 @@
               "src/styles.css"
             ],
             "loader": {
-              ".svg": "file"
+              ".svg": "file",
+              ".wav": "file"
             }
           },
           "configurations": {
